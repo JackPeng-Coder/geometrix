@@ -1,0 +1,622 @@
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { GeometryObject, ViewportState } from '../../core/document/types';
+import type { Vec2 } from '../../core/geometry/types';
+import type { GeometryTool } from '../../core/geometry/tools';
+import {
+  constructionSteps,
+  createDerivedObject,
+  createPointAt,
+  describeObject,
+  findShapeIntersections,
+  GEOMETRY_TOOLS,
+  recompute,
+} from '../../core/geometry';
+import { useAppStore } from '../../state/store';
+import { useT } from '../../i18n';
+import type { TranslationKey } from '../../i18n';
+import { Button, IconButton } from '../../components/ui';
+import { Icon } from '../../components/Icons';
+import type { IconName } from '../../components/Icons';
+import { GeometryCanvas } from './GeometryCanvas';
+import type { GeometryPreview } from '../../render/geometryScene';
+
+const LINE_LIKE = new Set(['line', 'segment', 'ray', 'perpendicular', 'parallel']);
+const POINT_LIKE = new Set(['point', 'midpoint', 'intersection']);
+
+const TOOL_ICONS: Record<GeometryTool, IconName> = {
+  move: 'move',
+  point: 'point',
+  segment: 'line',
+  line: 'line',
+  ray: 'arrowRight',
+  circle: 'circle',
+  polygon: 'geometry',
+  midpoint: 'target',
+  intersection: 'target',
+  perpendicular: 'angle',
+  parallel: 'line',
+  angle: 'angle',
+  distance: 'ruler',
+  area: 'square',
+  delete: 'trash',
+};
+
+function descendants(objects: GeometryObject[], id: string): Set<string> {
+  const doomed = new Set<string>([id]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const object of objects) {
+      if (!doomed.has(object.id) && object.parents.some((parent) => doomed.has(parent))) {
+        doomed.add(object.id);
+        changed = true;
+      }
+    }
+  }
+  return doomed;
+}
+
+export function GeometryWorkspace() {
+  const t = useT();
+  const doc = useAppStore((state) => state.doc);
+  const updateDoc = useAppStore((state) => state.updateDoc);
+  const beginTransaction = useAppStore((state) => state.beginTransaction);
+  const tool = useAppStore((state) => state.tool);
+  const setTool = useAppStore((state) => state.setTool);
+  const selectedObjectId = useAppStore((state) => state.selectedObjectId);
+  const selectObject = useAppStore((state) => state.selectObject);
+  const setCursor = useAppStore((state) => state.setCursor);
+  const setDialog = useAppStore((state) => state.setDialog);
+  const panelOpen = useAppStore((state) => state.panelOpen);
+  const showToast = useAppStore((state) => state.showToast);
+
+  const [tab, setTab] = useState<'objects' | 'steps'>('objects');
+  const [selectedPoints, setSelectedPoints] = useState<string[]>([]);
+  const [constructionLine, setConstructionLine] = useState<string | null>(null);
+  const [constructionPoint, setConstructionPoint] = useState<string | null>(null);
+  const [shapeSelection, setShapeSelection] = useState<string[]>([]);
+  const [previewCursor, setPreviewCursor] = useState<Vec2 | null>(null);
+
+  const objects = doc.geometry.objects;
+  const computed = useMemo(
+    () => recompute(objects, { angleMode: doc.settings.angleMode }),
+    [objects, doc.settings.angleMode],
+  );
+
+  const setViewport = useCallback(
+    (viewport: ViewportState) => {
+      updateDoc(
+        (current) => ({ ...current, geometry: { ...current.geometry, viewport } }),
+        { history: false },
+      );
+    },
+    [updateDoc],
+  );
+
+  const addObjects = (added: GeometryObject[], selectedId?: string) => {
+    if (!added.length) return;
+    updateDoc(
+      (current) => ({
+        ...current,
+        geometry: {
+          ...current.geometry,
+          objects: [...current.geometry.objects, ...added],
+        },
+      }),
+      { history: true },
+    );
+    if (selectedId) selectObject(selectedId);
+  };
+
+  const updateObjects = (next: GeometryObject[]) => {
+    updateDoc(
+      (current) => ({ ...current, geometry: { ...current.geometry, objects: next } }),
+      { history: true },
+    );
+  };
+
+  const resolvePoint = (
+    hitId: string | null,
+    world: Vec2,
+    pool: GeometryObject[],
+    additions: GeometryObject[],
+  ): string | null => {
+    if (hitId) {
+      const object = pool.find((item) => item.id === hitId);
+      return object && POINT_LIKE.has(object.type) ? hitId : null;
+    }
+    const point = createPointAt(world.x, world.y, [...pool, ...additions]);
+    additions.push(point);
+    return point.id;
+  };
+
+  const finishPolygon = () => {
+    if (selectedPoints.length < 3) return;
+    const polygon = createDerivedObject('polygon', selectedPoints, objects);
+    addObjects([polygon], polygon.id);
+    setSelectedPoints([]);
+  };
+
+  const chooseTool = (next: GeometryTool) => {
+    setSelectedPoints([]);
+    setConstructionLine(null);
+    setConstructionPoint(null);
+    setShapeSelection([]);
+    setPreviewCursor(null);
+    setTool(next);
+  };
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedPoints([]);
+        setConstructionLine(null);
+        setConstructionPoint(null);
+        setShapeSelection([]);
+      }
+      if (event.key === 'Enter' && tool === 'polygon' && selectedPoints.length >= 3) {
+        finishPolygon();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool, selectedPoints, objects]);
+
+  const handleClick = (world: Vec2, hitId: string | null) => {
+    const hitObject = hitId ? objects.find((object) => object.id === hitId) : null;
+
+    if (tool === 'move') {
+      selectObject(hitId);
+      return;
+    }
+
+    if (tool === 'delete') {
+      if (!hitObject) return;
+      const doomed = descendants(objects, hitObject.id);
+      updateDoc(
+        (current) => ({
+          ...current,
+          geometry: {
+            ...current.geometry,
+            objects: current.geometry.objects.filter((object) => !doomed.has(object.id)),
+          },
+        }),
+        { history: true },
+      );
+      if (selectedObjectId && doomed.has(selectedObjectId)) selectObject(null);
+      return;
+    }
+
+    if (tool === 'point') {
+      if (hitObject && POINT_LIKE.has(hitObject.type)) {
+        selectObject(hitObject.id);
+        return;
+      }
+      const point = createPointAt(world.x, world.y, objects);
+      addObjects([point], point.id);
+      return;
+    }
+
+    if (tool === 'polygon') {
+      if (hitObject && POINT_LIKE.has(hitObject.type)) {
+        if (hitObject.id === selectedPoints[0] && selectedPoints.length >= 3) {
+          finishPolygon();
+          return;
+        }
+        if (!selectedPoints.includes(hitObject.id)) {
+          setSelectedPoints([...selectedPoints, hitObject.id]);
+          selectObject(hitObject.id);
+        }
+        return;
+      }
+      const point = createPointAt(world.x, world.y, objects);
+      addObjects([point], point.id);
+      setSelectedPoints([...selectedPoints, point.id]);
+      return;
+    }
+
+    if (tool === 'intersection') {
+      if (!hitObject) return;
+      const valid = LINE_LIKE.has(hitObject.type) || hitObject.type === 'circle' || hitObject.type === 'segment';
+      if (!valid) return;
+      const next = [...shapeSelection, hitObject.id].slice(-2);
+      if (next.length < 2) {
+        setShapeSelection(next);
+        return;
+      }
+      const first = computed[next[0]!];
+      const second = computed[next[1]!];
+      const points = first && second ? findShapeIntersections(first, second) : [];
+      if (!points.length) {
+        showToast(t('geometry.undefined'), 'error');
+        setShapeSelection([]);
+        return;
+      }
+      const created: GeometryObject[] = [];
+      for (let index = 0; index < points.length; index += 1) {
+        created.push(
+          createDerivedObject('intersection', next, [...objects, ...created], { index }),
+        );
+      }
+      addObjects(created, created[0]?.id);
+      setShapeSelection([]);
+      return;
+    }
+
+    if (tool === 'area') {
+      if (hitObject?.type !== 'polygon') return;
+      const area = createDerivedObject('area', [hitObject.id], objects);
+      addObjects([area], area.id);
+      return;
+    }
+
+    if (tool === 'perpendicular' || tool === 'parallel') {
+      if (!hitObject) {
+        const point = createPointAt(world.x, world.y, objects);
+        if (constructionLine) {
+          const derived = createDerivedObject(tool, [constructionLine, point.id], [...objects, point]);
+          addObjects([point, derived], derived.id);
+          setConstructionLine(null);
+          setConstructionPoint(null);
+        } else {
+          addObjects([point], point.id);
+          setConstructionPoint(point.id);
+        }
+        return;
+      }
+      if (LINE_LIKE.has(hitObject.type)) {
+        if (constructionPoint) {
+          const derived = createDerivedObject(tool, [hitObject.id, constructionPoint], objects);
+          addObjects([derived], derived.id);
+          setConstructionLine(null);
+          setConstructionPoint(null);
+        } else {
+          setConstructionLine(hitObject.id);
+        }
+        return;
+      }
+      if (POINT_LIKE.has(hitObject.type)) {
+        if (constructionLine) {
+          const derived = createDerivedObject(tool, [constructionLine, hitObject.id], objects);
+          addObjects([derived], derived.id);
+          setConstructionLine(null);
+          setConstructionPoint(null);
+        } else {
+          setConstructionPoint(hitObject.id);
+        }
+      }
+      return;
+    }
+
+    // Two- and three-point constructions.
+    const additions: GeometryObject[] = [];
+    const selection = [...selectedPoints];
+    const resolved = resolvePoint(hitId, world, objects, additions);
+    if (!resolved || selection.includes(resolved)) {
+      if (additions.length) addObjects(additions);
+      return;
+    }
+    selection.push(resolved);
+
+    const required =
+      tool === 'angle' ? 3 : tool === 'midpoint' || tool === 'distance' ? 2 : tool === 'circle' ? 2 : 2;
+
+    if (selection.length >= required) {
+      const derived = createDerivedObject(
+        tool as 'segment' | 'line' | 'ray' | 'circle' | 'midpoint' | 'angle' | 'distance',
+        selection,
+        [...objects, ...additions],
+      );
+      if (tool === 'circle') derived.style.fill = true;
+      additions.push(derived);
+      addObjects(additions, derived.id);
+      setSelectedPoints([]);
+    } else {
+      addObjects(additions);
+      setSelectedPoints(selection);
+      if (resolved && hitId) selectObject(resolved);
+    }
+  };
+
+  const onDragPoint = (id: string, point: Vec2) => {
+    if (selectedObjectId !== id) selectObject(id);
+    updateDoc(
+      (current) => ({
+        ...current,
+        geometry: {
+          ...current.geometry,
+          objects: current.geometry.objects.map((object) =>
+            object.id === id ? { ...object, attrs: { ...object.attrs, x: point.x, y: point.y } } : object,
+          ),
+        },
+      }),
+      { history: false },
+    );
+  };
+
+  const preview = useMemo<GeometryPreview | null>(() => {
+    if (tool === 'move' || tool === 'delete' || tool === 'intersection' || tool === 'perpendicular' || tool === 'parallel' || tool === 'area') {
+      return null;
+    }
+    if (tool === 'point') {
+      return previewCursor ? { tool, points: [previewCursor], cursor: null } : null;
+    }
+    const points = selectedPoints
+      .map((id) => computed[id]?.point)
+      .filter((point): point is Vec2 => Boolean(point));
+    if (!points.length && !previewCursor) return null;
+    return {
+      tool,
+      points: points.length ? points : previewCursor ? [previewCursor] : [],
+      cursor: points.length ? previewCursor : null,
+    };
+  }, [tool, selectedPoints, computed, previewCursor]);
+
+  const measurements = objects
+    .map((object) => ({ object, computed: computed[object.id] }))
+    .filter((item) => item.computed?.measurement)
+    .slice(0, 8);
+
+  const steps = constructionSteps(objects, computed);
+  const hintKey = `geometry.hint.${tool}` as TranslationKey;
+
+  return (
+    <>
+      <aside className={`workspace-panel ${panelOpen ? 'is-open' : ''}`}>
+        <header className="panel__header">
+          <div className="panel__eyebrow">
+            <span className="eyebrow">{t('workspace.geometry.subtitle')}</span>
+            <div className="panel__actions">
+              <IconButton
+                icon="sparkle"
+                label={t('examples.open')}
+                size={15}
+                onClick={() => setDialog('examples', true)}
+              />
+            </div>
+          </div>
+          <div className="panel__title-row">
+            <h2 className="panel__title">{t('workspace.geometry')}</h2>
+            <span className="panel__count mono">{t('status.objects', { count: objects.length })}</span>
+          </div>
+          <div className="panel__tabs" role="tablist" aria-label={t('workspace.geometry')}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'objects'}
+              className="panel__tab"
+              onClick={() => setTab('objects')}
+            >
+              {t('geometry.objects')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'steps'}
+              className="panel__tab"
+              onClick={() => setTab('steps')}
+            >
+              {t('geometry.protocol')}
+            </button>
+          </div>
+        </header>
+
+        <div className="panel__body panel__body--flush geometry-panel">
+          <section className="panel__section">
+            <div className="section-title">
+              <h3>{t('geometry.tools')}</h3>
+              <span className="eyebrow">{t('status.tool')}</span>
+            </div>
+            <div className="tool-grid" role="toolbar" aria-label={t('geometry.tools')}>
+              {GEOMETRY_TOOLS.map((spec) => (
+                <button
+                  key={spec.id}
+                  type="button"
+                  className={`tool-button ${tool === spec.id ? 'is-active' : ''}`}
+                  aria-pressed={tool === spec.id}
+                  onClick={() => chooseTool(spec.id)}
+                  title={`${t(`geometry.tool.${spec.id}` as TranslationKey)} 路 ${spec.short}`}
+                >
+                  <Icon name={TOOL_ICONS[spec.id]} size={17} />
+                  <span>{t(`geometry.tool.${spec.id}` as TranslationKey)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {tab === 'objects' ? (
+            <>
+              {measurements.length ? (
+                <section className="panel__section">
+                  <div className="section-title">
+                    <h3>{t('geometry.measurements')}</h3>
+                  </div>
+                  <div className="measurement-list">
+                    {measurements.map(({ object, computed: item }) => (
+                      <button
+                        key={object.id}
+                        type="button"
+                        className="measurement"
+                        onClick={() => selectObject(object.id)}
+                      >
+                        <span className="measurement__name" style={{ color: object.style.color }}>
+                          {object.name}
+                        </span>
+                        <span className="mono">{item?.measurement?.text}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              <section className="panel__section">
+                <div className="section-title">
+                  <h3>{t('geometry.objects')}</h3>
+                  <span className="eyebrow">{objects.length}</span>
+                </div>
+                {objects.length === 0 ? (
+                  <div className="empty-state">
+                    <h3>{t('geometry.empty')}</h3>
+                    <p>{t('geometry.help.body')}</p>
+                  </div>
+                ) : (
+                  <div className="object-list">
+                    {objects.map((object) => {
+                      const item = computed[object.id];
+                      return (
+                        <div
+                          key={object.id}
+                          className={`object-row ${selectedObjectId === object.id ? 'is-selected' : ''} ${
+                            object.style.hidden ? 'is-hidden' : ''
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            className="object-row__main"
+                            onClick={() => selectObject(object.id)}
+                          >
+                            <span className="object-dot" style={{ background: object.style.color }} />
+                            <span className="object-name">{object.name}</span>
+                            <span className="object-detail mono">
+                              {item ? describeObject(item) : t('geometry.undefined')}
+                            </span>
+                          </button>
+                          <div className="object-row__actions">
+                            <button
+                              type="button"
+                              className="expr-action"
+                              title={object.style.hidden ? t('common.show') : t('geometry.object.hide')}
+                              aria-label={object.style.hidden ? t('common.show') : t('geometry.object.hide')}
+                              onClick={() => {
+                                updateObjects(
+                                  objects.map((candidate) =>
+                                    candidate.id === object.id
+                                      ? {
+                                          ...candidate,
+                                          style: { ...candidate.style, hidden: !candidate.style.hidden },
+                                        }
+                                      : candidate,
+                                  ),
+                                );
+                              }}
+                            >
+                              <Icon name={object.style.hidden ? 'eyeOff' : 'eye'} size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              className="expr-action expr-action--danger"
+                              title={t('geometry.object.delete')}
+                              aria-label={t('geometry.object.delete')}
+                              onClick={() => {
+                                const doomed = descendants(objects, object.id);
+                                updateObjects(objects.filter((candidate) => !doomed.has(candidate.id)));
+                                if (selectedObjectId && doomed.has(selectedObjectId)) selectObject(null);
+                              }}
+                            >
+                              <Icon name="trash" size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </>
+          ) : (
+            <section className="panel__section">
+              <div className="section-title">
+                <h3>{t('geometry.protocol')}</h3>
+                <span className="eyebrow">{steps.length}</span>
+              </div>
+              {steps.length === 0 ? (
+                <p className="hint">{t('geometry.protocol.empty')}</p>
+              ) : (
+                <ol className="protocol-list">
+                  {steps.map((step) => (
+                    <li key={step.id} className={selectedObjectId === step.id ? 'is-selected' : ''}>
+                      <button type="button" onClick={() => selectObject(step.id)}>
+                        <span className="protocol-index mono">{step.index}</span>
+                        <span className="protocol-name">{step.name}</span>
+                        <span className="protocol-detail mono">{step.detail}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          )}
+        </div>
+
+        <footer className="panel__footer">
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={doc.geometry.showGrid}
+              onChange={(event) =>
+                updateDoc(
+                  (current) => ({
+                    ...current,
+                    geometry: { ...current.geometry, showGrid: event.target.checked },
+                  }),
+                  { history: true },
+                )
+              }
+            />
+            <span>{t('geometry.showGrid')}</span>
+          </label>
+          <span className="mono">{t('geometry.snap')}</span>
+        </footer>
+      </aside>
+
+      <div className="geometry-hint canvas-badge canvas-hint">
+        <span className="canvas-hint__dot" />
+        <span>
+          <strong>{t(`geometry.tool.${tool}` as TranslationKey)}</strong> 路 {t(hintKey)}
+        </span>
+        {selectedPoints.length ? (
+          <span className="geometry-hint__count mono">{selectedPoints.length}</span>
+        ) : null}
+        {tool === 'polygon' && selectedPoints.length >= 3 ? (
+          <Button size="sm" variant="secondary" onClick={finishPolygon}>
+            {t('common.confirm')}
+          </Button>
+        ) : null}
+        {selectedPoints.length || constructionLine || constructionPoint || shapeSelection.length ? (
+          <button
+            type="button"
+            className="geometry-hint__cancel"
+            onClick={() => {
+              setSelectedPoints([]);
+              setConstructionLine(null);
+              setConstructionPoint(null);
+              setShapeSelection([]);
+            }}
+          >
+            {t('common.cancel')}
+          </button>
+        ) : null}
+      </div>
+
+      <GeometryCanvas
+        objects={objects}
+        computed={computed}
+        viewport={doc.geometry.viewport}
+        theme={doc.settings.theme}
+        selectedId={selectedObjectId}
+        tool={tool}
+        showGrid={doc.geometry.showGrid}
+        preview={preview}
+        onClick={handleClick}
+        onDragStart={beginTransaction}
+        onDragPoint={onDragPoint}
+        onViewportChange={setViewport}
+        onCursor={(point) => {
+          setCursor(point);
+          if (tool !== 'move' && tool !== 'delete') setPreviewCursor(point);
+        }}
+      />
+    </>
+  );
+}

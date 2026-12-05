@@ -1,0 +1,521 @@
+import type { AngleMode } from '../math/ast';
+import { formatNumber } from '../math/format';
+import type { GeometryObject } from '../document/types';
+import type {
+  ComputedLine,
+  ConstructionStep,
+  GeometryComputed,
+  Measurement,
+  RecomputeOptions,
+  Vec2,
+} from './types';
+
+const EPSILON = 1e-9;
+
+function add(a: Vec2, b: Vec2): Vec2 {
+  return { x: a.x + b.x, y: a.y + b.y };
+}
+
+function subtract(a: Vec2, b: Vec2): Vec2 {
+  return { x: a.x - b.x, y: a.y - b.y };
+}
+
+function scale(a: Vec2, factor: number): Vec2 {
+  return { x: a.x * factor, y: a.y * factor };
+}
+
+function dot(a: Vec2, b: Vec2): number {
+  return a.x * b.x + a.y * b.y;
+}
+
+function cross(a: Vec2, b: Vec2): number {
+  return a.x * b.y - a.y * b.x;
+}
+
+function length(a: Vec2): number {
+  return Math.hypot(a.x, a.y);
+}
+
+function distance(a: Vec2, b: Vec2): number {
+  return length(subtract(a, b));
+}
+
+function normalize(a: Vec2): Vec2 {
+  const magnitude = length(a);
+  return magnitude < EPSILON ? { x: 1, y: 0 } : { x: a.x / magnitude, y: a.y / magnitude };
+}
+
+function midpoint(a: Vec2, b: Vec2): Vec2 {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function centroid(points: Vec2[]): Vec2 {
+  if (points.length === 0) return { x: 0, y: 0 };
+  const sum = points.reduce((acc, point) => add(acc, point), { x: 0, y: 0 });
+  return { x: sum.x / points.length, y: sum.y / points.length };
+}
+
+function polygonArea(points: Vec2[]): number {
+  let sum = 0;
+  for (let index = 0; index < points.length; index += 1) {
+    const current = points[index]!;
+    const next = points[(index + 1) % points.length]!;
+    sum += current.x * next.y - next.x * current.y;
+  }
+  return Math.abs(sum) / 2;
+}
+
+function polygonPerimeter(points: Vec2[]): number {
+  let sum = 0;
+  for (let index = 0; index < points.length; index += 1) {
+    sum += distance(points[index]!, points[(index + 1) % points.length]!);
+  }
+  return sum;
+}
+
+function angleAt(p1: Vec2, vertex: Vec2, p2: Vec2): number {
+  const a = subtract(p1, vertex);
+  const b = subtract(p2, vertex);
+  const denominator = length(a) * length(b);
+  if (denominator < EPSILON) return 0;
+  return Math.acos(Math.max(-1, Math.min(1, dot(a, b) / denominator)));
+}
+
+function lineThrough(p1: Vec2, p2: Vec2, minT = Number.NEGATIVE_INFINITY, maxT = Number.POSITIVE_INFINITY): ComputedLine | null {
+  const direction = subtract(p2, p1);
+  if (length(direction) < EPSILON) return null;
+  return { point: p1, direction, minT, maxT };
+}
+
+function lineFromComputed(computed: GeometryComputed | undefined): ComputedLine | null {
+  if (!computed?.valid) return null;
+  if (computed.line) return computed.line;
+  if (computed.points && computed.points.length >= 2 && (computed.object.type === 'segment' || computed.object.type === 'polygon')) {
+    return lineThrough(computed.points[0]!, computed.points[1]!, 0, 1);
+  }
+  return null;
+}
+
+function lineLineIntersection(a: ComputedLine, b: ComputedLine): Vec2[] {
+  const denominator = cross(a.direction, b.direction);
+  if (Math.abs(denominator) < EPSILON) return [];
+  const delta = subtract(b.point, a.point);
+  const t = cross(delta, b.direction) / denominator;
+  const u = cross(delta, a.direction) / denominator;
+  if (t < a.minT - EPSILON || t > a.maxT + EPSILON) return [];
+  if (u < b.minT - EPSILON || u > b.maxT + EPSILON) return [];
+  return [add(a.point, scale(a.direction, t))];
+}
+
+function lineCircleIntersection(line: ComputedLine, center: Vec2, radius: number): Vec2[] {
+  const d = line.direction;
+  const f = subtract(line.point, center);
+  const a = dot(d, d);
+  const b = 2 * dot(f, d);
+  const c = dot(f, f) - radius * radius;
+  const discriminant = b * b - 4 * a * c;
+  if (discriminant < -EPSILON) return [];
+  const root = Math.sqrt(Math.max(0, discriminant));
+  const ts = Math.abs(root) < EPSILON ? [-b / (2 * a)] : [(-b - root) / (2 * a), (-b + root) / (2 * a)];
+  return ts
+    .filter((t) => t >= line.minT - EPSILON && t <= line.maxT + EPSILON)
+    .map((t) => add(line.point, scale(d, t)))
+    .sort((m, n) => Math.atan2(m.y - center.y, m.x - center.x) - Math.atan2(n.y - center.y, n.x - center.x));
+}
+
+function circleCircleIntersection(
+  c1: Vec2,
+  r1: number,
+  c2: Vec2,
+  r2: number,
+): Vec2[] {
+  const d = distance(c1, c2);
+  if (d < EPSILON || d > r1 + r2 + EPSILON || d < Math.abs(r1 - r2) - EPSILON) return [];
+  const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+  const hSquared = r1 * r1 - a * a;
+  const h = Math.sqrt(Math.max(0, hSquared));
+  const direction = normalize(subtract(c2, c1));
+  const base = add(c1, scale(direction, a));
+  const perpendicular = { x: -direction.y, y: direction.x };
+  if (h < EPSILON) return [base];
+  return [
+    add(base, scale(perpendicular, h)),
+    subtract(base, scale(perpendicular, h)),
+  ];
+}
+
+export function findShapeIntersections(
+  first: GeometryComputed,
+  second: GeometryComputed,
+): Vec2[] {
+  const firstLine = lineFromComputed(first);
+  const secondLine = lineFromComputed(second);
+  if (firstLine && secondLine) return lineLineIntersection(firstLine, secondLine);
+  if (firstLine && second.circle) {
+    return lineCircleIntersection(firstLine, second.circle.center, second.circle.radius);
+  }
+  if (secondLine && first.circle) {
+    return lineCircleIntersection(secondLine, first.circle.center, first.circle.radius);
+  }
+  if (first.circle && second.circle) {
+    return circleCircleIntersection(
+      first.circle.center,
+      first.circle.radius,
+      second.circle.center,
+      second.circle.radius,
+    );
+  }
+  return [];
+}
+
+function measurementLength(value: number, anchor: Vec2, kind: Measurement['kind'] = 'length'): Measurement {
+  return { kind, value, text: formatNumber(value, 4), anchor };
+}
+
+function invalid(object: GeometryObject, error: string): GeometryComputed {
+  return { object, valid: false, error };
+}
+
+function pointFromObject(object: GeometryObject): Vec2 | null {
+  const x = object.attrs.x;
+  const y = object.attrs.y;
+  return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)
+    ? { x, y }
+    : null;
+}
+
+export function recompute(
+  objects: GeometryObject[],
+  options: RecomputeOptions = {},
+): Record<string, GeometryComputed> {
+  const byId = new Map(objects.map((object) => [object.id, object]));
+  const memo = new Map<string, GeometryComputed>();
+  const visiting = new Set<string>();
+  const angleMode: AngleMode = options.angleMode ?? 'rad';
+
+  const resolve = (id: string): GeometryComputed | undefined => {
+    const existing = memo.get(id);
+    if (existing) return existing;
+    const object = byId.get(id);
+    if (!object) return undefined;
+    if (visiting.has(id)) {
+      const cyclic = invalid(object, 'Cyclic construction');
+      memo.set(id, cyclic);
+      return cyclic;
+    }
+    visiting.add(id);
+    const computed = compute(object);
+    visiting.delete(id);
+    memo.set(id, computed);
+    return computed;
+  };
+
+  const pointOf = (id: string): Vec2 | null => {
+    const computed = resolve(id);
+    return computed?.valid && computed.point ? computed.point : null;
+  };
+
+  const lineOf = (id: string): ComputedLine | null => lineFromComputed(resolve(id));
+
+  const compute = (object: GeometryObject): GeometryComputed => {
+    const parents = object.parents.map((id) => resolve(id));
+    const allParentsValid = parents.every((parent) => parent?.valid);
+    if (!allParentsValid) return invalid(object, 'A parent object is missing or invalid.');
+
+    const points = (): Vec2[] | null => {
+      const result: Vec2[] = [];
+      for (const parent of parents) {
+        if (!parent?.point) return null;
+        result.push(parent.point);
+      }
+      return result;
+    };
+
+    switch (object.type) {
+      case 'point': {
+        const point = pointFromObject(object);
+        return point
+          ? { object, valid: true, point, points: [point] }
+          : invalid(object, 'Point coordinates are not finite.');
+      }
+      case 'midpoint': {
+        const pair = points();
+        if (!pair || pair.length < 2) return invalid(object, 'Midpoint needs two points.');
+        const point = midpoint(pair[0]!, pair[1]!);
+        return { object, valid: true, point, points: [point] };
+      }
+      case 'segment': {
+        const pair = points();
+        if (!pair || pair.length < 2) return invalid(object, 'Segment needs two points.');
+        const value = distance(pair[0]!, pair[1]!);
+        return {
+          object,
+          valid: true,
+          points: pair.slice(0, 2),
+          measurement: measurementLength(value, midpoint(pair[0]!, pair[1]!)),
+        };
+      }
+      case 'line': {
+        const pair = points();
+        if (!pair || pair.length < 2) return invalid(object, 'Line needs two points.');
+        const line = lineThrough(pair[0]!, pair[1]!);
+        return line ? { object, valid: true, line } : invalid(object, 'The two points coincide.');
+      }
+      case 'ray': {
+        const pair = points();
+        if (!pair || pair.length < 2) return invalid(object, 'Ray needs two points.');
+        const line = lineThrough(pair[0]!, pair[1]!, 0, Number.POSITIVE_INFINITY);
+        return line ? { object, valid: true, line, points: pair.slice(0, 2) } : invalid(object, 'The two points coincide.');
+      }
+      case 'circle': {
+        const pair = points();
+        if (!pair || pair.length < 2) return invalid(object, 'Circle needs a center and a point.');
+        const radius = distance(pair[0]!, pair[1]!);
+        return {
+          object,
+          valid: radius > EPSILON,
+          circle: { center: pair[0]!, radius },
+          points: [pair[0]!, pair[1]!],
+          ...(radius > EPSILON ? {} : { error: 'The radius is zero.' }),
+        };
+      }
+      case 'polygon': {
+        const vertices = points();
+        if (!vertices || vertices.length < 3) return invalid(object, 'A polygon needs three points.');
+        const value = polygonArea(vertices);
+        return {
+          object,
+          valid: true,
+          points: vertices,
+          measurement: {
+            kind: 'area',
+            value,
+            text: formatNumber(value, 4),
+            anchor: centroid(vertices),
+          },
+        };
+      }
+      case 'intersection': {
+        if (parents.length < 2 || !parents[0] || !parents[1]) {
+          return invalid(object, 'Intersection needs two objects.');
+        }
+        const intersections = findShapeIntersections(parents[0], parents[1]);
+        const index = typeof object.attrs.index === 'number' ? object.attrs.index : 0;
+        const point = intersections[index];
+        return point
+          ? { object, valid: true, point, points: [point] }
+          : invalid(object, 'These objects do not intersect.');
+      }
+      case 'perpendicular':
+      case 'parallel': {
+        const line = lineOf(object.parents[0] ?? '');
+        const point = pointOf(object.parents[1] ?? '');
+        if (!line || !point) return invalid(object, 'This construction needs a line and a point.');
+        const direction =
+          object.type === 'perpendicular'
+            ? { x: -line.direction.y, y: line.direction.x }
+            : { ...line.direction };
+        return {
+          object,
+          valid: true,
+          line: { point, direction, minT: Number.NEGATIVE_INFINITY, maxT: Number.POSITIVE_INFINITY },
+        };
+      }
+      case 'angle': {
+        const pts = points();
+        if (!pts || pts.length < 3) return invalid(object, 'An angle needs three points.');
+        const radians = angleAt(pts[0]!, pts[1]!, pts[2]!);
+        const value = angleMode === 'deg' ? (radians * 180) / Math.PI : radians;
+        return {
+          object,
+          valid: true,
+          points: pts.slice(0, 3),
+          measurement: {
+            kind: 'angle',
+            value,
+            text: angleMode === 'deg' ? `${formatNumber(value, 2)}°` : `${formatNumber(value, 3)} rad`,
+            anchor: pts[1]!,
+          },
+        };
+      }
+      case 'distance': {
+        const pts = points();
+        if (!pts || pts.length < 2) return invalid(object, 'Distance needs two points.');
+        const value = distance(pts[0]!, pts[1]!);
+        return {
+          object,
+          valid: true,
+          points: pts.slice(0, 2),
+          measurement: measurementLength(value, midpoint(pts[0]!, pts[1]!), 'distance'),
+        };
+      }
+      case 'area': {
+        const parent = parents[0];
+        if (!parent?.points || parent.points.length < 3) return invalid(object, 'Area needs a polygon.');
+        const value = polygonArea(parent.points);
+        return {
+          object,
+          valid: true,
+          points: parent.points,
+          measurement: { kind: 'area', value, text: formatNumber(value, 4), anchor: centroid(parent.points) },
+        };
+      }
+      default:
+        return invalid(object, 'Unknown object type.');
+    }
+  };
+
+  for (const object of objects) resolve(object.id);
+  return Object.fromEntries(memo.entries());
+}
+
+export function lineEquation(line: ComputedLine): string {
+  if (Math.abs(line.direction.x) < EPSILON) {
+    return `x = ${formatNumber(line.point.x, 4)}`;
+  }
+  const slope = line.direction.y / line.direction.x;
+  const intercept = line.point.y - slope * line.point.x;
+  return `y = ${formatNumber(slope, 4)}x ${intercept >= 0 ? '+' : '−'} ${formatNumber(Math.abs(intercept), 4)}`;
+}
+
+export function describeObject(computed: GeometryComputed): string {
+  const { object } = computed;
+  if (!computed.valid) return computed.error ?? 'Undefined';
+  switch (object.type) {
+    case 'point':
+    case 'midpoint':
+    case 'intersection':
+      return computed.point ? `(${formatNumber(computed.point.x, 4)}, ${formatNumber(computed.point.y, 4)})` : 'Undefined';
+    case 'segment':
+    case 'distance':
+      return computed.measurement ? `length = ${computed.measurement.text}` : 'Undefined';
+    case 'line':
+    case 'perpendicular':
+    case 'parallel':
+    case 'ray':
+      return computed.line ? lineEquation(computed.line) : 'Undefined';
+    case 'circle':
+      return computed.circle
+        ? `(x − ${formatNumber(computed.circle.center.x, 3)})² + (y − ${formatNumber(computed.circle.center.y, 3)})² = ${formatNumber(computed.circle.radius, 3)}²`
+        : 'Undefined';
+    case 'polygon':
+      return computed.measurement ? `area = ${computed.measurement.text}` : 'Undefined';
+    case 'angle':
+      return computed.measurement?.text ?? 'Undefined';
+    case 'area':
+      return computed.measurement ? `area = ${computed.measurement.text}` : 'Undefined';
+    default:
+      return 'Object';
+  }
+}
+
+function distanceToSegment(point: Vec2, a: Vec2, b: Vec2): number {
+  const ab = subtract(b, a);
+  const denominator = dot(ab, ab);
+  if (denominator < EPSILON) return distance(point, a);
+  const t = Math.max(0, Math.min(1, dot(subtract(point, a), ab) / denominator));
+  return distance(point, add(a, scale(ab, t)));
+}
+
+function distanceToLine(point: Vec2, line: ComputedLine): number {
+  const relative = subtract(point, line.point);
+  const t = dot(relative, line.direction) / dot(line.direction, line.direction);
+  if (t < line.minT || t > line.maxT) {
+    const start = add(line.point, scale(line.direction, Math.max(line.minT, Math.min(line.maxT, t))));
+    return distance(point, start);
+  }
+  return Math.abs(cross(relative, line.direction)) / length(line.direction);
+}
+
+function pointInPolygon(point: Vec2, polygon: Vec2[]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const a = polygon[i]!;
+    const b = polygon[j]!;
+    const intersects =
+      a.y > point.y !== b.y > point.y &&
+      point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y || EPSILON) + a.x;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+export function hitTest(
+  objects: GeometryObject[],
+  computed: Record<string, GeometryComputed>,
+  point: Vec2,
+  tolerance: number,
+): string | null {
+  const ordered = [...objects].reverse();
+  const pointLike = new Set(['point', 'midpoint', 'intersection']);
+
+  for (const object of ordered) {
+    if (object.style.hidden) continue;
+    const item = computed[object.id];
+    if (!item?.valid || !item.point || !pointLike.has(object.type)) continue;
+    if (distance(point, item.point) <= tolerance * 1.6) return object.id;
+  }
+
+  for (const object of ordered) {
+    if (object.style.hidden) continue;
+    const item = computed[object.id];
+    if (!item?.valid) continue;
+    if (object.type === 'segment' && item.points && item.points.length >= 2) {
+      if (distanceToSegment(point, item.points[0]!, item.points[1]!) <= tolerance) return object.id;
+    } else if (object.type === 'circle' && item.circle) {
+      if (Math.abs(distance(point, item.circle.center) - item.circle.radius) <= tolerance) return object.id;
+      if (object.style.fill && distance(point, item.circle.center) < item.circle.radius) return object.id;
+    } else if ((object.type === 'line' || object.type === 'ray' || object.type === 'perpendicular' || object.type === 'parallel') && item.line) {
+      if (distanceToLine(point, item.line) <= tolerance) return object.id;
+    } else if (object.type === 'polygon' && item.points) {
+      if (object.style.fill && pointInPolygon(point, item.points)) return object.id;
+      for (let index = 0; index < item.points.length; index += 1) {
+        if (distanceToSegment(point, item.points[index]!, item.points[(index + 1) % item.points.length]!) <= tolerance) {
+          return object.id;
+        }
+      }
+    } else if ((object.type === 'angle' || object.type === 'distance') && item.measurement) {
+      if (distance(point, item.measurement.anchor) <= tolerance * 2) return object.id;
+    } else if (object.type === 'area' && item.measurement) {
+      if (distance(point, item.measurement.anchor) <= tolerance * 2) return object.id;
+    }
+  }
+  return null;
+}
+
+export function nextName(objects: GeometryObject[], type: GeometryObject['type']): string {
+  const existing = new Set(objects.map((object) => object.name));
+  const pointLike = type === 'point' || type === 'midpoint' || type === 'intersection';
+  if (type === 'polygon') {
+    let index = 1;
+    while (existing.has(`poly${index}`)) index += 1;
+    return `poly${index}`;
+  }
+  const alphabet = pointLike ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : 'abcdefghijklmnopqrstuvwxyz';
+  for (const letter of alphabet) {
+    if (!existing.has(letter)) return letter;
+  }
+  let index = 1;
+  for (;;) {
+    for (const letter of alphabet) {
+      const name = `${letter}${index}`;
+      if (!existing.has(name)) return name;
+    }
+    index += 1;
+  }
+}
+
+export function constructionSteps(
+  objects: GeometryObject[],
+  computed: Record<string, GeometryComputed>,
+): ConstructionStep[] {
+  return objects.map((object, index) => ({
+    index: index + 1,
+    id: object.id,
+    name: object.name,
+    type: object.type,
+    detail: computed[object.id] ? describeObject(computed[object.id]!) : 'Undefined',
+  }));
+}
+
+export { polygonArea, polygonPerimeter, angleAt, midpoint, distance, lineThrough };

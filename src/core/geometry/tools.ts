@@ -1,0 +1,74 @@
+import type { GeometryObject } from '../document/types';
+import { PALETTE } from '../document/types';
+import { createGeometryObject } from '../document/defaults';
+import { nextName } from './engine';
+
+export type GeometryTool =
+  | 'move'
+  | 'point'
+  | 'segment'
+  | 'line'
+  | 'ray'
+  | 'circle'
+  | 'polygon'
+  | 'midpoint'
+  | 'intersection'
+  | 'perpendicular'
+  | 'parallel'
+  | 'angle'
+  | 'distance'
+  | 'area'
+  | 'delete';
+
+export interface ToolSpec {
+  id: GeometryTool;
+  label: string;
+  short: string;
+  parents: number;
+  accepts: Array<'point' | 'line' | 'circle' | 'polygon'>;
+}
+
+export const GEOMETRY_TOOLS: ToolSpec[] = [
+  { id: 'move', label: 'Move', short: 'V', parents: 0, accepts: [] },
+  { id: 'point', label: 'Point', short: 'P', parents: 0, accepts: [] },
+  { id: 'segment', label: 'Segment', short: 'S', parents: 2, accepts: ['point'] },
+  { id: 'line', label: 'Line', short: 'L', parents: 2, accepts: ['point'] },
+  { id: 'ray', label: 'Ray', short: 'R', parents: 2, accepts: ['point'] },
+  { id: 'circle', label: 'Circle', short: 'C', parents: 2, accepts: ['point'] },
+  { id: 'polygon', label: 'Polygon', short: 'G', parents: 3, accepts: ['point'] },
+  { id: 'midpoint', label: 'Midpoint', short: 'M', parents: 2, accepts: ['point'] },
+  { id: 'intersection', label: 'Intersection', short: 'I', parents: 2, accepts: ['line', 'circle'] },
+  { id: 'perpendicular', label: 'Perpendicular', short: '⊥', parents: 2, accepts: ['line', 'point'] },
+  { id: 'parallel', label: 'Parallel', short: '∥', parents: 2, accepts: ['line', 'point'] },
+  { id: 'angle', label: 'Angle', short: '∠', parents: 3, accepts: ['point'] },
+  { id: 'distance', label: 'Distance', short: 'D', parents: 2, accepts: ['point'] },
+  { id: 'area', label: 'Area', short: 'A', parents: 1, accepts: ['polygon'] },
+  { id: 'delete', label: 'Delete', short: '⌫', parents: 0, accepts: [] },
+];
+
+export function toolSpec(tool: GeometryTool): ToolSpec {
+  return GEOMETRY_TOOLS.find((spec) => spec.id === tool) ?? GEOMETRY_TOOLS[0]!;
+}
+
+export function createPointAt(
+  x: number,
+  y: number,
+  objects: GeometryObject[],
+): GeometryObject {
+  const color = PALETTE[objects.filter((object) => object.type === 'point').length % PALETTE.length] ?? PALETTE[0];
+  return createGeometryObject('point', nextName(objects, 'point'), [], { x, y }, 0, {
+    style: { color, hidden: false, label: true, fill: false, width: 2 },
+  });
+}
+
+export function createDerivedObject(
+  type: Exclude<GeometryTool, 'move' | 'point' | 'delete'>,
+  parentIds: string[],
+  objects: GeometryObject[],
+  attrs: GeometryObject['attrs'] = {},
+): GeometryObject {
+  const color = PALETTE[objects.length % PALETTE.length] ?? PALETTE[0];
+  return createGeometryObject(type, nextName(objects, type), parentIds, attrs, 0, {
+    style: { color, hidden: false, label: true, fill: type === 'polygon', width: 2 },
+  });
+}

@@ -1,0 +1,212 @@
+# Geometrix
+
+**An open-source mathematical workspace for graphing, dynamic geometry, 3D surfaces, and symbolic algebra.**
+
+[![CI](https://github.com/JackPeng-Coder/geometrix/actions/workflows/ci.yml/badge.svg)](https://github.com/JackPeng-Coder/geometrix/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-d24a2b.svg)](./LICENSE)
+[![Live demo](https://img.shields.io/badge/demo-live-2d5da8.svg)](https://jackpeng-coder.github.io/geometrix/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)](./tsconfig.json)
+
+Geometrix is a local-first, browser-native math studio inspired by the immediacy of
+Desmos and the linked algebra + geometry of GeoGebra. It runs as a static site, needs
+no account or server, and keeps working offline after the first visit.
+
+[![Geometrix graph workspace](docs/screenshots/graph-polar-light.png)](https://jackpeng-coder.github.io/geometrix/)
+
+## Why Geometrix
+
+- **Write math, not menus.** Type `y = sin(x)`, `x^2 + y^2 = 9`, `y < x^2`,
+  `r = cos(4θ)`, or `(cos(t), sin(t))` and see a correct plot immediately.
+- **One document, four ways to think.** Graph, construct, orbit a surface, and compute
+  symbolically without losing state or switching tools.
+- **Open and inspectable.** The parser, sampler, geometry solver, and serialization
+  format are small, typed, documented modules with tests — not a black box.
+- **Local-first.** Autosave, file import/export, compressed share links, and an offline
+  PWA. No telemetry, no accounts, no runtime third-party requests.
+- **Designed, not templated.** A warm-paper canvas, an ink instrument rail, and a
+  vermilion signal color; light “Paper” and dark “Ink night” themes.
+
+## Workspaces
+
+| Workspace | What it does |
+|---|---|
+| **Graph** | Explicit, implicit, polar, parametric, point, and inequality plots; sliders and animation; domain restrictions; roots, extrema, and intersections; data tables and seven regression models; PNG export. |
+| **Geometry** | Points, segments, lines, rays, circles, polygons; midpoints, intersections, perpendiculars, parallels, angles, distances, areas; a dependency graph that updates descendants while dragging; construction protocol; object list. |
+| **3D** | Multiple `z = f(x, y)` surfaces and parametric space curves; orbit/pan/zoom; mesh resolution, opacity, wireframe, z-scale, auto or manual z-range; height color ramp. |
+| **CAS** | Simplify, expand, factor, differentiate, integrate, definite integrals, solve equations, numeric evaluation; KaTeX typesetting; history; send any expression to the graph. |
+
+### Screenshots
+
+| Implicit curves | Regression |
+|---|---|
+| ![Implicit heart](docs/screenshots/graph-heart-light.png) | ![Regression lab](docs/screenshots/graph-regression-light.png) |
+
+| Dynamic geometry | 3D surfaces |
+|---|---|
+| ![Geometry](docs/screenshots/geometry-light.png) | ![3D](docs/screenshots/three-light.png) |
+
+| Symbolic algebra | Ink night |
+|---|---|
+| ![CAS](docs/screenshots/cas-light.png) | ![Dark graph](docs/screenshots/graph-dark.png) |
+
+The same document on a phone, with the working panel as a bottom sheet:
+
+![Mobile panel](docs/screenshots/mobile-panel.png)
+
+## Quick start
+
+```bash
+git clone https://github.com/JackPeng-Coder/geometrix.git
+cd geometrix
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+Production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+The production build is served under `/geometrix/` so it can deploy directly to
+GitHub Pages. Set `base` in `vite.config.ts` if you host it elsewhere.
+
+## Syntax cheat sheet
+
+| Input | Result |
+|---|---|
+| `y = sin(x)` | Explicit function |
+| `sin(x)` | Explicit function (`y =` implied) |
+| `x^2 + y^2 = 9` | Implicit curve |
+| `y < x^2` | Shaded inequality |
+| `x = 3` | Vertical line |
+| `r = 2 + cos(theta)` | Polar curve (`θ` also works) |
+| `(cos(t), sin(t))` | Parametric curve |
+| `(1, 2)` | Point |
+| `a = 2` | Slider definition |
+| `y = a sin(b x)` | Missing parameters automatically create sliders |
+| `sqrt(x) {x >= 0}` | Domain restriction |
+| `(cos(t), sin(t), t)` | Space curve in the 3D workspace |
+
+Supported functions include trig/inverse trig, hyperbolic, `ln`, `log`, `sqrt`, `abs`,
+`exp`, `floor`, `ceil`, `round`, `sign`, `min`, `max`, `mod`, `gcd`, `lcm`, `nCr`,
+`nPr`, `clamp`, and `if`. Constants: `pi`, `π`, `e`, `tau`, `τ`, `phi`, `φ`.
+
+## Keyboard shortcuts
+
+| Action | Shortcut |
+|---|---|
+| Command palette | `Ctrl/Cmd + K` |
+| Undo / redo | `Ctrl/Cmd + Z` / `Ctrl/Cmd + Shift + Z` |
+| Save | `Ctrl/Cmd + S` |
+| Copy share link | `Ctrl/Cmd + Shift + S` |
+| Switch workspace | `Alt + 1…4` |
+| Cancel tool / close dialog | `Esc` |
+| Zoom graph | Scroll or `+` / `-` |
+| Pan graph | Drag |
+
+## Architecture
+
+```text
+src/
+  core/
+    math/       lexer → parser → AST → compiled closure evaluator
+    graph/      expression detection, sampling, marching squares, analysis, regression
+    geometry/   object model, dependency DAG, intersections, measurements
+    three/      mesh builders for surfaces and space curves
+    cas/        Nerdamer adapter with a typed result model
+    document/   versioned schema, defaults, allow-list normalization, share codec
+  render/       Canvas 2D scenes, grid, viewport transforms, themes
+  workspaces/   Graph, Geometry, 3D, CAS UI
+  components/   shell, dialogs, palette, toast, controls
+  state/        Zustand document store, history, persistence
+  i18n/         English and Simplified Chinese dictionaries
+```
+
+The math core is framework-free and deterministic. Expressions are parsed with a
+hand-written lexer and recursive-descent parser; compilation produces closure trees
+(no `eval` or `new Function`). Explicit curves use pixel-aware sampling with
+discontinuity detection. Implicit curves and inequalities use marching squares on a
+screen-space grid. Geometry objects are recomputed through a cycle-safe dependency
+graph. Documents are allow-list normalized before loading, so a hostile share link
+cannot inject unknown structure.
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for a deeper tour.
+
+## Quality
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run e2e
+```
+
+- 72 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
+  adapter, share codec, and viewport math.
+- Playwright smoke, feature, and responsive tests run in Chromium.
+- CI runs lint, typecheck, tests, build, and e2e on every push and pull request.
+- The production build precaches its assets with Workbox for offline use.
+
+## How Geometrix compares
+
+| | Desmos | GeoGebra | Geometrix |
+|---|---|---|---|
+| License | Proprietary | GPL with restrictions | **MIT** |
+| 2D function + implicit graphing | Excellent | Strong | Strong |
+| Dynamic geometry | Basic | Excellent | Solid subset |
+| 3D surfaces | Basic | Strong | Solid subset |
+| CAS | No | Yes | Lightweight |
+| Offline / no account | Partial | Yes | **Yes** |
+| Source inspectable | No | Yes | **Yes** |
+
+Geometrix is an independent project. It is **not affiliated with, endorsed by, or
+sponsored by Desmos Studio or GeoGebra GmbH**. No proprietary code or assets are used.
+
+## Known limitations
+
+- User-defined functions (`f(x) = …` then `f(2)`) are not evaluated yet.
+- The CAS is a focused symbolic assistant, not a replacement for SymPy or Mathematica.
+- 3D implicit surfaces, conics/loci, spreadsheet, probability calculator, scripting,
+  accounts, cloud sync, and collaboration are roadmap items.
+- The geometry engine supports the listed constructions, not GeoGebra’s full command
+  language or macros.
+
+## Roadmap
+
+- Conics, loci, and point-on-object constraints
+- User-defined functions and richer function composition
+- SVG and TikZ export
+- Probability distributions and a spreadsheet view
+- WebGL implicit surfaces and contour slicing
+- Exam mode, classroom sharing, and optional accounts
+
+## Contributing
+
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md). Issues and pull requests are welcome.
+For security reports, follow [`SECURITY.md`](SECURITY.md).
+
+## License
+
+MIT © Geometrix contributors. Third-party notices are in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+---
+
+## 中文简介
+
+Geometrix 是一个开源、纯浏览器、可离线使用的数学工作台，融合了 Desmos 式的即时绘图与
+GeoGebra 式的代数-几何联动。它包含四个工作区：绘图、动态几何、3D 曲面与 CAS 符号计算；
+支持滑块动画、隐函数与不等式、回归拟合、交点/零点/极值分析、JSON 导入导出、压缩分享链接、
+中英双语以及深浅主题。无需账号、无后端、无遥测。
+
+```bash
+npm install
+npm run dev
+```
+
+在线演示：https://jackpeng-coder.github.io/geometrix/

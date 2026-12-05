@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a math capability or an interface improvement.
+title: '[feature] '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the task a learner or teacher cannot complete today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should the input, output, and interaction feel like?
+    validations:
+      required: true
+  - type: dropdown
+    id: workspace
+    attributes:
+      label: Workspace
+      options:
+        - Graph
+        - Geometry
+        - 3D
+        - CAS
+        - Sharing / persistence
+        - Interface / accessibility
+        - Documentation / developer experience
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

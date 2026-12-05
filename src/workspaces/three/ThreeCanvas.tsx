@@ -1,0 +1,302 @@
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import type { CurveDefinition, SurfaceDefinition, ThemeMode } from '../../core/document/types';
+import { buildCurve, buildSurface } from '../../core/three/surface';
+import { renderTheme } from '../../render/theme';
+import { compileSurface, parseCurve3D } from './threeUtils';
+import { useT } from '../../i18n';
+import { Icon } from '../../components/Icons';
+
+interface ThreeCanvasProps {
+  surfaces: SurfaceDefinition[];
+  curves: CurveDefinition[];
+  resolution: number;
+  opacity: number;
+  wireframe: boolean;
+  zScale: number;
+  zRange: [number, number] | null;
+  theme: ThemeMode;
+  resetSignal: number;
+  onAutoRange: (range: { min: number; max: number }) => void;
+  onErrors: (errors: Record<string, string>) => void;
+}
+
+function disposeGroup(group: THREE.Group): void {
+  for (const child of [...group.children]) {
+    group.remove(child);
+    child.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.geometry) mesh.geometry.dispose();
+      const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(material)) {
+        material.forEach((item) => {
+          const map = (item as THREE.Material & { map?: THREE.Texture }).map;
+          map?.dispose();
+          item.dispose();
+        });
+      } else if (material) {
+        const map = (material as THREE.Material & { map?: THREE.Texture }).map;
+        map?.dispose();
+        material.dispose();
+      }
+    });
+  }
+}
+
+function makeLabel(text: string, color: string): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.font = '600 34px "Inter Variable", Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(text, 32, 34);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(0.85, 0.85, 0.85);
+  return sprite;
+}
+
+export function ThreeCanvas(props: ThreeCanvasProps) {
+  const t = useT();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const contentRef = useRef<THREE.Group | null>(null);
+  const helpersRef = useRef<THREE.Group | null>(null);
+  const theme = renderTheme(props.theme);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      preserveDrawingBuffer: true,
+    });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 250);
+    camera.position.set(13, 10, 16);
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 2.5;
+    controls.maxDistance = 70;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.target.set(0, 0, 0);
+
+    const hemisphere = new THREE.HemisphereLight(0xffffff, 0x343a43, 1.05);
+    scene.add(hemisphere);
+    const key = new THREE.DirectionalLight(0xffffff, 1.45);
+    key.position.set(9, 15, 11);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.5);
+    fill.position.set(-10, 5, -8);
+    scene.add(fill);
+
+    const content = new THREE.Group();
+    scene.add(content);
+    const helpers = new THREE.Group();
+    scene.add(helpers);
+
+    sceneRef.current = scene;
+    cameraRef.current = camera;
+    rendererRef.current = renderer;
+    controlsRef.current = controls;
+    contentRef.current = content;
+    helpersRef.current = helpers;
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const height = Math.max(1, rect.height);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    if (canvas.parentElement) observer.observe(canvas.parentElement);
+
+    renderer.setAnimationLoop(() => {
+      controls.update();
+      renderer.render(scene, camera);
+    });
+
+    return () => {
+      observer.disconnect();
+      renderer.setAnimationLoop(null);
+      controls.dispose();
+      disposeGroup(content);
+      disposeGroup(helpers);
+      renderer.dispose();
+      sceneRef.current = null;
+      cameraRef.current = null;
+      rendererRef.current = null;
+      controlsRef.current = null;
+      contentRef.current = null;
+      helpersRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (scene) scene.background = new THREE.Color(theme.canvas);
+    const helpers = helpersRef.current;
+    if (!helpers) return;
+    disposeGroup(helpers);
+    const gridColor =
+      props.theme === 'dark' ? { major: 0x41444b, minor: 0x27292e } : { major: 0xc9c0af, minor: 0xded6c7 };
+    const grid = new THREE.GridHelper(14, 14, gridColor.major, gridColor.minor);
+    grid.position.y = 0;
+    grid.renderOrder = -1;
+    const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material];
+    for (const material of gridMaterials) {
+      material.depthWrite = false;
+    }
+    helpers.add(grid);
+
+    const axisGroup = new THREE.Group();
+    const addAxis = (a: THREE.Vector3, b: THREE.Vector3, color: number) => {
+      const geometry = new THREE.BufferGeometry().setFromPoints([a, b]);
+      const material = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.86 });
+      axisGroup.add(new THREE.Line(geometry, material));
+    };
+    addAxis(new THREE.Vector3(-7, 0, 0), new THREE.Vector3(7, 0, 0), 0xd24a2b);
+    addAxis(new THREE.Vector3(0, 0, -7), new THREE.Vector3(0, 0, 7), 0x2d5da8);
+    addAxis(new THREE.Vector3(0, -0.01, 0), new THREE.Vector3(0, 7, 0), 0x6f7f3f);
+    const xLabel = makeLabel('x', theme.label);
+    xLabel.position.set(7.6, 0.2, 0);
+    const yLabel = makeLabel('y', theme.label);
+    yLabel.position.set(0, 0.2, 7.6);
+    const zLabel = makeLabel('z', theme.label);
+    zLabel.position.set(0, 6.2, 0);
+    axisGroup.add(xLabel, yLabel, zLabel);
+    helpers.add(axisGroup);
+  }, [props.theme, theme.canvas, theme.label]);
+
+  useEffect(() => {
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!camera || !controls) return;
+    camera.position.set(13, 10, 16);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }, [props.resetSignal]);
+
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    disposeGroup(content);
+    const errors: Record<string, string> = {};
+    let autoMin = Number.POSITIVE_INFINITY;
+    let autoMax = Number.NEGATIVE_INFINITY;
+
+    for (const surface of props.surfaces) {
+      if (surface.hidden) continue;
+      const compiled = compileSurface(surface.source);
+      if (!compiled) {
+        errors[surface.id] = 'Check the surface expression.';
+        continue;
+      }
+      const mesh = buildSurface(
+        compiled,
+        { xMin: -7, xMax: 7, yMin: -7, yMax: 7 },
+        props.resolution,
+        {},
+      );
+      if (mesh.validCells === 0) {
+        errors[surface.id] = 'No finite values in the view.';
+        continue;
+      }
+      autoMin = Math.min(autoMin, mesh.zMin);
+      autoMax = Math.max(autoMax, mesh.zMax);
+      const positions = new Float32Array(mesh.positions);
+      for (let index = 0; index < positions.length; index += 3) {
+        const z = positions[index + 1] ?? 0;
+        let mapped = z;
+        if (props.zRange) {
+          const span = mesh.zMax - mesh.zMin;
+          const ratio = span < 1e-9 ? 0.5 : (z - mesh.zMin) / span;
+          mapped = props.zRange[0] + ratio * (props.zRange[1] - props.zRange[0]);
+        }
+        positions[index + 1] = mapped * props.zScale;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(mesh.colors, 3));
+      geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+      geometry.computeVertexNormals();
+      const material = new THREE.MeshStandardMaterial({
+        vertexColors: !props.wireframe,
+        color: props.wireframe ? new THREE.Color(surface.color) : new THREE.Color(0xffffff),
+        wireframe: props.wireframe,
+        transparent: props.opacity < 0.999,
+        opacity: props.opacity,
+        depthWrite: true,
+        side: THREE.DoubleSide,
+        roughness: 0.68,
+        metalness: 0.06,
+      });
+      const object = new THREE.Mesh(geometry, material);
+      object.name = surface.id;
+      content.add(object);
+    }
+
+    for (const curve of props.curves) {
+      if (curve.hidden) continue;
+      const parsed = parseCurve3D(curve.source);
+      if (!parsed) continue;
+      const built = buildCurve(parsed.x, parsed.y, parsed.z, curve.tMin, curve.tMax, 360, {});
+      const positions = new Float32Array(built.positions);
+      for (let index = 1; index < positions.length; index += 3) {
+        positions[index] = (positions[index] ?? 0) * props.zScale;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const material = new THREE.LineBasicMaterial({ color: new THREE.Color(curve.color) });
+      content.add(new THREE.Line(geometry, material));
+    }
+
+    if (Number.isFinite(autoMin) && Number.isFinite(autoMax)) {
+      props.onAutoRange({ min: autoMin, max: autoMax });
+    } else {
+      props.onAutoRange({ min: 0, max: 1 });
+    }
+    props.onErrors(errors);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    props.surfaces,
+    props.curves,
+    props.resolution,
+    props.opacity,
+    props.wireframe,
+    props.zScale,
+    props.zRange,
+  ]);
+
+  return (
+    <div className="canvas-area three-canvas-area">
+      <canvas ref={canvasRef} aria-label={t('a11y.canvas')} />
+      <div className="canvas-badge canvas-hint">
+        <Icon name="cube" size={12} />
+        <span>{t('three.orbitHint')}</span>
+      </div>
+    </div>
+  );
+}

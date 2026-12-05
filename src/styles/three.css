@@ -1,0 +1,105 @@
+.three-canvas-area canvas {
+  cursor: grab;
+}
+
+.three-canvas-area canvas:active {
+  cursor: grabbing;
+}
+
+.three-panel {
+  padding-bottom: 20px;
+}
+
+.surface-list {
+  display: grid;
+  gap: 5px;
+}
+
+.surface-row {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel-2);
+  padding: 6px 4px 6px 8px;
+}
+
+.surface-row.is-hidden {
+  opacity: 0.5;
+}
+
+.surface-row__main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.surface-row__eq {
+  flex: none;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.surface-row .expr-input {
+  font-size: 11.5px;
+  height: 24px;
+}
+
+.surface-row__error {
+  margin: 3px 0 1px 14px;
+  color: var(--danger);
+  font-size: 9.5px;
+}
+
+.three-settings {
+  display: grid;
+  gap: 12px;
+}
+
+.three-setting {
+  display: grid;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.three-setting > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.three-setting strong {
+  color: var(--text);
+  font-weight: 500;
+  font-size: 10px;
+}
+
+.three-setting input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.three-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.three-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.three-range .input {
+  min-height: 27px;
+  width: 72px;
+  padding: 2px 5px;
+  font-size: 10.5px;
+}
