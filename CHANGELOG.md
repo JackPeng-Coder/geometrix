@@ -32,6 +32,6 @@ All notable changes to Geometrix are documented here. The format follows
 - English/Simplified Chinese UI, Paper/Ink night themes, command palette, keyboard
   shortcuts, help and settings dialogs, example gallery, and responsive mobile layout.
 - Offline PWA build with Workbox precaching.
-- 71 unit tests, Playwright browser tests, GitHub Actions CI, and GitHub Pages deploy.
+- 72 unit tests, Playwright browser tests, GitHub Actions CI, and GitHub Pages deploy.
 - MIT license, contribution guide, code of conduct, security policy, architecture
   guide, changelog, and third-party notices.
