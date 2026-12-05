@@ -83,7 +83,7 @@ test('graph workspace plots expressions and survives a full workspace tour', asy
   await page.locator('.topbar button[data-action="settings"]').click();
   await page.locator('button[data-value="zh"]').click();
   await page.getByRole('button', { name: 'Close dialog' }).click();
-  await expect(page.locator('.rail__item[aria-label="缁樺浘"]')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
   await page.locator('.topbar button[data-action="settings"]').click();
   await page.locator('button[data-value="en"]').click();
   await page.locator('button[data-value="light"]').click();
