@@ -92,7 +92,7 @@ test('graph workspace plots expressions and survives a full workspace tour', asy
   // CAS
   await page.locator('.rail__item[aria-label="CAS"]').click();
   await expect(page.locator('.panel__title')).toHaveText('CAS');
-  await expect(page.locator('.cas-input')).toHaveValue('x^3');
+  await expect(page.locator('.formula-field--cas .expr-math__preview .katex')).toBeVisible();
   await page.getByRole('button', { name: 'Compute', exact: true }).click();
   await expect(page.locator('.cas-result')).toBeVisible();
   await expect(page.locator('.cas-result')).toContainText('3');
@@ -141,6 +141,18 @@ test('graph input renders LaTeX without inventing sliders while typing', async (
 
   await page.locator('.panel__title').click();
   await expect(last.locator('.expr-math__preview .katex')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('graph curve roots show inspection coordinates', async ({ page }) => {
+  await page.goto('/');
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(canvas).toHaveAttribute('data-inspection', /root$/);
   expect(errors).toEqual([]);
 });
 

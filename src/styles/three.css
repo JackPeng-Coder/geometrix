@@ -44,6 +44,28 @@
   height: 24px;
 }
 
+.formula-field--compact {
+  min-height: 40px;
+}
+
+.formula-field--compact .expr-math__display {
+  min-height: 40px;
+}
+
+.formula-field--compact .expr-math__preview {
+  padding: 2px;
+  font-size: 15px;
+}
+
+.formula-field--compact .expr-math__preview .katex {
+  font-size: 1.05em;
+}
+
+.formula-field--compact .expr-math-field {
+  min-height: 0;
+  font-size: 16px;
+}
+
 .surface-row__error {
   margin: 3px 0 1px 14px;
   color: var(--danger);

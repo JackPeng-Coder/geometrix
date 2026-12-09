@@ -186,6 +186,8 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
       ctx.restore();
+      const anchor = transform.toScreen(computed.measurement.anchor);
+      drawPill(ctx, computed.measurement.text, anchor.x, anchor.y - 18, theme);
     }
 
     if (object.type === 'area' && computed.measurement) {
@@ -210,7 +212,7 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
     ) {
       if (computed.measurement) {
         const anchor = transform.toScreen(computed.measurement.anchor);
-        drawPill(ctx, computed.measurement.text, anchor.x, anchor.y - 24, theme);
+        drawPill(ctx, computed.measurement.text, anchor.x, anchor.y - 34, theme);
       } else if (computed.circle) {
         const top = transform.toScreen({
           x: computed.circle.center.x,

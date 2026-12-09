@@ -136,15 +136,14 @@ function renderAst(node: AstNode, parentPrecedence = 0): string {
       return variableTex(node.name);
     case 'unary': {
       const operand = renderAst(node.operand, 5);
-      return `${node.op}${parenthesize(operand, precedence(node.operand) < 5)}`;
+      return `${node.op}${operand}`;
     }
     case 'binary': {
       if (node.op === '/') {
         return `\\frac{${renderAst(node.left)}}{${renderAst(node.right)}}`;
       }
       if (node.op === '^') {
-        const base = renderAst(node.left, 6);
-        return `${parenthesize(base, precedence(node.left) < 6)}^{${renderAst(node.right, 6)}}`;
+        return `${renderAst(node.left, 6)}^{${renderAst(node.right, 6)}}`;
       }
       const left = renderAst(node.left, precedence(node));
       const rightPrecedence = node.op === '-' ? precedence(node) + 1 : precedence(node);
@@ -157,7 +156,7 @@ function renderAst(node: AstNode, parentPrecedence = 0): string {
       return renderCall(node);
     case 'postfix': {
       const operand = renderAst(node.operand, 7);
-      return `${parenthesize(operand, precedence(node.operand) < 7)}${node.op === '!' ? '!' : '\\%'}`;
+      return `${operand}${node.op === '!' ? '!' : '\\%'}`;
     }
     case 'chain': {
       const operands = node.operands.map((operand) => renderAst(operand, 3));
@@ -231,7 +230,17 @@ function tupleParts(source: string): string[] | null {
  * partial or invalid input so the caller can fall back to plain text.
  */
 export function mathToLatex(source: string): string | null {
-  const { body, domainSource } = splitDomain(source);
+  const normalized = source
+    .replace(/[−–—]/g, '-')
+    .replace(/²/g, '^2')
+    .replace(/³/g, '^3')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/≤/g, '<=')
+    .replace(/≥/g, '>=')
+    .replace(/≠/g, '!=')
+    .replace(/∞/g, 'infinity');
+  const { body, domainSource } = splitDomain(normalized);
   if (!body) return null;
 
   let latex: string | null = null;

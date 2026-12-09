@@ -1,14 +1,10 @@
 ﻿import { useEffect, useRef, useState } from 'react';
-import type {
-  AngleMode,
-  GraphExpression,
-  GridMode,
-  ViewportState,
-} from '../../core/document/types';
+import type { AngleMode, GraphExpression, GridMode, ViewportState } from '../../core/document/types';
 import type { DetectedExpression, AnalysisPoint, RegressionResult } from '../../core/graph/types';
+import { analyzeExpression } from '../../core/graph/analysis';
 import { formatNumber } from '../../core/math';
 import { findNearestHit, drawGraphScene } from '../../render/graphScene';
-import type { SceneHit } from '../../render/graphScene';
+import type { InspectionPoint, SceneHit } from '../../render/graphScene';
 import { renderTheme } from '../../render/theme';
 import {
   createTransform,
@@ -50,10 +46,36 @@ function pointerPosition(event: React.PointerEvent<HTMLCanvasElement>): PointerI
   return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 }
 
+function nearestPointOnHit(hit: SceneHit, point: PointerInfo): PointerInfo | null {
+  if (hit.kind === 'point' && hit.point) return hit.point;
+  let best: PointerInfo | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const segment of hit.segments) {
+    for (let index = 0; index < segment.points.length - 1; index += 1) {
+      const a = segment.points[index]!;
+      const b = segment.points[index + 1]!;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const denominator = dx * dx + dy * dy;
+      if (denominator < 1e-9) continue;
+      const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / denominator));
+      const x = a.x + dx * t;
+      const y = a.y + dy * t;
+      const distance = Math.hypot(point.x - x, point.y - y);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = { x, y };
+      }
+    }
+  }
+  return best;
+}
+
 export function GraphCanvas(props: GraphCanvasProps) {
   const t = useT();
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [inspection, setInspection] = useState<InspectionPoint | null>(null);
   const [dragging, setDragging] = useState(false);
   const hitsRef = useRef<SceneHit[]>([]);
   const pointersRef = useRef(new Map<number, PointerInfo>());
@@ -90,6 +112,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
         selectedId: props.selectedId,
         hoveredId,
         cursor,
+        inspection,
         data: props.data,
         fit: props.fit,
         showResiduals: props.showResiduals,
@@ -111,6 +134,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       props.analysis,
       cursor,
       hoveredId,
+      inspection,
     ],
   );
 
@@ -136,10 +160,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const transform = createTransform(viewportRef.current, size.width, size.height);
       const anchor = transform.toWorld(screen);
       const factor = Math.exp(event.deltaY * 0.0014);
-      onViewportChange(
-        zoomViewport(viewportRef.current, factor, anchor, size.width, size.height),
-        false,
-      );
+      onViewportChange(zoomViewport(viewportRef.current, factor, anchor, size.width, size.height), false);
     };
     canvas.addEventListener('wheel', handler, { passive: false });
     return () => canvas.removeEventListener('wheel', handler);
@@ -193,9 +214,21 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const snapshot = pinchRef.current;
       const snapshotTransform = createTransform(snapshot.viewport, size.width, size.height);
       const anchor = snapshotTransform.toWorld(snapshot.midpoint);
-      const zoomed = zoomViewport(snapshot.viewport, snapshot.distance / distance, anchor, size.width, size.height);
+      const zoomed = zoomViewport(
+        snapshot.viewport,
+        snapshot.distance / distance,
+        anchor,
+        size.width,
+        size.height,
+      );
       props.onViewportChange(
-        panViewport(zoomed, midpoint.x - snapshot.midpoint.x, midpoint.y - snapshot.midpoint.y, size.width, size.height),
+        panViewport(
+          zoomed,
+          midpoint.x - snapshot.midpoint.x,
+          midpoint.y - snapshot.midpoint.y,
+          size.width,
+          size.height,
+        ),
         false,
       );
       return;
@@ -206,10 +239,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const dy = point.y - dragRef.current.start.y;
       if (Math.hypot(dx, dy) > 3) dragRef.current.moved = true;
       if (dragRef.current.moved) {
-        props.onViewportChange(
-          panViewport(dragRef.current.viewport, dx, dy, size.width, size.height),
-          false,
-        );
+        props.onViewportChange(panViewport(dragRef.current.viewport, dx, dy, size.width, size.height), false);
       }
     }
   };
@@ -220,8 +250,55 @@ export function GraphCanvas(props: GraphCanvasProps) {
     if (pointersRef.current.size === 0) {
       const drag = dragRef.current;
       if (drag && !drag.moved) {
-        const hit = findNearestHit(hitsRef.current, pointerPosition(event), 10);
-        props.onSelect(hit);
+        const screen = pointerPosition(event);
+        const hitId = findNearestHit(hitsRef.current, screen, 10);
+        props.onSelect(hitId);
+        let nextInspection: InspectionPoint | null = null;
+        if (hitId) {
+          const transform = createTransform(props.viewport, size.width, size.height);
+          const candidates: InspectionPoint[] = [];
+          const detection = props.detected[hitId];
+          if (detection?.kind === 'explicit') {
+            const result = analyzeExpression(detection, props.viewport, props.params);
+            for (const point of [
+              ...result.roots,
+              ...result.extrema,
+              ...(result.yIntercept ? [result.yIntercept] : []),
+            ]) {
+              candidates.push({ ...point, expressionIds: [hitId] });
+            }
+          }
+          for (const point of props.analysis) {
+            if (point.expressionIds.includes(hitId)) candidates.push(point);
+          }
+
+          let snapped: InspectionPoint | null = null;
+          let snappedDistance = 18;
+          for (const candidate of candidates) {
+            const candidateScreen = transform.toScreen(candidate);
+            const distance = Math.hypot(candidateScreen.x - screen.x, candidateScreen.y - screen.y);
+            if (distance < snappedDistance) {
+              snapped = candidate;
+              snappedDistance = distance;
+            }
+          }
+          if (snapped) {
+            nextInspection = snapped;
+          } else {
+            const hit = hitsRef.current.find((candidate) => candidate.id === hitId);
+            const nearest = hit ? nearestPointOnHit(hit, screen) : null;
+            if (nearest) {
+              const world = transform.toWorld(nearest);
+              nextInspection = {
+                x: world.x,
+                y: world.y,
+                kind: 'curve',
+                expressionIds: [hitId],
+              };
+            }
+          }
+        }
+        setInspection(nextInspection);
       }
       dragRef.current = null;
       setDragging(false);
@@ -252,6 +329,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       <canvas
         ref={ref}
         tabIndex={0}
+        data-inspection={inspection ? `${inspection.x},${inspection.y},${inspection.kind}` : undefined}
         aria-label={t('a11y.canvas')}
         onKeyDown={(event) => {
           const pan = (dx: number, dy: number) => {
@@ -299,14 +377,29 @@ export function GraphCanvas(props: GraphCanvasProps) {
         </div>
       ) : null}
       <div className="canvas-toolbar">
-        <button className="btn btn--ghost" onClick={() => zoom(0.72)} title={t('graph.view.zoomIn')} aria-label={t('graph.view.zoomIn')}>
+        <button
+          className="btn btn--ghost"
+          onClick={() => zoom(0.72)}
+          title={t('graph.view.zoomIn')}
+          aria-label={t('graph.view.zoomIn')}
+        >
           <Icon name="zoomIn" size={16} />
         </button>
-        <button className="btn btn--ghost" onClick={() => zoom(1 / 0.72)} title={t('graph.view.zoomOut')} aria-label={t('graph.view.zoomOut')}>
+        <button
+          className="btn btn--ghost"
+          onClick={() => zoom(1 / 0.72)}
+          title={t('graph.view.zoomOut')}
+          aria-label={t('graph.view.zoomOut')}
+        >
           <Icon name="zoomOut" size={16} />
         </button>
         <div className="canvas-toolbar__divider" />
-        <button className="btn btn--ghost" onClick={reset} title={t('graph.view.reset')} aria-label={t('graph.view.reset')}>
+        <button
+          className="btn btn--ghost"
+          onClick={reset}
+          title={t('graph.view.reset')}
+          aria-label={t('graph.view.reset')}
+        >
           <Icon name="reset" size={16} />
         </button>
       </div>

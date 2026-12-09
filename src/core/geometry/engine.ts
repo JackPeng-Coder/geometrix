@@ -498,7 +498,16 @@ export function lineEquation(line: ComputedLine): string {
   }
   const slope = line.direction.y / line.direction.x;
   const intercept = line.point.y - slope * line.point.x;
-  return `y = ${formatNumber(slope, 4)}x ${intercept >= 0 ? '+' : '−'} ${formatNumber(Math.abs(intercept), 4)}`;
+  const slopeTerm =
+    Math.abs(slope) < EPSILON ? '' : slope === 1 ? 'x' : slope === -1 ? '−x' : `${formatNumber(slope, 4)}x`;
+  if (!slopeTerm) return `y = ${formatNumber(intercept, 4)}`;
+  if (Math.abs(intercept) < EPSILON) return `y = ${slopeTerm}`;
+  return `y = ${slopeTerm} ${intercept > 0 ? '+' : '−'} ${formatNumber(Math.abs(intercept), 4)}`;
+}
+
+function centerTerm(value: number): string {
+  if (Math.abs(value) < EPSILON) return '';
+  return value < 0 ? ` + ${formatNumber(-value, 3)}` : ` − ${formatNumber(value, 3)}`;
 }
 
 export function describeObject(computed: GeometryComputed): string {
@@ -526,7 +535,7 @@ export function describeObject(computed: GeometryComputed): string {
     case 'circle':
     case 'circumcircle':
       return computed.circle
-        ? `(x − ${formatNumber(computed.circle.center.x, 3)})² + (y − ${formatNumber(computed.circle.center.y, 3)})² = ${formatNumber(computed.circle.radius, 3)}²`
+        ? `(x${centerTerm(computed.circle.center.x)})² + (y${centerTerm(computed.circle.center.y)})² = ${formatNumber(computed.circle.radius, 3)}²`
         : 'Undefined';
     case 'polygon':
       return computed.measurement ? `area = ${computed.measurement.text}` : 'Undefined';
@@ -570,20 +579,28 @@ function pointInPolygon(point: Vec2, polygon: Vec2[]): boolean {
   return inside;
 }
 
+export interface HitTestOptions {
+  /** Ignore point-like objects so line/circle tools can hit the curve under a point. */
+  ignorePoints?: boolean;
+}
+
 export function hitTest(
   objects: GeometryObject[],
   computed: Record<string, GeometryComputed>,
   point: Vec2,
   tolerance: number,
+  options: HitTestOptions = {},
 ): string | null {
   const ordered = [...objects].reverse();
   const pointLike = new Set(['point', 'midpoint', 'intersection', 'glider', 'reflection']);
 
-  for (const object of ordered) {
-    if (object.style.hidden) continue;
-    const item = computed[object.id];
-    if (!item?.valid || !item.point || !pointLike.has(object.type)) continue;
-    if (distance(point, item.point) <= tolerance * 1.6) return object.id;
+  if (!options.ignorePoints) {
+    for (const object of ordered) {
+      if (object.style.hidden) continue;
+      const item = computed[object.id];
+      if (!item?.valid || !item.point || !pointLike.has(object.type)) continue;
+      if (distance(point, item.point) <= tolerance * 1.6) return object.id;
+    }
   }
 
   for (const object of ordered) {

@@ -17,3 +17,4 @@ export {
 } from './engine';
 export { createDerivedObject, createPointAt, GEOMETRY_TOOLS, toolSpec } from './tools';
 export type { GeometryTool, ToolSpec } from './tools';
+export type { HitTestOptions } from './engine';

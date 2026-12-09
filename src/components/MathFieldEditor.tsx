@@ -81,6 +81,12 @@ export default function MathFieldEditor({
     host.appendChild(field);
     fieldRef.current = field;
 
+    // MathLive's built-in `in` shortcut can swallow the `s` when `sin` is typed
+    // quickly. The app does not support the ∈ symbol, so remove that shortcut.
+    const shortcuts = { ...field.inlineShortcuts };
+    delete shortcuts.in;
+    field.inlineShortcuts = shortcuts;
+
     const hideBuiltInToggles = () => {
       const shadow = field.shadowRoot;
       if (!shadow || shadow.querySelector('style[data-geometrix]')) return;
@@ -97,10 +103,7 @@ export default function MathFieldEditor({
       field.focus();
       if (initialPoint) {
         const rect = field.getBoundingClientRect();
-        const offset = field.getOffsetFromPoint(
-          initialPoint.x - rect.left,
-          initialPoint.y - rect.top,
-        );
+        const offset = field.getOffsetFromPoint(initialPoint.x - rect.left, initialPoint.y - rect.top);
         if (offset >= 0) field.position = offset;
       }
     });

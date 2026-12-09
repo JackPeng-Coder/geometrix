@@ -6,12 +6,21 @@ import type {
   RegressionResult,
   Segment,
 } from '../core/graph/types';
+import { formatNumber } from '../core/math';
 import { sampleExpression, sampleImplicit } from '../core/graph/sample';
 import { createTransform } from './viewport';
 import type { ViewportTransform } from './viewport';
 import { drawGrid } from './grid';
 import type { RenderTheme } from './theme';
 import { withAlpha } from './theme';
+
+export interface InspectionPoint {
+  x: number;
+  y: number;
+  kind: AnalysisPoint['kind'] | 'curve';
+  expressionIds: string[];
+  label?: string;
+}
 
 export interface GraphSceneInput {
   expressions: GraphExpression[];
@@ -26,6 +35,7 @@ export interface GraphSceneInput {
   selectedId: string | null;
   hoveredId: string | null;
   cursor: Point | null;
+  inspection: InspectionPoint | null;
   data: Array<{ x: number; y: number }>;
   fit: RegressionResult | null;
   showResiduals: boolean;
@@ -43,7 +53,11 @@ export interface GraphSceneResult {
   hits: SceneHit[];
 }
 
-function pathSegments(ctx: CanvasRenderingContext2D, transform: ViewportTransform, segments: Segment[]): void {
+function pathSegments(
+  ctx: CanvasRenderingContext2D,
+  transform: ViewportTransform,
+  segments: Segment[],
+): void {
   ctx.beginPath();
   for (const segment of segments) {
     let started = false;
@@ -64,10 +78,7 @@ function pathSegments(ctx: CanvasRenderingContext2D, transform: ViewportTransfor
   ctx.stroke();
 }
 
-function screenSegments(
-  transform: ViewportTransform,
-  segments: Segment[],
-): Array<{ points: Point[] }> {
+function screenSegments(transform: ViewportTransform, segments: Segment[]): Array<{ points: Point[] }> {
   return segments.map((segment) => ({
     points: segment.points
       .map((point) => transform.toScreen(point))
@@ -117,6 +128,38 @@ function drawDiamond(
   ctx.stroke();
 }
 
+function drawInspectionBadge(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  point: Point,
+  width: number,
+  height: number,
+  theme: RenderTheme,
+): void {
+  ctx.font = theme.fontUi;
+  const paddingX = 8;
+  const boxWidth = ctx.measureText(text).width + paddingX * 2;
+  const boxHeight = 22;
+  let left = point.x + 12;
+  let top = point.y - boxHeight - 12;
+  if (left + boxWidth > width - 6) left = point.x - boxWidth - 12;
+  if (top < 6) top = point.y + 12;
+  left = Math.max(6, Math.min(width - boxWidth - 6, left));
+  top = Math.max(6, Math.min(height - boxHeight - 6, top));
+
+  ctx.beginPath();
+  ctx.roundRect(left, top, boxWidth, boxHeight, 5);
+  ctx.fillStyle = withAlpha(theme.canvas, 0.96);
+  ctx.fill();
+  ctx.strokeStyle = withAlpha(theme.text, 0.18);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = theme.text;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, left + paddingX, top + boxHeight / 2 + 0.5);
+}
+
 function drawFit(
   ctx: CanvasRenderingContext2D,
   transform: ViewportTransform,
@@ -148,10 +191,7 @@ function drawFit(
   ctx.restore();
 }
 
-export function drawGraphScene(
-  ctx: CanvasRenderingContext2D,
-  input: GraphSceneInput,
-): GraphSceneResult {
+export function drawGraphScene(ctx: CanvasRenderingContext2D, input: GraphSceneInput): GraphSceneResult {
   const transform = createTransform(input.viewport, input.width, input.height);
   const { theme } = input;
   ctx.clearRect(0, 0, input.width, input.height);
@@ -244,7 +284,7 @@ export function drawGraphScene(
     if (hovered || active) {
       ctx.save();
       ctx.strokeStyle = withAlpha(expression.color, 0.22);
-      ctx.lineWidth = (active ? 8 : 7);
+      ctx.lineWidth = active ? 8 : 7;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       pathSegments(ctx, transform, segments);
@@ -287,6 +327,37 @@ export function drawGraphScene(
     }
   }
 
+  if (input.inspection) {
+    const point = input.inspection;
+    const screen = transform.toScreen(point);
+    if (screen.x >= -40 && screen.x <= input.width + 40 && screen.y >= -40 && screen.y <= input.height + 40) {
+      const color =
+        input.expressions.find((expression) => point.expressionIds.includes(expression.id))?.color ??
+        theme.accent;
+      if (point.kind === 'extremum') {
+        drawDiamond(ctx, screen.x, screen.y, 6, theme.gold, theme);
+      } else if (point.kind === 'intersection') {
+        ctx.beginPath();
+        ctx.rect(screen.x - 5, screen.y - 5, 10, 10);
+        ctx.fillStyle = theme.blue;
+        ctx.fill();
+        ctx.strokeStyle = theme.pointStroke;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      } else {
+        drawPoint(ctx, screen.x, screen.y, point.kind === 'curve' ? color : theme.accent, theme, 5.5);
+      }
+      drawInspectionBadge(
+        ctx,
+        `(${formatNumber(point.x, 6)}, ${formatNumber(point.y, 6)})`,
+        screen,
+        input.width,
+        input.height,
+        theme,
+      );
+    }
+  }
+
   if (input.cursor) {
     const screen = transform.toScreen(input.cursor);
     if (screen.x >= 0 && screen.x <= input.width && screen.y >= 0 && screen.y <= input.height) {
@@ -313,11 +384,7 @@ export function drawGraphScene(
   return { hits };
 }
 
-export function findNearestHit(
-  hits: SceneHit[],
-  point: Point,
-  threshold = 10,
-): string | null {
+export function findNearestHit(hits: SceneHit[], point: Point, threshold = 10): string | null {
   let bestId: string | null = null;
   let bestDistance = threshold;
   for (const hit of hits) {

@@ -7,6 +7,42 @@
   font-size: 14px;
 }
 
+.formula-field--cas {
+  width: 100%;
+  min-height: 84px;
+  padding: 8px 10px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+}
+
+.formula-field--cas:focus-within {
+  border-color: var(--line-strong);
+}
+
+.formula-field--cas .expr-math__display {
+  min-height: 66px;
+  align-items: flex-start;
+}
+
+.formula-field--cas .expr-math__preview {
+  padding: 2px;
+  overflow: visible;
+  font-size: 17px;
+  white-space: normal;
+}
+
+.formula-field--cas .expr-math-field {
+  min-height: 0;
+  font-size: 18px;
+}
+
+.formula-field--cas .expr-input--visible {
+  height: 66px;
+  font-size: 14px;
+}
+
 .cas-examples {
   display: flex;
   flex-wrap: wrap;

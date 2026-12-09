@@ -17,6 +17,7 @@ import { useT } from '../../i18n';
 import type { TranslationKey } from '../../i18n';
 import { Button, IconButton } from '../../components/ui';
 import { Icon } from '../../components/Icons';
+import StaticFormula from '../../components/StaticFormula';
 import type { IconName } from '../../components/Icons';
 import { GeometryCanvas } from './GeometryCanvas';
 import type { GeometryPreview } from '../../render/geometryScene';
@@ -281,6 +282,7 @@ export function GeometryWorkspace() {
       const next = [...shapeSelection, hitObject.id].slice(-2);
       if (next.length < 2) {
         setShapeSelection(next);
+        selectObject(hitObject.id);
         return;
       }
       const first = computed[next[0]!];
@@ -566,8 +568,8 @@ export function GeometryWorkspace() {
                           >
                             <span className="object-dot" style={{ background: object.style.color }} />
                             <span className="object-name">{object.name}</span>
-                            <span className="object-detail mono">
-                              {item ? describeObject(item) : t('geometry.undefined')}
+                            <span className="object-detail">
+                              <StaticFormula source={item ? describeObject(item) : t('geometry.undefined')} />
                             </span>
                           </button>
                           <div className="object-row__actions">
@@ -627,7 +629,9 @@ export function GeometryWorkspace() {
                       <button type="button" onClick={() => selectObject(step.id)}>
                         <span className="protocol-index mono">{step.index}</span>
                         <span className="protocol-name">{step.name}</span>
-                        <span className="protocol-detail mono">{step.detail}</span>
+                        <span className="protocol-detail">
+                          <StaticFormula source={step.detail} />
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -694,6 +698,7 @@ export function GeometryWorkspace() {
         theme={doc.settings.theme}
         selectedId={selectedObjectId}
         tool={tool}
+        ignoreHitId={tool === 'intersection' && shapeSelection.length === 1 ? shapeSelection[0] : null}
         showGrid={doc.geometry.showGrid}
         preview={preview}
         onClick={handleClick}

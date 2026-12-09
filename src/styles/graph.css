@@ -230,7 +230,7 @@
 .expr-math-field {
   display: block;
   width: 100%;
-  min-height: 56px;
+  min-height: 0;
   font-size: 20px;
   color: var(--text);
   background: transparent;

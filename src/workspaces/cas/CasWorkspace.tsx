@@ -10,6 +10,9 @@ import { useT } from '../../i18n';
 import type { TranslationKey } from '../../i18n';
 import { Button, IconButton } from '../../components/ui';
 import { Icon } from '../../components/Icons';
+import FormulaField from '../../components/FormulaField';
+import StaticFormula from '../../components/StaticFormula';
+import type { FormulaFieldHandle } from '../../components/FormulaField';
 import { copyText } from '../../core/export/png';
 
 const OPERATIONS: CasOperation[] = [
@@ -69,7 +72,7 @@ export function CasWorkspace() {
   const [lower, setLower] = useState('0');
   const [upper, setUpper] = useState('1');
   const [current, setCurrent] = useState<CasResult | CasEntry | null>(initialEntry);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inputRef = useRef<FormulaFieldHandle>(null);
 
   const selectEntry = (entry: CasEntry) => {
     setCurrent(entry);
@@ -184,16 +187,17 @@ export function CasWorkspace() {
               <h3>{t('cas.expression')}</h3>
               <span className="eyebrow">{t('cas.variable')}</span>
             </div>
-            <textarea
+            <FormulaField
               ref={inputRef}
-              className="textarea cas-input"
+              className="formula-field--cas"
               value={input}
+              onChange={setInput}
               placeholder={t('cas.placeholder')}
-              spellCheck={false}
-              onChange={(event) => setInput(event.target.value)}
+              ariaLabel={t('cas.expression')}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                   event.preventDefault();
+                  event.stopPropagation();
                   run();
                 }
               }}
@@ -209,7 +213,7 @@ export function CasWorkspace() {
                     inputRef.current?.focus();
                   }}
                 >
-                  {example}
+                  <StaticFormula source={example} />
                 </button>
               ))}
             </div>
@@ -308,14 +312,14 @@ export function CasWorkspace() {
               )}
             </div>
             <div className="cas-paper__actions">
-              <IconButton icon="copy" label={t('common.copy')} size={15} onClick={copy} disabled={!current?.ok} />
-              <Button
-                size="sm"
-                variant="secondary"
-                icon="graph"
-                onClick={plotResult}
+              <IconButton
+                icon="copy"
+                label={t('common.copy')}
+                size={15}
+                onClick={copy}
                 disabled={!current?.ok}
-              >
+              />
+              <Button size="sm" variant="secondary" icon="graph" onClick={plotResult} disabled={!current?.ok}>
                 {t('cas.plot')}
               </Button>
             </div>
@@ -349,7 +353,7 @@ export function CasWorkspace() {
                       inputRef.current?.focus();
                     }}
                   >
-                    {example}
+                    <StaticFormula source={example} />
                   </button>
                 ))}
               </div>
@@ -379,13 +383,13 @@ export function CasWorkspace() {
             <div className="cas-history-list">
               {[...doc.cas.history].reverse().map((entry) => (
                 <div key={entry.id} className="cas-history-item">
-                  <button
-                    type="button"
-                    className="cas-history-item__main"
-                    onClick={() => selectEntry(entry)}
-                  >
-                    <span className="cas-history-item__op">{t(OPERATION_KEYS[entry.operation as CasOperation] ?? 'cas.result')}</span>
-                    <span className="cas-history-item__input mono">{entry.input}</span>
+                  <button type="button" className="cas-history-item__main" onClick={() => selectEntry(entry)}>
+                    <span className="cas-history-item__op">
+                      {t(OPERATION_KEYS[entry.operation as CasOperation] ?? 'cas.result')}
+                    </span>
+                    <span className="cas-history-item__input">
+                      <StaticFormula source={entry.input} />
+                    </span>
                     <span className="cas-history-item__output">
                       <Latex latex={entry.latex || entry.output} block={false} />
                     </span>

@@ -5,6 +5,7 @@ import {
   describeObject,
   findShapeIntersections,
   hitTest,
+  lineEquation,
   nextName,
   projectToObject,
   recompute,
@@ -130,6 +131,30 @@ describe('geometry dependency engine', () => {
     const s = object('s', 'segment', 'S', ['a', 'b']);
     const computed = recompute([{ ...a, attrs: { x: 1, y: 0 } }, b, s]);
     expect(hitTest([computed.a!.object, computed.s!.object], computed, { x: 1.02, y: 0.02 }, 0.1)).toBe('a');
+    expect(
+      hitTest([computed.a!.object, computed.s!.object], computed, { x: 1.02, y: 0.02 }, 0.1, {
+        ignorePoints: true,
+      }),
+    ).toBe('s');
+  });
+
+  it('formats line equations without zero or unit coefficients', () => {
+    expect(
+      lineEquation({
+        point: { x: 0, y: 2 },
+        direction: { x: 1, y: 0 },
+        minT: Number.NEGATIVE_INFINITY,
+        maxT: Number.POSITIVE_INFINITY,
+      }),
+    ).toBe('y = 2');
+    expect(
+      lineEquation({
+        point: { x: 0, y: 0 },
+        direction: { x: 1, y: 1 },
+        minT: Number.NEGATIVE_INFINITY,
+        maxT: Number.POSITIVE_INFINITY,
+      }),
+    ).toBe('y = x');
   });
 
   it('builds perpendicular and angle bisectors', () => {

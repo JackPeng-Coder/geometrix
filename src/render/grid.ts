@@ -57,7 +57,9 @@ export function drawCartesianGrid(
     ctx.lineTo(Math.round(screenX) + 0.5, height);
     ctx.stroke();
     if (Math.abs(value) > step / 1000 && (major || width > 300)) {
-      gridLabel(ctx, safeTickText(value, step), screenX, xLabelY + (xAxisVisible ? 12 : -12), theme);
+      const align = screenX < 20 ? 'left' : screenX > width - 20 ? 'right' : 'center';
+      const labelX = screenX < 20 ? screenX + 2 : screenX > width - 20 ? screenX - 2 : screenX;
+      gridLabel(ctx, safeTickText(value, step), labelX, xLabelY + (xAxisVisible ? 12 : -12), theme, align);
     }
   }
 
@@ -73,13 +75,16 @@ export function drawCartesianGrid(
     ctx.lineTo(width, Math.round(screenY) + 0.5);
     ctx.stroke();
     if (Math.abs(value) > yStep / 1000 && (major || height > 700)) {
+      const baseline = screenY < 12 ? 'top' : screenY > height - 12 ? 'bottom' : 'middle';
+      const labelY = screenY < 12 ? screenY + 2 : screenY > height - 12 ? screenY - 2 : screenY;
       gridLabel(
         ctx,
         safeTickText(value, yStep),
         yLabelX + (yAxisVisible ? -10 : 10),
-        screenY,
+        labelY,
         theme,
         yAxisVisible ? 'right' : 'left',
+        baseline,
       );
     }
   }
@@ -137,9 +142,10 @@ export function drawPolarGrid(
       x: origin.x + Math.cos(angle) * Math.hypot(width, height),
       y: origin.y - Math.sin(angle) * Math.hypot(width, height),
     };
-    ctx.strokeStyle = Math.abs(Math.sin(angle)) < 0.01 || Math.abs(Math.cos(angle)) < 0.01
-      ? theme.gridMajor
-      : theme.gridMinor;
+    ctx.strokeStyle =
+      Math.abs(Math.sin(angle)) < 0.01 || Math.abs(Math.cos(angle)) < 0.01
+        ? theme.gridMajor
+        : theme.gridMinor;
     ctx.beginPath();
     ctx.moveTo(origin.x, origin.y);
     ctx.lineTo(end.x, end.y);

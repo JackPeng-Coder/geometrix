@@ -28,6 +28,7 @@ interface GeometryCanvasProps {
   tool: GeometryTool;
   showGrid: boolean;
   preview: GeometryPreview | null;
+  ignoreHitId?: string | null;
   onClick: (world: Vec2, hitId: string | null) => void;
   onDragStart: () => void;
   onDragPoint: (id: string, point: Vec2) => void;
@@ -141,7 +142,12 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
 
   const findHit = (screen: PointerInfo): string | null => {
     const transform = createTransform(props.viewport, size.width, size.height);
-    return hitTest(props.objects, props.computed, transform.toWorld(screen), 10 / transform.scaleX);
+    const objects = props.ignoreHitId
+      ? props.objects.filter((object) => object.id !== props.ignoreHitId)
+      : props.objects;
+    return hitTest(objects, props.computed, transform.toWorld(screen), 10 / transform.scaleX, {
+      ignorePoints: props.tool === 'intersection' || props.tool === 'glider',
+    });
   };
 
   const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {

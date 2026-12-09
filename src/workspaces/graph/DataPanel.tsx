@@ -4,6 +4,7 @@ import type { RegressionResult } from '../../core/graph/types';
 import { formatNumber } from '../../core/math';
 import { Icon } from '../../components/Icons';
 import { useT } from '../../i18n';
+import StaticFormula from '../../components/StaticFormula';
 import { Button, Switch } from '../../components/ui';
 
 interface DataPanelProps {
@@ -143,11 +144,7 @@ export function DataPanel({
       <section className="panel__section">
         <div className="section-title">
           <h3>{t('graph.regression.model')}</h3>
-          <Switch
-            checked={regression.enabled}
-            onChange={onEnabled}
-            label={t('graph.regression.fit')}
-          />
+          <Switch checked={regression.enabled} onChange={onEnabled} label={t('graph.regression.fit')} />
         </div>
         <div className="regression-grid">
           <select
@@ -174,7 +171,9 @@ export function DataPanel({
         {fit ? (
           fit.ok ? (
             <div className="fit-card">
-              <div className="fit-card__equation mono">{fit.expression}</div>
+              <div className="fit-card__equation">
+                <StaticFormula source={fit.expression} />
+              </div>
               <div className="fit-card__meta">
                 <span>
                   {t('graph.regression.r2')} <strong>{formatNumber(fit.r2, 5)}</strong>

@@ -6,6 +6,8 @@ import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
 import { Button, IconButton, Switch } from '../../components/ui';
 import { Icon } from '../../components/Icons';
+import FormulaField from '../../components/FormulaField';
+import StaticLatex from '../../components/StaticLatex';
 import { formatNumber } from '../../core/math';
 import { ThreeCanvas } from './ThreeCanvas';
 import { compileSurface, parseCurve3D } from './threeUtils';
@@ -26,13 +28,27 @@ export function ThreeWorkspace() {
 
   const three = doc.three;
 
-  const updateThree = (
-    updater: (current: typeof doc.three) => typeof doc.three,
-    history = true,
-  ) => {
-    updateDoc(
-      (current) => ({ ...current, three: updater(current.three) }),
-      { history },
+  const updateThree = (updater: (current: typeof doc.three) => typeof doc.three, history = true) => {
+    updateDoc((current) => ({ ...current, three: updater(current.three) }), { history });
+  };
+
+  const updateSurfaceSource = (id: string, source: string) => {
+    updateThree(
+      (current) => ({
+        ...current,
+        surfaces: current.surfaces.map((surface) => (surface.id === id ? { ...surface, source } : surface)),
+      }),
+      false,
+    );
+  };
+
+  const updateCurveSource = (id: string, source: string) => {
+    updateThree(
+      (current) => ({
+        ...current,
+        curves: current.curves.map((curve) => (curve.id === id ? { ...curve, source } : curve)),
+      }),
+      false,
     );
   };
 
@@ -107,9 +123,7 @@ export function ThreeWorkspace() {
           </div>
           <div className="panel__title-row">
             <h2 className="panel__title">{t('workspace.three')}</h2>
-            <span className="panel__count mono">
-              {three.surfaces.length + three.curves.length} objects
-            </span>
+            <span className="panel__count mono">{three.surfaces.length + three.curves.length} objects</span>
           </div>
           <div className="panel__tabs">
             <span className="panel__tab" aria-selected="true">
@@ -136,7 +150,7 @@ export function ThreeWorkspace() {
               </div>
             ) : (
               <div className="surface-list">
-                {three.surfaces.map((surface) => {
+                {three.surfaces.map((surface, index) => {
                   const error = surfaceError(surface);
                   return (
                     <div key={surface.id} className={`surface-row ${surface.hidden ? 'is-hidden' : ''}`}>
@@ -149,25 +163,13 @@ export function ThreeWorkspace() {
                       />
                       <div className="surface-row__main">
                         <span className="surface-row__eq mono">z =</span>
-                        <input
-                          className="expr-input mono"
+                        <FormulaField
+                          className="formula-field--compact"
                           value={surface.source}
-                          placeholder={t('three.surface.placeholder')}
-                          spellCheck={false}
+                          onChange={(source) => updateSurfaceSource(surface.id, source)}
                           onFocus={beginTransaction}
-                          onChange={(event) =>
-                            updateThree(
-                              (current) => ({
-                                ...current,
-                                surfaces: current.surfaces.map((candidate) =>
-                                  candidate.id === surface.id
-                                    ? { ...candidate, source: event.target.value }
-                                    : candidate,
-                                ),
-                              }),
-                              false,
-                            )
-                          }
+                          placeholder={t('three.surface.placeholder')}
+                          ariaLabel={`${t('three.surfaces')} ${index + 1}`}
                         />
                         <button
                           type="button"
@@ -219,7 +221,7 @@ export function ThreeWorkspace() {
             </div>
             {three.curves.length ? (
               <div className="surface-list">
-                {three.curves.map((curve) => {
+                {three.curves.map((curve, index) => {
                   const error = curveError(curve);
                   return (
                     <div key={curve.id} className={`surface-row ${curve.hidden ? 'is-hidden' : ''}`}>
@@ -231,25 +233,13 @@ export function ThreeWorkspace() {
                         aria-label={t('common.color')}
                       />
                       <div className="surface-row__main">
-                        <input
-                          className="expr-input mono"
+                        <FormulaField
+                          className="formula-field--compact"
                           value={curve.source}
-                          placeholder={t('three.curve.placeholder')}
-                          spellCheck={false}
+                          onChange={(source) => updateCurveSource(curve.id, source)}
                           onFocus={beginTransaction}
-                          onChange={(event) =>
-                            updateThree(
-                              (current) => ({
-                                ...current,
-                                curves: current.curves.map((candidate) =>
-                                  candidate.id === curve.id
-                                    ? { ...candidate, source: event.target.value }
-                                    : candidate,
-                                ),
-                              }),
-                              false,
-                            )
-                          }
+                          placeholder={t('three.curve.placeholder')}
+                          ariaLabel={`${t('three.curves')} ${index + 1}`}
                         />
                         <button
                           type="button"
@@ -289,14 +279,21 @@ export function ThreeWorkspace() {
                 })}
               </div>
             ) : (
-              <p className="hint">{t('three.curve.placeholder')}</p>
+              <p className="hint">
+                <StaticLatex latex="(x(t),\\; y(t),\\; z(t))" />
+              </p>
             )}
           </section>
 
           <section className="panel__section">
             <div className="section-title">
               <h3>{t('three.view')}</h3>
-              <Button size="sm" variant="ghost" icon="rotate" onClick={() => setResetSignal((value) => value + 1)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="rotate"
+                onClick={() => setResetSignal((value) => value + 1)}
+              >
                 {t('three.reset')}
               </Button>
             </div>
@@ -312,10 +309,7 @@ export function ThreeWorkspace() {
                   step={4}
                   value={three.resolution}
                   onChange={(event) =>
-                    updateThree(
-                      (current) => ({ ...current, resolution: Number(event.target.value) }),
-                      false,
-                    )
+                    updateThree((current) => ({ ...current, resolution: Number(event.target.value) }), false)
                   }
                 />
               </label>
@@ -330,10 +324,7 @@ export function ThreeWorkspace() {
                   step={0.05}
                   value={three.opacity}
                   onChange={(event) =>
-                    updateThree(
-                      (current) => ({ ...current, opacity: Number(event.target.value) }),
-                      false,
-                    )
+                    updateThree((current) => ({ ...current, opacity: Number(event.target.value) }), false)
                   }
                 />
               </label>
@@ -348,10 +339,7 @@ export function ThreeWorkspace() {
                   step={0.1}
                   value={three.zScale}
                   onChange={(event) =>
-                    updateThree(
-                      (current) => ({ ...current, zScale: Number(event.target.value) }),
-                      false,
-                    )
+                    updateThree((current) => ({ ...current, zScale: Number(event.target.value) }), false)
                   }
                 />
               </label>
@@ -406,8 +394,10 @@ export function ThreeWorkspace() {
                   />
                 </div>
               ) : (
-                <p className="hint mono">
-                  z ∈ [{formatNumber(autoRange.min, 3)}, {formatNumber(autoRange.max, 3)}]
+                <p className="hint">
+                  <StaticLatex
+                    latex={`z \\in [${formatNumber(autoRange.min, 3)},\\; ${formatNumber(autoRange.max, 3)}]`}
+                  />
                 </p>
               )}
             </div>

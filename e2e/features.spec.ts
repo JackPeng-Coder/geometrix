@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mathToLatex } from '../src/render/mathLatex';
 
 async function openExample(page: import('@playwright/test').Page, title: string) {
   await page.locator('.panel__header button[aria-label="Open examples"]').click();
@@ -50,12 +51,39 @@ test('slider animation, regression, and share links work end to end', async ({ p
 test('CAS formats approximate transcendental roots as decimals', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="CAS"]').click();
-  await page.locator('.cas-input').fill('sin(x)+x=4');
+  const casField = page.locator('.formula-field--cas');
+  await casField.locator('.expr-math__display').click();
+  const mathField = casField.locator('math-field');
+  await mathField.waitFor();
+  await mathField.evaluate(
+    (element, latex) => {
+      const mf = element as HTMLElement & {
+        setValue: (value: string, options?: { silenceNotifications?: boolean }) => void;
+      };
+      mf.setValue(latex, { silenceNotifications: true });
+      mf.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    mathToLatex('sin(x)+x=4') ?? '',
+  );
+  await page.locator('.panel__title').click();
   await page.getByRole('button', { name: 'Solve', exact: true }).click();
   await page.getByRole('button', { name: 'Compute', exact: true }).click();
   await expect(page.locator('.cas-result')).toContainText('4.9676');
   await expect(page.locator('.cas-result')).not.toContainText('49676080205894818029');
   await expect(page.locator('.cas-output-line')).toContainText('4.9676');
+});
+
+test('3D surface sources render and edit as formulas', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="3D"]').click();
+  const surface = page.locator('.surface-row').first();
+  await expect(surface.locator('.expr-math__preview .katex')).toBeVisible();
+  await surface.locator('.expr-math__display').click();
+  const mathField = surface.locator('math-field');
+  await mathField.waitFor();
+  await expect(mathField).toBeVisible();
+  await page.locator('.panel__title').click();
+  await expect(surface.locator('.expr-math__preview .katex')).toBeVisible();
 });
 
 test('geometry segment construction uses existing points', async ({ page }) => {
@@ -79,12 +107,61 @@ test('geometry segment construction uses existing points', async ({ page }) => {
   await expect(page.locator('.object-row')).toHaveCount(before + 1);
 });
 
+test('geometry intersection stays linked when a parent moves', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const p1 = { x: box.x + 220, y: box.y + 180 };
+  const p2 = { x: box.x + 420, y: box.y + 380 };
+  const p3 = { x: box.x + 220, y: box.y + 380 };
+  const p4 = { x: box.x + 420, y: box.y + 180 };
+
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  for (const point of [p1, p2, p3, p4]) await page.mouse.click(point.x, point.y);
+
+  const before = await page.locator('.object-row').count();
+  await page.getByRole('button', { name: 'Segment', exact: true }).click();
+  await page.mouse.click(p1.x, p1.y);
+  await page.mouse.click(p2.x, p2.y);
+  await page.mouse.click(p3.x, p3.y);
+  await page.mouse.click(p4.x, p4.y);
+  await expect(page.locator('.object-row')).toHaveCount(before + 2);
+
+  await page.getByRole('button', { name: 'Intersection', exact: true }).click();
+  const crossing = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+  await page.mouse.click(crossing.x, crossing.y);
+  await page.mouse.click(crossing.x, crossing.y);
+  await expect(page.locator('.object-row')).toHaveCount(before + 3);
+
+  const intersection = page.locator('.object-row').filter({
+    has: page.locator('.object-name', { hasText: /^H$/ }),
+  });
+  await expect(intersection).toHaveCount(1);
+  const beforeDrag = await intersection.locator('.object-detail').textContent();
+
+  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  await page.mouse.move(p1.x, p1.y);
+  await page.mouse.down();
+  await page.mouse.move(p1.x + 30, p1.y + 20, { steps: 6 });
+  await page.mouse.up();
+  await expect(intersection.locator('.object-detail')).not.toHaveText(beforeDrag ?? '');
+});
+
 test('geometry sketchpad example loads linked constructions', async ({ page }) => {
   await page.goto('/');
   await openExample(page, 'Sketchpad constructions');
   await expect(page.locator('.object-row')).toHaveCount(12);
   await expect(page.locator('.object-name').filter({ hasText: /^G$/ })).toHaveCount(1);
   await expect(page.locator('.object-name').filter({ hasText: /^P$/ })).toHaveCount(1);
+  const circle = page.locator('.object-row').filter({
+    has: page.locator('.object-name', { hasText: /^k$/ }),
+  });
+  await expect(circle).toHaveCount(1);
+  await expect(circle.locator('.object-detail')).not.toContainText('((');
 });
 
 test('geometry sketchpad constructions stay linked', async ({ page }) => {

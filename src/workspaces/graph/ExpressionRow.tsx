@@ -4,6 +4,7 @@ import type { DetectedExpression } from '../../core/graph/types';
 import { formatNumber } from '../../core/math';
 import { mathToLatex } from '../../render/mathLatex';
 import { Icon } from '../../components/Icons';
+import StaticFormula from '../../components/StaticFormula';
 import { useT } from '../../i18n';
 import { SliderControl } from './SliderControl';
 
@@ -308,7 +309,7 @@ export function ExpressionRow({
         {detected.domainSource ? (
           <div className="expr-row__meta">
             <span className="expr-chip">domain</span>
-            <span className="mono">{detected.domainSource}</span>
+            <StaticFormula source={detected.domainSource} />
           </div>
         ) : null}
 

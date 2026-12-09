@@ -13,6 +13,9 @@ describe('expression LaTeX rendering', () => {
     expect(mathToLatex('x^2 + y^2 = 9')).toContain('x^{2}');
     expect(mathToLatex('sin(x) / x')).toContain('\\frac');
     expect(mathToLatex('(cos(t), sin(t))')).toContain('\\left(');
+    const circle = mathToLatex('(x - 0.358)^2 + (y + 0.694)^2 = 3.941^2');
+    expect(circle).toContain('\\left(x - 0.358\\right)^{2}');
+    expect(circle).not.toContain('((x');
   });
 
   it('renders sqrt, constants, and domain restrictions', () => {
