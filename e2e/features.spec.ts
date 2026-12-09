@@ -47,6 +47,17 @@ test('slider animation, regression, and share links work end to end', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('CAS formats approximate transcendental roots as decimals', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="CAS"]').click();
+  await page.locator('.cas-input').fill('sin(x)+x=4');
+  await page.getByRole('button', { name: 'Solve', exact: true }).click();
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-result')).toContainText('4.9676');
+  await expect(page.locator('.cas-result')).not.toContainText('49676080205894818029');
+  await expect(page.locator('.cas-output-line')).toContainText('4.9676');
+});
+
 test('geometry segment construction uses existing points', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();

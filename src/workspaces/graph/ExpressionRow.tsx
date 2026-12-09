@@ -1,10 +1,13 @@
-import { useRef } from 'react';
+import { lazy, Suspense, useMemo, useRef } from 'react';
 import type { GraphExpression, SliderConfig } from '../../core/document/types';
 import type { DetectedExpression } from '../../core/graph/types';
 import { formatNumber } from '../../core/math';
+import { mathToLatex } from '../../render/mathLatex';
 import { Icon } from '../../components/Icons';
 import { useT } from '../../i18n';
 import { SliderControl } from './SliderControl';
+
+const KatexHtml = lazy(() => import('../../components/KatexHtml'));
 
 interface ExpressionRowProps {
   expression: GraphExpression;
@@ -16,6 +19,7 @@ interface ExpressionRowProps {
   canMoveUp: boolean;
   canMoveDown: boolean;
   onFocus: () => void;
+  onBlur: () => void;
   onChange: (source: string) => void;
   onToggleHidden: () => void;
   onCycleColor: () => void;
@@ -53,6 +57,7 @@ export function ExpressionRow({
   canMoveUp,
   canMoveDown,
   onFocus,
+  onBlur,
   onChange,
   onToggleHidden,
   onCycleColor,
@@ -67,6 +72,7 @@ export function ExpressionRow({
 }: ExpressionRowProps) {
   const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
+  const latex = useMemo(() => mathToLatex(expression.source), [expression.source]);
   const sliderName =
     expression.slider?.name ?? detected.slider?.name ?? (detected.kind === 'slider' ? `p${index + 1}` : null);
   const showSlider = Boolean(expression.slider && sliderName);
@@ -113,33 +119,55 @@ export function ExpressionRow({
             aria-label={t('common.color')}
             title={t('common.color')}
           />
-          <input
-            ref={inputRef}
-            className="expr-input mono"
-            value={expression.source}
-            autoFocus={autoFocus}
-            placeholder={t('graph.placeholder')}
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            aria-label={`${t('a11y.expression')} ${index + 1}`}
-            onFocus={onFocus}
-            onChange={(event) => onChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                onAddBelow();
-              }
-              if (event.key === 'ArrowUp' && event.altKey) {
-                event.preventDefault();
-                if (canMoveUp) onMove(-1);
-              }
-              if (event.key === 'ArrowDown' && event.altKey) {
-                event.preventDefault();
-                if (canMoveDown) onMove(1);
-              }
-            }}
-          />
+          <div className="expr-math">
+            {expression.source ? (
+              latex ? (
+                <span className="expr-math__preview" aria-hidden="true">
+                  <Suspense
+                    fallback={<span className="expr-math__preview--raw mono">{expression.source}</span>}
+                  >
+                    <KatexHtml latex={latex} />
+                  </Suspense>
+                </span>
+              ) : (
+                <span className="expr-math__preview expr-math__preview--raw mono" aria-hidden="true">
+                  {expression.source}
+                </span>
+              )
+            ) : (
+              <span className="expr-math__preview expr-math__preview--placeholder" aria-hidden="true">
+                {t('graph.placeholder')}
+              </span>
+            )}
+            <input
+              ref={inputRef}
+              className="expr-input mono"
+              value={expression.source}
+              autoFocus={autoFocus}
+              placeholder={t('graph.placeholder')}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              aria-label={`${t('a11y.expression')} ${index + 1}`}
+              onFocus={onFocus}
+              onBlur={onBlur}
+              onChange={(event) => onChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  onAddBelow();
+                }
+                if (event.key === 'ArrowUp' && event.altKey) {
+                  event.preventDefault();
+                  if (canMoveUp) onMove(-1);
+                }
+                if (event.key === 'ArrowDown' && event.altKey) {
+                  event.preventDefault();
+                  if (canMoveDown) onMove(1);
+                }
+              }}
+            />
+          </div>
           {valueText ? <span className="expr-value mono">= {valueText}</span> : null}
           {showKind ? (
             <span className={`kind-chip ${invalid ? 'kind-chip--error' : ''}`}>{kindLabel}</span>

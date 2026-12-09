@@ -84,6 +84,7 @@ export function GraphWorkspace() {
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [analysisPoints, setAnalysisPoints] = useState<ReturnType<typeof analyzeExpression>['roots']>([]);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const deletedParams = useRef(new Set<string>());
 
   const graph = doc.graph;
@@ -134,11 +135,20 @@ export function GraphWorkspace() {
     );
     const missing = new Set<string>();
     for (const expression of next) {
+      // Do not turn partial input such as "s", "si", or "sin" into sliders
+      // while the row is still being edited.
+      if (expression.id === editingId) continue;
       const detection = detected[expression.id];
-      if (!detection || detection.kind === 'slider' || detection.kind === 'empty' || detection.kind === 'invalid') {
+      if (
+        !detection ||
+        detection.kind === 'slider' ||
+        detection.kind === 'empty' ||
+        detection.kind === 'invalid'
+      ) {
         continue;
       }
       for (const name of detection.params) {
+        if (name.length !== 1) continue;
         if (!defined.has(name) && !deletedParams.current.has(name)) missing.add(name);
       }
     }
@@ -164,12 +174,10 @@ export function GraphWorkspace() {
         { history: true },
       );
       if (additions.length) {
-        showToast(
-          t('toast.sliderAdded', { name: additions.map((item) => item.slider?.name).join(', ') }),
-        );
+        showToast(t('toast.sliderAdded', { name: additions.map((item) => item.slider?.name).join(', ') }));
       }
     }
-  }, [detected, graph.expressions, showToast, t, updateDoc]);
+  }, [detected, editingId, graph.expressions, showToast, t, updateDoc]);
 
   const animating = graph.expressions.some((expression) => expression.slider?.animate);
 
@@ -216,11 +224,7 @@ export function GraphWorkspace() {
     return () => cancelAnimationFrame(frame);
   }, [animating, updateDoc]);
 
-  const updateExpression = (
-    id: string,
-    patch: Partial<GraphExpression>,
-    history = true,
-  ) => {
+  const updateExpression = (id: string, patch: Partial<GraphExpression>, history = true) => {
     updateDoc(
       (current) => ({
         ...current,
@@ -342,10 +346,7 @@ export function GraphWorkspace() {
 
   const setViewport = useCallback(
     (viewport: ViewportState, history = false) => {
-      updateDoc(
-        (current) => ({ ...current, graph: { ...current.graph, viewport } }),
-        { history },
-      );
+      updateDoc((current) => ({ ...current, graph: { ...current.graph, viewport } }), { history });
     },
     [updateDoc],
   );
@@ -483,7 +484,9 @@ export function GraphWorkspace() {
           </div>
           <div className="panel__title-row">
             <h2 className="panel__title">{t('workspace.graph')}</h2>
-            <span className="panel__count mono">{t('status.expressions', { count: graph.expressions.length })}</span>
+            <span className="panel__count mono">
+              {t('status.expressions', { count: graph.expressions.length })}
+            </span>
           </div>
           <div className="panel__tabs" role="tablist" aria-label={t('workspace.graph')}>
             <button
@@ -548,8 +551,12 @@ export function GraphWorkspace() {
                     canMoveUp={index > 0}
                     canMoveDown={index < graph.expressions.length - 1}
                     onFocus={() => {
+                      setEditingId(expression.id);
                       beginTransaction();
                       selectExpression(expression.id);
+                    }}
+                    onBlur={() => {
+                      setEditingId((current) => (current === expression.id ? null : current));
                     }}
                     onChange={(source) => changeSource(expression.id, source)}
                     onToggleHidden={() => updateExpression(expression.id, { hidden: !expression.hidden })}
@@ -560,11 +567,7 @@ export function GraphWorkspace() {
                     onMove={(direction) => moveExpression(expression.id, direction)}
                     onSliderValue={(value) => {
                       if (!expression.slider) return;
-                      updateExpression(
-                        expression.id,
-                        { slider: { ...expression.slider, value } },
-                        false,
-                      );
+                      updateExpression(expression.id, { slider: { ...expression.slider, value } }, false);
                     }}
                     onSliderConfig={(patch) => {
                       if (!expression.slider) return;
@@ -609,10 +612,9 @@ export function GraphWorkspace() {
               }
               onPaste={pasteData}
               onClear={() =>
-                updateDoc(
-                  (current) => ({ ...current, graph: { ...current.graph, data: [] } }),
-                  { history: true },
-                )
+                updateDoc((current) => ({ ...current, graph: { ...current.graph, data: [] } }), {
+                  history: true,
+                })
               }
               onModel={(model: RegressionModel) =>
                 updateDoc(

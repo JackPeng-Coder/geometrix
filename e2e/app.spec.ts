@@ -40,6 +40,7 @@ test('graph workspace plots expressions and survives a full workspace tour', asy
   await expect(page.locator('.expr-row').nth(1).locator('.kind-chip')).toContainText('implicit');
 
   await lastRow.locator('.expr-input').fill('y = a sin(b x)');
+  await page.locator('.panel__title').click();
   await expect(page.locator('.slider-control')).toHaveCount(2);
   await expect(page.locator('.toast')).toBeVisible();
 
@@ -89,6 +90,30 @@ test('graph workspace plots expressions and survives a full workspace tour', asy
   await page.locator('button[data-value="light"]').click();
   await page.getByRole('button', { name: 'Close dialog' }).click();
 
+  expect(errors).toEqual([]);
+});
+
+test('graph input renders LaTeX without inventing sliders while typing', async ({ page }) => {
+  await page.goto('/');
+  const rows = page.locator('.expr-row');
+  const before = await rows.count();
+
+  await page.locator('.panel__header button[aria-label="Add expression"]').click();
+  const last = rows.last();
+  const input = last.locator('.expr-input');
+  await input.click();
+
+  await input.pressSequentially('sin', { delay: 60 });
+  await page.waitForTimeout(250);
+  await expect(rows).toHaveCount(before + 1);
+
+  await input.pressSequentially('(x)', { delay: 60 });
+  await page.waitForTimeout(250);
+  await expect(rows).toHaveCount(before + 1);
+
+  await page.locator('.panel__title').click();
+  await expect(last.locator('.expr-math__preview .katex')).toHaveCount(1);
+  await expect(input).toHaveValue('sin(x)');
   expect(errors).toEqual([]);
 });
 

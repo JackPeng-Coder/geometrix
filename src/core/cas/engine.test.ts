@@ -37,6 +37,15 @@ describe('CAS adapter', () => {
     expect(result.output).toContain('-2');
   });
 
+  it('formats approximate transcendental roots as decimals', () => {
+    const result = runCasOperation('solve', 'sin(x) + x = 4', { variable: 'x' });
+    expect(result.ok).toBe(true);
+    expect(result.output).toContain('4.9676');
+    expect(result.output).not.toContain('49676080205894818029');
+    expect(result.latex).toContain('4.9676');
+    expect(result.latex).not.toContain('49676080205894818029');
+  });
+
   it('evaluates numeric expressions', () => {
     const result = runCasOperation('evaluate', 'sqrt(2)', {});
     expect(result.ok).toBe(true);

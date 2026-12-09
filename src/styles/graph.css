@@ -111,7 +111,9 @@
   cursor: grab;
   flex: none;
   opacity: 0;
-  transition: opacity var(--fast), color var(--fast);
+  transition:
+    opacity var(--fast),
+    color var(--fast);
 }
 
 .expr-row:hover .expr-grip,
@@ -160,6 +162,62 @@
 .expr-input::placeholder {
   color: var(--muted);
   opacity: 0.72;
+}
+
+.expr-math {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+}
+
+.expr-math__preview {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--text);
+}
+
+.expr-math__preview .katex {
+  font-size: 1.04em;
+}
+
+.expr-math__preview--placeholder {
+  color: var(--muted);
+  opacity: 0.72;
+}
+
+.expr-row.is-hidden .expr-math__preview {
+  opacity: 0.55;
+  text-decoration: line-through;
+  text-decoration-color: var(--muted);
+}
+
+.expr-math .expr-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+}
+
+.expr-math:focus-within .expr-input {
+  position: static;
+  width: 100%;
+  height: 26px;
+  opacity: 1;
+}
+
+.expr-math:focus-within .expr-math__preview {
+  display: none;
 }
 
 .expr-value {
