@@ -14,6 +14,11 @@ All notable changes to Geometrix are documented here. The format follows
 - "Sketchpad constructions" geometry example demonstrating the new linked objects.
 - KaTeX previews in graph expression rows, with a lazily loaded MathLive editor that
   keeps a real caret inside the rendered formula while typing.
+- Rendered formula fields for 3D surfaces and curves, the CAS expression box, and
+  KaTeX-rendered geometry details, construction protocol, regression fits, domain
+  chips, 3D hints, and CAS examples.
+- Click-to-inspect graph points: clicking a curve or near a root/extremum shows a
+  coordinate badge on the canvas.
 - `docs/FEATURE_PARITY.md`, a Desmos / GeoGebra / Geometer's Sketchpad capability matrix
   with priorities.
 
@@ -29,6 +34,13 @@ All notable changes to Geometrix are documented here. The format follows
   single-letter parameters.
 - CAS solve results no longer render decimal approximations as enormous fractions;
   approximate roots are shown with readable decimal precision.
+- Geometry circle equations now use `(x + a)²` / `(y − b)²` correctly instead of double
+  signs and nested parentheses; line equations omit `0x` and `1x` coefficients.
+- Grid tick labels at the canvas edges stay fully visible.
+- The intersection and glider tools can hit a line or circle even when a point is near
+  the click, and the first intersection selection is highlighted.
+- Distance objects draw their measurement pill; segment pills no longer collide with
+  point labels.
 
 ## [1.0.0] — 2026-12-05
 

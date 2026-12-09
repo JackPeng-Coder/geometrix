@@ -45,6 +45,9 @@ Repo-specific guidance for OpenCode sessions. Deeper context lives in `README.md
   `src/components/KatexHtml.tsx`, and editing lazy-loads MathLive via
   `src/components/MathFieldEditor.tsx`. Keep `three`, `nerdamer`, KaTeX, and MathLive
   out of the initial graph bundle.
+- Use `FormulaField` for standalone math inputs (3D, CAS); graph rows use the equivalent
+  `ExpressionRow` + `MathFieldEditor` path. Use `StaticFormula`/`StaticLatex` for
+  read-only formulas rather than plain text.
 - Canvas drawing is imperative and outside React (`src/render` scenes and the
   `useCanvasSurface` hook in `src/components`); do not turn per-frame drawing into React
   renders.

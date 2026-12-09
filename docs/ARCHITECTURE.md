@@ -174,12 +174,14 @@ Persistence layers:
   nice grid steps, and portrait-aware normalization.
 - `src/render/grid.ts` — Cartesian and polar grids, adaptive labels, axes.
 - `src/render/graphScene.ts` — grid, curves, implicit fills, points, regression fit and
-  residuals, analysis markers, crosshair; returns screen-space hit polylines.
+  residuals, analysis markers, inspection badges, crosshair; returns screen-space hit
+  polylines.
 - `src/render/mathLatex.ts` — best-effort expression-to-KaTeX conversion for the graph
   row previews; KaTeX itself is lazy-loaded by `src/components/KatexHtml.tsx`.
-- `src/components/MathFieldEditor.tsx` — lazily loaded MathLive editor used while a
-  graph expression is being edited; it keeps a real caret inside the typeset formula
-  and exports ASCII math back into the document source.
+- `src/components/FormulaField.tsx` / `MathFieldEditor.tsx` — shared live formula field
+  (KaTeX preview + lazily loaded MathLive editor) used by graph expressions, 3D
+  surfaces/curves, and the CAS input. `StaticFormula` / `StaticLatex` render read-only
+  formulas in panels.
 - `src/render/geometryScene.ts` — shapes, clipped lines, angle arcs, measurement pills,
   point labels, selection halos, and construction previews.
 - `src/workspaces/three/ThreeCanvas.tsx` — Three.js scene lifecycle, mesh rebuild,
