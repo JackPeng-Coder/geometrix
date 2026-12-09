@@ -85,14 +85,14 @@
 .expr-row__body {
   flex: 1;
   min-width: 0;
-  padding: 9px 8px 10px 7px;
+  padding: 10px 8px 12px 7px;
 }
 
 .expr-row__top {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 42px;
+  min-height: 56px;
 }
 
 .expr-grip {
@@ -162,7 +162,7 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: 42px;
+  min-height: 56px;
   display: flex;
   align-items: center;
   border-bottom: 1px solid transparent;
@@ -177,18 +177,18 @@
   display: block;
   width: 100%;
   min-width: 0;
-  padding: 4px 2px;
+  padding: 6px 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
   color: var(--text);
-  font-size: 15px;
+  font-size: 19px;
   line-height: 1.35;
 }
 
 .expr-math__preview .katex {
-  font-size: 1.05em;
+  font-size: 1.08em;
 }
 
 .expr-math__preview--placeholder {
@@ -198,7 +198,7 @@
 
 .expr-math__preview--raw {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .expr-math__display {
@@ -206,7 +206,7 @@
   align-items: center;
   width: 100%;
   min-width: 0;
-  min-height: 42px;
+  min-height: 56px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -230,18 +230,23 @@
 .expr-math-field {
   display: block;
   width: 100%;
-  min-height: 42px;
-  font-size: 15px;
+  min-height: 56px;
+  font-size: 20px;
   color: var(--text);
   background: transparent;
   border: 0;
   outline: none;
   --hue: 12;
+  --caret-color: var(--accent);
+  --selection-color: var(--text);
+  --selection-background-color: transparent;
+  --text-highlight-background-color: transparent;
+  --contains-highlight-background-color: transparent;
 }
 
 .expr-math-field::part(menu-toggle),
 .expr-math-field::part(virtual-keyboard-toggle) {
-  display: none;
+  display: none !important;
 }
 
 .expr-row.is-hidden .expr-math__preview {
@@ -264,8 +269,8 @@
 .expr-math .expr-input--visible {
   position: static;
   opacity: 1;
-  height: 42px;
-  font-size: 14px;
+  height: 56px;
+  font-size: 15px;
 }
 
 .expr-value {

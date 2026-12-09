@@ -17,6 +17,11 @@ All notable changes to Geometrix are documented here. The format follows
 - `docs/FEATURE_PARITY.md`, a Desmos / GeoGebra / Geometer's Sketchpad capability matrix
   with priorities.
 
+### Changed
+
+- Graph expression rows are larger and use a 20px live editor; MathLive's gray
+  selection/contains highlights and built-in toggle buttons are disabled.
+
 ### Fixed
 
 - Typing partial expressions such as `sin` no longer creates spurious sliders for

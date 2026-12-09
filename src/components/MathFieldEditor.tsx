@@ -81,8 +81,19 @@ export default function MathFieldEditor({
     host.appendChild(field);
     fieldRef.current = field;
 
+    const hideBuiltInToggles = () => {
+      const shadow = field.shadowRoot;
+      if (!shadow || shadow.querySelector('style[data-geometrix]')) return;
+      const style = document.createElement('style');
+      style.dataset.geometrix = 'true';
+      style.textContent = '.ML__toggles { display: none !important; }';
+      shadow.appendChild(style);
+    };
+    hideBuiltInToggles();
+
     requestAnimationFrame(() => {
       if (cancelled) return;
+      hideBuiltInToggles();
       field.focus();
       if (initialPoint) {
         const rect = field.getBoundingClientRect();
