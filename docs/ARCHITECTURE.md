@@ -177,6 +177,9 @@ Persistence layers:
   residuals, analysis markers, crosshair; returns screen-space hit polylines.
 - `src/render/mathLatex.ts` — best-effort expression-to-KaTeX conversion for the graph
   row previews; KaTeX itself is lazy-loaded by `src/components/KatexHtml.tsx`.
+- `src/components/MathFieldEditor.tsx` — lazily loaded MathLive editor used while a
+  graph expression is being edited; it keeps a real caret inside the typeset formula
+  and exports ASCII math back into the document source.
 - `src/render/geometryScene.ts` — shapes, clipped lines, angle arcs, measurement pills,
   point labels, selection halos, and construction previews.
 - `src/workspaces/three/ThreeCanvas.tsx` — Three.js scene lifecycle, mesh rebuild,

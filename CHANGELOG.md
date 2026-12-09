@@ -12,7 +12,8 @@ All notable changes to Geometrix are documented here. The format follows
   circumcircles, points constrained to lines and circles (gliders), and reflections of
   points across lines.
 - "Sketchpad constructions" geometry example demonstrating the new linked objects.
-- KaTeX previews in graph expression rows; click a row to edit its source.
+- KaTeX previews in graph expression rows, with a lazily loaded MathLive editor that
+  keeps a real caret inside the rendered formula while typing.
 - `docs/FEATURE_PARITY.md`, a Desmos / GeoGebra / Geometer's Sketchpad capability matrix
   with priorities.
 

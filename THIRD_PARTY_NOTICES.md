@@ -11,6 +11,7 @@ projects. Their licenses apply to their respective code.
 | [Three.js](https://threejs.org/) | 3D rendering | MIT |
 | [Nerdamer](https://nerdamer.com/) | Symbolic algebra in the CAS workspace | Apache-2.0 |
 | [KaTeX](https://katex.org/) | Mathematical typesetting | MIT |
+| [MathLive](https://github.com/arnog/mathlive) | Live math input in graph expression rows | MIT |
 | [lz-string](https://github.com/pieroxy/lz-string) | Share-link compression | MIT |
 | [Workbox](https://developer.chrome.com/docs/workbox/) / [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) | Offline precache | MIT |
 | [Inter](https://rsms.me/inter/), [Fraunces](https://fonts.google.com/specimen/Fraunces), [JetBrains Mono](https://www.jetbrains.com/lp/mono/) | Typefaces (self-hosted via Fontsource) | SIL Open Font License 1.1 |
