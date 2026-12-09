@@ -12,6 +12,17 @@ All notable changes to Geometrix are documented here. The format follows
   circumcircles, points constrained to lines and circles (gliders), and reflections of
   points across lines.
 - "Sketchpad constructions" geometry example demonstrating the new linked objects.
+- KaTeX previews in graph expression rows; click a row to edit its source.
+- `docs/FEATURE_PARITY.md`, a Desmos / GeoGebra / Geometer's Sketchpad capability matrix
+  with priorities.
+
+### Fixed
+
+- Typing partial expressions such as `sin` no longer creates spurious sliders for
+  `s`, `si`, or `sin`; undefined parameters become sliders only for committed
+  single-letter parameters.
+- CAS solve results no longer render decimal approximations as enormous fractions;
+  approximate roots are shown with readable decimal precision.
 
 ## [1.0.0] — 2026-12-05
 

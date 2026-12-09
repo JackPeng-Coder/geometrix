@@ -146,7 +146,7 @@ npm run build
 npm run e2e
 ```
 
-- 78 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
+- 83 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
   adapter, share codec, and viewport math.
 - Playwright smoke, feature, and responsive tests run in Chromium.
 - CI runs lint, typecheck, tests, build, and e2e on every push and pull request.
@@ -177,6 +177,9 @@ sponsored by Desmos Studio or GeoGebra GmbH**. No proprietary code or assets are
   language or macros.
 
 ## Roadmap
+
+For the full capability matrix against Desmos, GeoGebra, and Geometer's Sketchpad, see
+[`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md).
 
 - Conics, loci, and custom construction tools
 - User-defined functions and richer function composition

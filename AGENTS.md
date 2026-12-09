@@ -41,8 +41,9 @@ Repo-specific guidance for OpenCode sessions. Deeper context lives in `README.md
 - Adding a geometry object type touches `GeometryType`, `GEOMETRY_TYPES`, the tool
   union/list, the engine switch, workspace `POINT_LIKE`/`LINE_LIKE` sets, renderer
   branches, and both i18n dictionaries.
-- 3D and CAS are lazy-loaded in `src/App.tsx`; keep `three` and `nerdamer` imports
-  confined to those workspaces so they stay out of the initial bundle.
+- 3D and CAS are lazy-loaded in `src/App.tsx`, and graph formula previews lazy-load
+  KaTeX via `src/components/KatexHtml.tsx`; keep `three`, `nerdamer`, and KaTeX out of
+  the initial graph bundle.
 - Canvas drawing is imperative and outside React (`src/render` scenes and the
   `useCanvasSurface` hook in `src/components`); do not turn per-frame drawing into React
   renders.

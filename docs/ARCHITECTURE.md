@@ -175,6 +175,8 @@ Persistence layers:
 - `src/render/grid.ts` — Cartesian and polar grids, adaptive labels, axes.
 - `src/render/graphScene.ts` — grid, curves, implicit fills, points, regression fit and
   residuals, analysis markers, crosshair; returns screen-space hit polylines.
+- `src/render/mathLatex.ts` — best-effort expression-to-KaTeX conversion for the graph
+  row previews; KaTeX itself is lazy-loaded by `src/components/KatexHtml.tsx`.
 - `src/render/geometryScene.ts` — shapes, clipped lines, angle arcs, measurement pills,
   point labels, selection halos, and construction previews.
 - `src/workspaces/three/ThreeCanvas.tsx` — Three.js scene lifecycle, mesh rebuild,
