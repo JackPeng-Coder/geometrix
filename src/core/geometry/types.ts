@@ -20,6 +20,12 @@ export interface Measurement {
   anchor: Vec2;
 }
 
+/** Parameter of a point constrained to a line-like object (`t`) or a circle (`angle`). */
+export interface ObjectParameter {
+  t?: number;
+  angle?: number;
+}
+
 export interface GeometryComputed {
   object: GeometryObject;
   valid: boolean;

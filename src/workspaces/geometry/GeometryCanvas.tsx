@@ -166,7 +166,9 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
     const hitId = findHit(point);
     const hitObject = props.objects.find((object) => object.id === hitId);
     const canDragPoint =
-      props.tool === 'move' && hitObject?.type === 'point' && !hitObject.style.hidden;
+      props.tool === 'move' &&
+      (hitObject?.type === 'point' || hitObject?.type === 'glider') &&
+      !hitObject.style.hidden;
     if (canDragPoint && hitId) {
       props.onDragStart();
       dragRef.current = { start: point, viewport: props.viewport, moved: false, pointId: hitId };
@@ -197,9 +199,21 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
       const snapshot = pinchRef.current;
       const snapshotTransform = createTransform(snapshot.viewport, size.width, size.height);
       const anchor = snapshotTransform.toWorld(snapshot.midpoint);
-      const zoomed = zoomViewport(snapshot.viewport, snapshot.distance / distance, anchor, size.width, size.height);
+      const zoomed = zoomViewport(
+        snapshot.viewport,
+        snapshot.distance / distance,
+        anchor,
+        size.width,
+        size.height,
+      );
       props.onViewportChange(
-        panViewport(zoomed, midpoint.x - snapshot.midpoint.x, midpoint.y - snapshot.midpoint.y, size.width, size.height),
+        panViewport(
+          zoomed,
+          midpoint.x - snapshot.midpoint.x,
+          midpoint.y - snapshot.midpoint.y,
+          size.width,
+          size.height,
+        ),
       );
       return;
     }
@@ -213,9 +227,7 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
     if (dragRef.current.pointId) {
       props.onDragPoint(dragRef.current.pointId, snap(worldAt(point)));
     } else {
-      props.onViewportChange(
-        panViewport(dragRef.current.viewport, dx, dy, size.width, size.height),
-      );
+      props.onViewportChange(panViewport(dragRef.current.viewport, dx, dy, size.width, size.height));
     }
   };
 
@@ -302,14 +314,29 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
         </div>
       ) : null}
       <div className="canvas-toolbar">
-        <button className="btn btn--ghost" onClick={() => zoom(0.72)} title={t('graph.view.zoomIn')} aria-label={t('graph.view.zoomIn')}>
+        <button
+          className="btn btn--ghost"
+          onClick={() => zoom(0.72)}
+          title={t('graph.view.zoomIn')}
+          aria-label={t('graph.view.zoomIn')}
+        >
           <Icon name="zoomIn" size={16} />
         </button>
-        <button className="btn btn--ghost" onClick={() => zoom(1 / 0.72)} title={t('graph.view.zoomOut')} aria-label={t('graph.view.zoomOut')}>
+        <button
+          className="btn btn--ghost"
+          onClick={() => zoom(1 / 0.72)}
+          title={t('graph.view.zoomOut')}
+          aria-label={t('graph.view.zoomOut')}
+        >
           <Icon name="zoomOut" size={16} />
         </button>
         <div className="canvas-toolbar__divider" />
-        <button className="btn btn--ghost" onClick={reset} title={t('graph.view.reset')} aria-label={t('graph.view.reset')}>
+        <button
+          className="btn btn--ghost"
+          onClick={reset}
+          title={t('graph.view.reset')}
+          aria-label={t('graph.view.reset')}
+        >
           <Icon name="reset" size={16} />
         </button>
       </div>

@@ -6,6 +6,7 @@ import {
   findShapeIntersections,
   hitTest,
   nextName,
+  projectToObject,
   recompute,
 } from './index';
 
@@ -67,7 +68,11 @@ describe('geometry dependency engine', () => {
     const result = recompute([p1, p2, line, point, perpendicular, parallel]);
     const perpDirection = result.perp?.line?.direction;
     const baseDirection = result.l?.line?.direction;
-    expect(perpDirection && baseDirection ? perpDirection.x * baseDirection.x + perpDirection.y * baseDirection.y : 1).toBeCloseTo(0);
+    expect(
+      perpDirection && baseDirection
+        ? perpDirection.x * baseDirection.x + perpDirection.y * baseDirection.y
+        : 1,
+    ).toBeCloseTo(0);
     expect(result.par?.line?.direction.x).toBeCloseTo(2);
     expect(result.par?.line?.direction.y).toBeCloseTo(0);
   });
@@ -125,6 +130,77 @@ describe('geometry dependency engine', () => {
     const s = object('s', 'segment', 'S', ['a', 'b']);
     const computed = recompute([{ ...a, attrs: { x: 1, y: 0 } }, b, s]);
     expect(hitTest([computed.a!.object, computed.s!.object], computed, { x: 1.02, y: 0.02 }, 0.1)).toBe('a');
+  });
+
+  it('builds perpendicular and angle bisectors', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 4, y: 0 });
+    const c = object('c', 'point', 'C', [], { x: 0, y: 4 });
+    const perpendicularBisector = object('pb', 'perpendicularBisector', 'm', ['a', 'b']);
+    const angleBisector = object('ab', 'angleBisector', 'n', ['b', 'a', 'c']);
+    const result = recompute([a, b, c, perpendicularBisector, angleBisector]);
+
+    expect(result.pb?.line?.point).toEqual({ x: 2, y: 0 });
+    expect(result.pb?.line?.direction.x).toBeCloseTo(0);
+    expect(result.pb?.line?.direction.y).toBeCloseTo(4);
+    const direction = result.ab?.line?.direction;
+    expect(direction ? Math.atan2(direction.y, direction.x) : 0).toBeCloseTo(Math.PI / 4);
+    expect(result.ab?.line?.minT).toBe(0);
+  });
+
+  it('builds circumcircles and rejects collinear points', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 4, y: 0 });
+    const c = object('c', 'point', 'C', [], { x: 0, y: 3 });
+    const d = object('d', 'point', 'D', [], { x: 2, y: 0 });
+    const circle = object('k', 'circumcircle', 'k', ['a', 'b', 'c']);
+    const collinear = object('bad', 'circumcircle', 'bad', ['a', 'b', 'd']);
+    const result = recompute([a, b, c, d, circle, collinear]);
+
+    expect(result.k?.circle?.center.x).toBeCloseTo(2);
+    expect(result.k?.circle?.center.y).toBeCloseTo(1.5);
+    expect(result.k?.circle?.radius).toBeCloseTo(2.5);
+    expect(result.bad?.valid).toBe(false);
+  });
+
+  it('constrains gliders to segments and circles', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 4, y: 0 });
+    const segment = object('s', 'segment', 'S', ['a', 'b']);
+    const circle = object('c', 'circle', 'c', ['a', 'b']);
+    const onSegment = object('g1', 'glider', 'G', ['s'], { t: 0.5 });
+    const onCircle = object('g2', 'glider', 'H', ['c'], { angle: Math.PI / 2 });
+    const result = recompute([a, b, segment, circle, onSegment, onCircle]);
+
+    expect(result.g1?.point).toEqual({ x: 2, y: 0 });
+    expect(result.g2?.point?.x).toBeCloseTo(0);
+    expect(result.g2?.point?.y).toBeCloseTo(4);
+    expect(projectToObject(result.s!, { x: 1, y: 1 })).toEqual({ t: 0.25 });
+    expect(projectToObject(result.c!, { x: 0, y: 5 })?.angle).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('updates gliders when their parent moves', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 4, y: 0 });
+    const segment = object('s', 'segment', 'S', ['a', 'b']);
+    const glider = object('g', 'glider', 'G', ['s'], { t: 0.5 });
+    const moved = { ...b, attrs: { x: 8, y: 0 } };
+    const result = recompute([a, moved, segment, glider]);
+
+    expect(result.g?.point).toEqual({ x: 4, y: 0 });
+  });
+
+  it('reflects points across lines', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 4, y: 0 });
+    const line = object('l', 'line', 'l', ['a', 'b']);
+    const source = object('p', 'point', 'P', [], { x: 2, y: 1 });
+    const reflection = object('r', 'reflection', 'P′', ['p', 'l']);
+    const result = recompute([a, b, line, source, reflection]);
+
+    expect(result.r?.point).toEqual({ x: 2, y: -1 });
+    expect(describeObject(result.r!)).toContain('2');
+    expect(hitTest([a, b, line, source, reflection], result, { x: 2.05, y: -0.95 }, 0.1)).toBe('r');
   });
 
   it('generates the next point name', () => {

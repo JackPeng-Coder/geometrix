@@ -66,12 +66,12 @@ const heart: ExampleDefinition = {
   workspace: 'graph',
   accent: '#C2547C',
   apply: (doc) =>
-    withGraph(
-      doc,
-      'Implicit heart',
-      [createGraphExpression('(x^2 + y^2 - 1)^3 - x^2 y^3 = 0', 0)],
-      { xMin: -2, xMax: 2, yMin: -1.6, yMax: 1.8 },
-    ),
+    withGraph(doc, 'Implicit heart', [createGraphExpression('(x^2 + y^2 - 1)^3 - x^2 y^3 = 0', 0)], {
+      xMin: -2,
+      xMax: 2,
+      yMin: -1.6,
+      yMax: 1.8,
+    }),
 };
 
 const taylor: ExampleDefinition = {
@@ -151,6 +151,48 @@ const geometry: ExampleDefinition = {
   },
 };
 
+const constructions: ExampleDefinition = {
+  id: 'constructions',
+  titleKey: 'examples.constructions',
+  descriptionKey: 'examples.constructions.desc',
+  workspace: 'geometry',
+  accent: '#2D5DA8',
+  apply: (doc) => {
+    const next = clone(doc);
+    next.title = 'Sketchpad constructions';
+    const a = createGeometryObject('point', 'A', [], { x: -3.5, y: -1.5 }, 0);
+    const b = createGeometryObject('point', 'B', [], { x: 2.8, y: 2.4 }, 1);
+    const c = createGeometryObject('point', 'C', [], { x: 4, y: -2.2 }, 2);
+    const ab = createGeometryObject('segment', 'a', [a.id, b.id], {}, 0);
+    const bc = createGeometryObject('segment', 'b', [b.id, c.id], {}, 1);
+    const ca = createGeometryObject('segment', 'c', [c.id, a.id], {}, 2);
+    const polygon = createGeometryObject('polygon', 'poly1', [a.id, b.id, c.id], {}, 3, {
+      style: { color: '#9B4F96', hidden: false, label: false, fill: true, width: 2 },
+    });
+    const perpendicularBisector = createGeometryObject('perpendicularBisector', 'm', [a.id, b.id], {}, 4);
+    const angleBisector = createGeometryObject('angleBisector', 'n', [b.id, a.id, c.id], {}, 5);
+    const circumcircle = createGeometryObject('circumcircle', 'k', [a.id, b.id, c.id], {}, 6);
+    const glider = createGeometryObject('glider', 'G', [bc.id], { t: 0.5 }, 7);
+    const reflection = createGeometryObject('reflection', 'P', [glider.id, ab.id], {}, 3);
+    next.geometry.objects = [
+      a,
+      b,
+      c,
+      ab,
+      bc,
+      ca,
+      polygon,
+      perpendicularBisector,
+      angleBisector,
+      circumcircle,
+      glider,
+      reflection,
+    ];
+    next.geometry.viewport = { xMin: -6, xMax: 6, yMin: -4, yMax: 4 };
+    return next;
+  },
+};
+
 const ripple: ExampleDefinition = {
   id: 'ripple',
   titleKey: 'examples.three',
@@ -224,6 +266,7 @@ export const EXAMPLES: ExampleDefinition[] = [
   taylor,
   regression,
   geometry,
+  constructions,
   ripple,
   symbolic,
 ];

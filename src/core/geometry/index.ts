@@ -12,12 +12,8 @@ export {
   nextName,
   polygonArea,
   polygonPerimeter,
+  projectToObject,
   recompute,
 } from './engine';
-export {
-  createDerivedObject,
-  createPointAt,
-  GEOMETRY_TOOLS,
-  toolSpec,
-} from './tools';
+export { createDerivedObject, createPointAt, GEOMETRY_TOOLS, toolSpec } from './tools';
 export type { GeometryTool, ToolSpec } from './tools';

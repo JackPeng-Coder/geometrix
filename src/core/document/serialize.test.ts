@@ -63,4 +63,41 @@ describe('document serialization', () => {
     expect(doc.geometry.objects).toHaveLength(2);
     expect(doc.geometry.objects[1]?.parents).toEqual(['p1']);
   });
+
+  it('round-trips sketchpad geometry types and glider parameters', () => {
+    const doc = normalizeDocument({
+      version: 1,
+      geometry: {
+        objects: [
+          { id: 'a', type: 'point', name: 'A', parents: [], attrs: { x: 0, y: 0 } },
+          { id: 'b', type: 'point', name: 'B', parents: [], attrs: { x: 4, y: 0 } },
+          { id: 's', type: 'segment', name: 's', parents: ['a', 'b'], attrs: {} },
+          { id: 'g', type: 'glider', name: 'G', parents: ['s'], attrs: { t: 0.5 } },
+          {
+            id: 'pb',
+            type: 'perpendicularBisector',
+            name: 'm',
+            parents: ['a', 'b'],
+            attrs: {},
+          },
+          { id: 'ab', type: 'angleBisector', name: 'n', parents: ['b', 'a', 'b'], attrs: {} },
+          { id: 'cc', type: 'circumcircle', name: 'k', parents: ['a', 'b', 'a'], attrs: {} },
+          { id: 'r', type: 'reflection', name: 'P', parents: ['g', 's'], attrs: {} },
+        ],
+      },
+    });
+    const restored = deserializeDocument(serializeDocument(doc));
+
+    expect(restored.geometry.objects.map((object) => object.type)).toEqual([
+      'point',
+      'point',
+      'segment',
+      'glider',
+      'perpendicularBisector',
+      'angleBisector',
+      'circumcircle',
+      'reflection',
+    ]);
+    expect(restored.geometry.objects.find((object) => object.id === 'g')?.attrs.t).toBe(0.5);
+  });
 });

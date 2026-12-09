@@ -38,13 +38,7 @@ export interface DataPoint {
 }
 
 export type RegressionModel =
-  | 'linear'
-  | 'quadratic'
-  | 'cubic'
-  | 'exponential'
-  | 'logarithmic'
-  | 'power'
-  | 'sinusoidal';
+  'linear' | 'quadratic' | 'cubic' | 'exponential' | 'logarithmic' | 'power' | 'sinusoidal';
 
 export interface RegressionConfig {
   model: RegressionModel;
@@ -58,11 +52,16 @@ export type GeometryType =
   | 'line'
   | 'ray'
   | 'circle'
+  | 'circumcircle'
   | 'polygon'
   | 'midpoint'
   | 'intersection'
+  | 'glider'
+  | 'reflection'
   | 'perpendicular'
   | 'parallel'
+  | 'perpendicularBisector'
+  | 'angleBisector'
   | 'angle'
   | 'distance'
   | 'area';

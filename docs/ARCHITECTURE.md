@@ -99,8 +99,13 @@ Objects are declarative: `{ id, type, name, parents, attrs, style }`. `recompute
 resolves each object recursively, memoizes results, and uses a visiting set to reject
 cycles. Supported types:
 
-`point`, `segment`, `line`, `ray`, `circle`, `polygon`, `midpoint`, `intersection`,
-`perpendicular`, `parallel`, `angle`, `distance`, `area`.
+`point`, `segment`, `line`, `ray`, `circle`, `circumcircle`, `polygon`, `midpoint`,
+`intersection`, `glider`, `reflection`, `perpendicular`, `parallel`,
+`perpendicularBisector`, `angleBisector`, `angle`, `distance`, `area`.
+
+Gliders store a parameter (`t` on line-like parents, `angle` on circles) and are
+reprojected while dragging, so they stay constrained without adding a new solver.
+Reflections mirror a point across the infinite line supporting a segment, ray, or line.
 
 Intersections are solved analytically for line–line, line–circle, and circle–circle.
 Bounded objects (segments and rays) filter candidate parameters against their `minT` /

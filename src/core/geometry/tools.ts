@@ -15,6 +15,11 @@ export type GeometryTool =
   | 'intersection'
   | 'perpendicular'
   | 'parallel'
+  | 'perpendicularBisector'
+  | 'angleBisector'
+  | 'circumcircle'
+  | 'glider'
+  | 'reflection'
   | 'angle'
   | 'distance'
   | 'area'
@@ -40,6 +45,11 @@ export const GEOMETRY_TOOLS: ToolSpec[] = [
   { id: 'intersection', label: 'Intersection', short: 'I', parents: 2, accepts: ['line', 'circle'] },
   { id: 'perpendicular', label: 'Perpendicular', short: '⊥', parents: 2, accepts: ['line', 'point'] },
   { id: 'parallel', label: 'Parallel', short: '∥', parents: 2, accepts: ['line', 'point'] },
+  { id: 'perpendicularBisector', label: 'Perp. bisector', short: '⇔', parents: 2, accepts: ['point'] },
+  { id: 'angleBisector', label: 'Angle bisector', short: '⇒', parents: 3, accepts: ['point'] },
+  { id: 'circumcircle', label: 'Circumcircle', short: '⊙', parents: 3, accepts: ['point'] },
+  { id: 'glider', label: 'Point on object', short: '↔', parents: 1, accepts: ['line', 'circle'] },
+  { id: 'reflection', label: 'Reflect point', short: '⇄', parents: 2, accepts: ['point', 'line'] },
   { id: 'angle', label: 'Angle', short: '∠', parents: 3, accepts: ['point'] },
   { id: 'distance', label: 'Distance', short: 'D', parents: 2, accepts: ['point'] },
   { id: 'area', label: 'Area', short: 'A', parents: 1, accepts: ['polygon'] },
@@ -50,12 +60,9 @@ export function toolSpec(tool: GeometryTool): ToolSpec {
   return GEOMETRY_TOOLS.find((spec) => spec.id === tool) ?? GEOMETRY_TOOLS[0]!;
 }
 
-export function createPointAt(
-  x: number,
-  y: number,
-  objects: GeometryObject[],
-): GeometryObject {
-  const color = PALETTE[objects.filter((object) => object.type === 'point').length % PALETTE.length] ?? PALETTE[0];
+export function createPointAt(x: number, y: number, objects: GeometryObject[]): GeometryObject {
+  const color =
+    PALETTE[objects.filter((object) => object.type === 'point').length % PALETTE.length] ?? PALETTE[0];
   return createGeometryObject('point', nextName(objects, 'point'), [], { x, y }, 0, {
     style: { color, hidden: false, label: true, fill: false, width: 2 },
   });

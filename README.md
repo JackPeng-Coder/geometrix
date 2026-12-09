@@ -31,7 +31,7 @@ no account or server, and keeps working offline after the first visit.
 | Workspace | What it does |
 |---|---|
 | **Graph** | Explicit, implicit, polar, parametric, point, and inequality plots; sliders and animation; domain restrictions; roots, extrema, and intersections; data tables and seven regression models; PNG export. |
-| **Geometry** | Points, segments, lines, rays, circles, polygons; midpoints, intersections, perpendiculars, parallels, angles, distances, areas; a dependency graph that updates descendants while dragging; construction protocol; object list. |
+| **Geometry** | Points, segments, lines, rays, circles, circumcircles, polygons; midpoints, intersections, perpendiculars, parallels, perpendicular and angle bisectors, gliders, reflections, angles, distances, areas; a dependency graph that updates descendants while dragging; construction protocol; object list. |
 | **3D** | Multiple `z = f(x, y)` surfaces and parametric space curves; orbit/pan/zoom; mesh resolution, opacity, wireframe, z-scale, auto or manual z-range; height color ramp. |
 | **CAS** | Simplify, expand, factor, differentiate, integrate, definite integrals, solve equations, numeric evaluation; KaTeX typesetting; history; send any expression to the graph. |
 
@@ -146,7 +146,7 @@ npm run build
 npm run e2e
 ```
 
-- 72 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
+- 78 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
   adapter, share codec, and viewport math.
 - Playwright smoke, feature, and responsive tests run in Chromium.
 - CI runs lint, typecheck, tests, build, and e2e on every push and pull request.
@@ -178,7 +178,7 @@ sponsored by Desmos Studio or GeoGebra GmbH**. No proprietary code or assets are
 
 ## Roadmap
 
-- Conics, loci, and point-on-object constraints
+- Conics, loci, and custom construction tools
 - User-defined functions and richer function composition
 - SVG and TikZ export
 - Probability distributions and a spreadsheet view

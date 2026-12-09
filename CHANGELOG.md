@@ -4,6 +4,15 @@ All notable changes to Geometrix are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Geometry construction tools for perpendicular bisectors, angle bisectors,
+  circumcircles, points constrained to lines and circles (gliders), and reflections of
+  points across lines.
+- "Sketchpad constructions" geometry example demonstrating the new linked objects.
+
 ## [1.0.0] — 2026-12-05
 
 ### Added

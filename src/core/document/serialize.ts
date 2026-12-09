@@ -13,7 +13,16 @@ import type {
   ViewportState,
 } from './types';
 
-const COLORS = new Set(['#D24A2B', '#2D5DA8', '#6F7F3F', '#9B4F96', '#B8892B', '#1F8A8A', '#C2547C', '#5B5A94']);
+const COLORS = new Set([
+  '#D24A2B',
+  '#2D5DA8',
+  '#6F7F3F',
+  '#9B4F96',
+  '#B8892B',
+  '#1F8A8A',
+  '#C2547C',
+  '#5B5A94',
+]);
 
 const GEOMETRY_TYPES = new Set([
   'point',
@@ -21,11 +30,16 @@ const GEOMETRY_TYPES = new Set([
   'line',
   'ray',
   'circle',
+  'circumcircle',
   'polygon',
   'midpoint',
   'intersection',
+  'glider',
+  'reflection',
   'perpendicular',
   'parallel',
+  'perpendicularBisector',
+  'angleBisector',
   'angle',
   'distance',
   'area',
@@ -58,9 +72,7 @@ function text(value: unknown, fallback = '', max = 500): string {
 }
 
 function color(value: unknown, fallback = '#D24A2B'): string {
-  return typeof value === 'string' && (COLORS.has(value) || /^#[0-9a-f]{6}$/i.test(value))
-    ? value
-    : fallback;
+  return typeof value === 'string' && (COLORS.has(value) || /^#[0-9a-f]{6}$/i.test(value)) ? value : fallback;
 }
 
 function viewport(value: unknown, fallback: ViewportState): ViewportState {
@@ -201,7 +213,10 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
   const rawCas = isRecord(value.cas) ? value.cas : {};
 
   const expressions = Array.isArray(rawGraph.expressions)
-    ? rawGraph.expressions.map(expression).filter((e): e is GraphExpression => e !== null).slice(0, 100)
+    ? rawGraph.expressions
+        .map(expression)
+        .filter((e): e is GraphExpression => e !== null)
+        .slice(0, 100)
     : base.graph.expressions;
   const data = Array.isArray(rawGraph.data)
     ? rawGraph.data
@@ -210,9 +225,7 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
           if (!isRecord(d)) return null;
           const x = finite(d.x, NaN);
           const y = finite(d.y, NaN);
-          return Number.isFinite(x) && Number.isFinite(y)
-            ? { id: text(d.id, `data_${i}`, 60), x, y }
-            : null;
+          return Number.isFinite(x) && Number.isFinite(y) ? { id: text(d.id, `data_${i}`, 60), x, y } : null;
         })
         .filter((d): d is DataPoint => d !== null)
     : [];
@@ -232,10 +245,16 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
   const rawRegression = isRecord(rawGraph.regression) ? rawGraph.regression : {};
   const regressionModel = text(rawRegression.model, 'linear') as RegressionModel;
   const surfaced = Array.isArray(rawThree.surfaces)
-    ? rawThree.surfaces.map(surface).filter((s): s is SurfaceDefinition => s !== null).slice(0, 20)
+    ? rawThree.surfaces
+        .map(surface)
+        .filter((s): s is SurfaceDefinition => s !== null)
+        .slice(0, 20)
     : base.three.surfaces;
   const curves = Array.isArray(rawThree.curves)
-    ? rawThree.curves.map(curve).filter((c): c is CurveDefinition => c !== null).slice(0, 20)
+    ? rawThree.curves
+        .map(curve)
+        .filter((c): c is CurveDefinition => c !== null)
+        .slice(0, 20)
     : [];
   const zRangeRaw = rawThree.zRange;
   const zRange =
@@ -248,7 +267,10 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
       : null;
 
   const history = Array.isArray(rawCas.history)
-    ? rawCas.history.map(casEntry).filter((e): e is CasEntry => e !== null).slice(-50)
+    ? rawCas.history
+        .map(casEntry)
+        .filter((e): e is CasEntry => e !== null)
+        .slice(-50)
     : [];
 
   return {

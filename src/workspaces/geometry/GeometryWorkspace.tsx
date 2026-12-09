@@ -9,6 +9,7 @@ import {
   describeObject,
   findShapeIntersections,
   GEOMETRY_TOOLS,
+  projectToObject,
   recompute,
 } from '../../core/geometry';
 import { useAppStore } from '../../state/store';
@@ -20,8 +21,17 @@ import type { IconName } from '../../components/Icons';
 import { GeometryCanvas } from './GeometryCanvas';
 import type { GeometryPreview } from '../../render/geometryScene';
 
-const LINE_LIKE = new Set(['line', 'segment', 'ray', 'perpendicular', 'parallel']);
-const POINT_LIKE = new Set(['point', 'midpoint', 'intersection']);
+const LINE_LIKE = new Set([
+  'line',
+  'segment',
+  'ray',
+  'perpendicular',
+  'parallel',
+  'perpendicularBisector',
+  'angleBisector',
+]);
+const CIRCLE_LIKE = new Set(['circle', 'circumcircle']);
+const POINT_LIKE = new Set(['point', 'midpoint', 'intersection', 'glider', 'reflection']);
 
 const TOOL_ICONS: Record<GeometryTool, IconName> = {
   move: 'move',
@@ -35,6 +45,11 @@ const TOOL_ICONS: Record<GeometryTool, IconName> = {
   intersection: 'target',
   perpendicular: 'angle',
   parallel: 'line',
+  perpendicularBisector: 'ruler',
+  angleBisector: 'angle',
+  circumcircle: 'circle',
+  glider: 'target',
+  reflection: 'rotate',
   angle: 'angle',
   distance: 'ruler',
   area: 'square',
@@ -85,10 +100,9 @@ export function GeometryWorkspace() {
 
   const setViewport = useCallback(
     (viewport: ViewportState) => {
-      updateDoc(
-        (current) => ({ ...current, geometry: { ...current.geometry, viewport } }),
-        { history: false },
-      );
+      updateDoc((current) => ({ ...current, geometry: { ...current.geometry, viewport } }), {
+        history: false,
+      });
     },
     [updateDoc],
   );
@@ -109,10 +123,9 @@ export function GeometryWorkspace() {
   };
 
   const updateObjects = (next: GeometryObject[]) => {
-    updateDoc(
-      (current) => ({ ...current, geometry: { ...current.geometry, objects: next } }),
-      { history: true },
-    );
+    updateDoc((current) => ({ ...current, geometry: { ...current.geometry, objects: next } }), {
+      history: true,
+    });
   };
 
   const resolvePoint = (
@@ -198,6 +211,51 @@ export function GeometryWorkspace() {
       return;
     }
 
+    if (tool === 'glider') {
+      if (!hitObject) return;
+      if (!LINE_LIKE.has(hitObject.type) && !CIRCLE_LIKE.has(hitObject.type)) return;
+      const parent = computed[hitObject.id];
+      const parameter = parent ? projectToObject(parent, world) : null;
+      if (!parameter) {
+        showToast(t('geometry.undefined'), 'error');
+        return;
+      }
+      const attrs: GeometryObject['attrs'] = {};
+      if (parameter.t !== undefined) attrs.t = parameter.t;
+      if (parameter.angle !== undefined) attrs.angle = parameter.angle;
+      const glider = createDerivedObject('glider', [hitObject.id], objects, attrs);
+      addObjects([glider], glider.id);
+      return;
+    }
+
+    if (tool === 'reflection') {
+      if (!hitObject) return;
+      if (POINT_LIKE.has(hitObject.type)) {
+        if (constructionLine) {
+          const derived = createDerivedObject('reflection', [hitObject.id, constructionLine], objects);
+          addObjects([derived], derived.id);
+          setConstructionLine(null);
+          setConstructionPoint(null);
+        } else {
+          setConstructionPoint(hitObject.id);
+          selectObject(hitObject.id);
+        }
+        return;
+      }
+      if (LINE_LIKE.has(hitObject.type)) {
+        if (constructionPoint) {
+          const derived = createDerivedObject('reflection', [constructionPoint, hitObject.id], objects);
+          addObjects([derived], derived.id);
+          setConstructionLine(null);
+          setConstructionPoint(null);
+        } else {
+          setConstructionLine(hitObject.id);
+          selectObject(hitObject.id);
+        }
+      }
+      return;
+    }
+
     if (tool === 'polygon') {
       if (hitObject && POINT_LIKE.has(hitObject.type)) {
         if (hitObject.id === selectedPoints[0] && selectedPoints.length >= 3) {
@@ -218,7 +276,7 @@ export function GeometryWorkspace() {
 
     if (tool === 'intersection') {
       if (!hitObject) return;
-      const valid = LINE_LIKE.has(hitObject.type) || hitObject.type === 'circle' || hitObject.type === 'segment';
+      const valid = LINE_LIKE.has(hitObject.type) || CIRCLE_LIKE.has(hitObject.type);
       if (!valid) return;
       const next = [...shapeSelection, hitObject.id].slice(-2);
       if (next.length < 2) {
@@ -235,9 +293,7 @@ export function GeometryWorkspace() {
       }
       const created: GeometryObject[] = [];
       for (let index = 0; index < points.length; index += 1) {
-        created.push(
-          createDerivedObject('intersection', next, [...objects, ...created], { index }),
-        );
+        created.push(createDerivedObject('intersection', next, [...objects, ...created], { index }));
       }
       addObjects(created, created[0]?.id);
       setShapeSelection([]);
@@ -299,12 +355,21 @@ export function GeometryWorkspace() {
     }
     selection.push(resolved);
 
-    const required =
-      tool === 'angle' ? 3 : tool === 'midpoint' || tool === 'distance' ? 2 : tool === 'circle' ? 2 : 2;
+    const required = tool === 'angle' || tool === 'angleBisector' || tool === 'circumcircle' ? 3 : 2;
 
     if (selection.length >= required) {
       const derived = createDerivedObject(
-        tool as 'segment' | 'line' | 'ray' | 'circle' | 'midpoint' | 'angle' | 'distance',
+        tool as
+          | 'segment'
+          | 'line'
+          | 'ray'
+          | 'circle'
+          | 'midpoint'
+          | 'angle'
+          | 'distance'
+          | 'perpendicularBisector'
+          | 'angleBisector'
+          | 'circumcircle',
         selection,
         [...objects, ...additions],
       );
@@ -322,21 +387,44 @@ export function GeometryWorkspace() {
   const onDragPoint = (id: string, point: Vec2) => {
     if (selectedObjectId !== id) selectObject(id);
     updateDoc(
-      (current) => ({
-        ...current,
-        geometry: {
-          ...current.geometry,
-          objects: current.geometry.objects.map((object) =>
-            object.id === id ? { ...object, attrs: { ...object.attrs, x: point.x, y: point.y } } : object,
-          ),
-        },
-      }),
+      (current) => {
+        const target = current.geometry.objects.find((object) => object.id === id);
+        if (!target) return current;
+        let attrs: GeometryObject['attrs'] = { ...target.attrs, x: point.x, y: point.y };
+        if (target.type === 'glider') {
+          const parentId = target.parents[0];
+          const parentComputed = parentId
+            ? recompute(current.geometry.objects, { angleMode: current.settings.angleMode })[parentId]
+            : undefined;
+          const parameter = parentComputed ? projectToObject(parentComputed, point) : null;
+          if (!parameter) return current;
+          attrs = { ...target.attrs, ...parameter };
+        }
+        return {
+          ...current,
+          geometry: {
+            ...current.geometry,
+            objects: current.geometry.objects.map((object) =>
+              object.id === id ? { ...object, attrs } : object,
+            ),
+          },
+        };
+      },
       { history: false },
     );
   };
 
   const preview = useMemo<GeometryPreview | null>(() => {
-    if (tool === 'move' || tool === 'delete' || tool === 'intersection' || tool === 'perpendicular' || tool === 'parallel' || tool === 'area') {
+    if (
+      tool === 'move' ||
+      tool === 'delete' ||
+      tool === 'intersection' ||
+      tool === 'perpendicular' ||
+      tool === 'parallel' ||
+      tool === 'glider' ||
+      tool === 'reflection' ||
+      tool === 'area'
+    ) {
       return null;
     }
     if (tool === 'point') {

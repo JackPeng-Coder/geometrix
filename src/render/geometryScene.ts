@@ -100,10 +100,24 @@ function normalizeAngle(angle: number): number {
   return value;
 }
 
-export function drawGeometryScene(
-  ctx: CanvasRenderingContext2D,
-  input: GeometrySceneInput,
-): void {
+function screenCircumcircle(
+  points: Array<{ x: number; y: number }>,
+): { center: { x: number; y: number }; radius: number } | null {
+  const [a, b, c] = points;
+  if (!a || !b || !c) return null;
+  const denominator = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+  if (Math.abs(denominator) < 1e-9) return null;
+  const aa = a.x * a.x + a.y * a.y;
+  const bb = b.x * b.x + b.y * b.y;
+  const cc = c.x * c.x + c.y * c.y;
+  const center = {
+    x: (aa * (b.y - c.y) + bb * (c.y - a.y) + cc * (a.y - b.y)) / denominator,
+    y: (aa * (c.x - b.x) + bb * (a.x - c.x) + cc * (b.x - a.x)) / denominator,
+  };
+  return { center, radius: Math.hypot(a.x - center.x, a.y - center.y) };
+}
+
+export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: GeometrySceneInput): void {
   const transform = createTransform(input.viewport, input.width, input.height);
   const { theme } = input;
   ctx.clearRect(0, 0, input.width, input.height);
@@ -152,16 +166,15 @@ export function drawGeometryScene(
       ctx.lineWidth = 1.8;
       ctx.stroke();
       const mid = angle1 + difference / 2;
-      drawPill(
-        ctx,
-        computed.measurement.text,
-        v.x + Math.cos(mid) * 48,
-        v.y + Math.sin(mid) * 48,
-        theme,
-      );
+      drawPill(ctx, computed.measurement.text, v.x + Math.cos(mid) * 48, v.y + Math.sin(mid) * 48, theme);
     }
 
-    if (object.type === 'distance' && computed.points && computed.points.length >= 2 && computed.measurement) {
+    if (
+      object.type === 'distance' &&
+      computed.points &&
+      computed.points.length >= 2 &&
+      computed.measurement
+    ) {
       const a = transform.toScreen(computed.points[0]!);
       const b = transform.toScreen(computed.points[1]!);
       ctx.save();
@@ -188,7 +201,13 @@ export function drawGeometryScene(
     if (computed.point && object.style.label) {
       const screen = transform.toScreen(computed.point);
       drawLabel(ctx, object.name, screen.x + 10, screen.y - 12, theme);
-    } else if ((object.type === 'segment' || object.type === 'line' || object.type === 'circle') && object.style.label) {
+    } else if (
+      (object.type === 'segment' ||
+        object.type === 'line' ||
+        object.type === 'circle' ||
+        object.type === 'circumcircle') &&
+      object.style.label
+    ) {
       if (computed.measurement) {
         const anchor = transform.toScreen(computed.measurement.anchor);
         drawPill(ctx, computed.measurement.text, anchor.x, anchor.y - 24, theme);
@@ -234,7 +253,13 @@ function drawObjectShape(
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  if (object.type === 'point' || object.type === 'midpoint' || object.type === 'intersection') {
+  if (
+    object.type === 'point' ||
+    object.type === 'midpoint' ||
+    object.type === 'intersection' ||
+    object.type === 'glider' ||
+    object.type === 'reflection'
+  ) {
     if (!computed.point) return;
     const screen = transform.toScreen(computed.point);
     ctx.beginPath();
@@ -275,7 +300,7 @@ function drawObjectShape(
     return;
   }
 
-  if (object.type === 'circle' && computed.circle) {
+  if ((object.type === 'circle' || object.type === 'circumcircle') && computed.circle) {
     const center = transform.toScreen(computed.circle.center);
     const radius = computed.circle.radius * transform.scaleX;
     ctx.beginPath();
@@ -340,6 +365,27 @@ function drawPreview(
     if (screen.length >= 3) {
       ctx.fill();
     }
+  } else if (preview.tool === 'perpendicularBisector' && screen.length >= 2) {
+    const a = screen[0]!;
+    const b = screen[1]!;
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const magnitude = Math.hypot(dx, dy) || 1;
+    const nx = -dy / magnitude;
+    const ny = dx / magnitude;
+    const reach = Math.max(ctx.canvas.width, ctx.canvas.height) * 2;
+    ctx.beginPath();
+    ctx.moveTo(mid.x - nx * reach, mid.y - ny * reach);
+    ctx.lineTo(mid.x + nx * reach, mid.y + ny * reach);
+    ctx.stroke();
+  } else if (preview.tool === 'circumcircle' && screen.length >= 3) {
+    const circle = screenCircumcircle(screen);
+    if (circle) {
+      ctx.beginPath();
+      ctx.arc(circle.center.x, circle.center.y, circle.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   } else if (
     (preview.tool === 'segment' ||
       preview.tool === 'line' ||
@@ -354,7 +400,7 @@ function drawPreview(
     ctx.moveTo(screen[0]!.x, screen[0]!.y);
     ctx.lineTo(screen[1]!.x, screen[1]!.y);
     ctx.stroke();
-  } else if (preview.tool === 'angle' && screen.length >= 2) {
+  } else if ((preview.tool === 'angle' || preview.tool === 'angleBisector') && screen.length >= 2) {
     ctx.beginPath();
     screen.forEach((point, index) => {
       if (index === 0) ctx.moveTo(point.x, point.y);
