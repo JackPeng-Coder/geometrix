@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { GraphExpression, SliderConfig } from '../../core/document/types';
 import type { DetectedExpression } from '../../core/graph/types';
 import { formatNumber } from '../../core/math';
@@ -8,6 +8,14 @@ import { useT } from '../../i18n';
 import { SliderControl } from './SliderControl';
 
 const KatexHtml = lazy(() => import('../../components/KatexHtml'));
+const MathFieldEditor = lazy(() => import('../../components/MathFieldEditor'));
+
+let mathFieldPreloaded = false;
+function preloadMathField() {
+  if (mathFieldPreloaded) return;
+  mathFieldPreloaded = true;
+  void import('../../components/MathFieldEditor');
+}
 
 interface ExpressionRowProps {
   expression: GraphExpression;
@@ -87,6 +95,81 @@ export function ExpressionRow({
       ? formatNumber(resolvedValue, 6)
       : null;
 
+  const [editing, setEditing] = useState(false);
+  const [rawEditing, setRawEditing] = useState(false);
+  const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(null);
+  const autoFocusStarted = useRef(false);
+
+  const startEditing = (point: { x: number; y: number } | null = null) => {
+    if (editing) return;
+    setEditPoint(point);
+    setRawEditing(!(expression.source.trim() === '' || latex !== null));
+    setEditing(true);
+  };
+
+  const finishEditing = () => {
+    setEditing(false);
+    onBlur();
+  };
+
+  useEffect(() => {
+    if (!autoFocus || autoFocusStarted.current) return;
+    autoFocusStarted.current = true;
+    startEditing();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFocus]);
+
+  const handleDisplayKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      startEditing();
+      return;
+    }
+    if (event.altKey && event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (canMoveUp) onMove(-1);
+    } else if (event.altKey && event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (canMoveDown) onMove(1);
+    }
+  };
+
+  const handleEditorKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      onAddBelow();
+      return;
+    }
+    if (event.altKey && event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (canMoveUp) onMove(-1);
+    } else if (event.altKey && event.key === 'ArrowDown') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (canMoveDown) onMove(1);
+    }
+  };
+
+  const preview = expression.source ? (
+    latex ? (
+      <span className="expr-math__preview" aria-hidden="true">
+        <Suspense fallback={<span className="expr-math__preview--raw mono">{expression.source}</span>}>
+          <KatexHtml latex={latex} />
+        </Suspense>
+      </span>
+    ) : (
+      <span className="expr-math__preview expr-math__preview--raw mono" aria-hidden="true">
+        {expression.source}
+      </span>
+    )
+  ) : (
+    <span className="expr-math__preview expr-math__preview--placeholder" aria-hidden="true">
+      {t('graph.placeholder')}
+    </span>
+  );
+
   return (
     <div
       className={`expr-row ${selected ? 'is-selected' : ''} ${expression.hidden ? 'is-hidden' : ''}`}
@@ -119,54 +202,58 @@ export function ExpressionRow({
             aria-label={t('common.color')}
             title={t('common.color')}
           />
-          <div className="expr-math">
-            {expression.source ? (
-              latex ? (
-                <span className="expr-math__preview" aria-hidden="true">
-                  <Suspense
-                    fallback={<span className="expr-math__preview--raw mono">{expression.source}</span>}
-                  >
-                    <KatexHtml latex={latex} />
-                  </Suspense>
-                </span>
+          <div
+            className={`expr-math ${editing ? 'expr-math--editing' : ''}`}
+            onPointerEnter={preloadMathField}
+            onKeyDownCapture={editing ? handleEditorKeyDown : undefined}
+          >
+            {editing ? (
+              rawEditing ? (
+                <input
+                  ref={inputRef}
+                  className="expr-input expr-input--visible mono"
+                  value={expression.source}
+                  autoFocus={autoFocus}
+                  placeholder={t('graph.placeholder')}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  aria-label={`${t('a11y.expression')} ${index + 1}`}
+                  onFocus={onFocus}
+                  onBlur={finishEditing}
+                  onChange={(event) => onChange(event.target.value)}
+                />
               ) : (
-                <span className="expr-math__preview expr-math__preview--raw mono" aria-hidden="true">
-                  {expression.source}
-                </span>
+                <Suspense
+                  fallback={
+                    <span className="expr-math__preview expr-math__preview--raw mono">
+                      {expression.source || t('graph.placeholder')}
+                    </span>
+                  }
+                >
+                  <MathFieldEditor
+                    value={expression.source}
+                    latex={latex ?? ''}
+                    placeholder={t('graph.placeholder')}
+                    ariaLabel={`${t('a11y.expression')} ${index + 1}`}
+                    initialPoint={editPoint}
+                    onChange={onChange}
+                    onFocus={onFocus}
+                    onBlur={finishEditing}
+                  />
+                </Suspense>
               )
             ) : (
-              <span className="expr-math__preview expr-math__preview--placeholder" aria-hidden="true">
-                {t('graph.placeholder')}
-              </span>
+              <button
+                type="button"
+                className="expr-math__display"
+                onClick={(event) => startEditing({ x: event.clientX, y: event.clientY })}
+                onKeyDown={handleDisplayKeyDown}
+                aria-label={`${t('a11y.expression')} ${index + 1}`}
+              >
+                {preview}
+              </button>
             )}
-            <input
-              ref={inputRef}
-              className="expr-input mono"
-              value={expression.source}
-              autoFocus={autoFocus}
-              placeholder={t('graph.placeholder')}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              aria-label={`${t('a11y.expression')} ${index + 1}`}
-              onFocus={onFocus}
-              onBlur={onBlur}
-              onChange={(event) => onChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  onAddBelow();
-                }
-                if (event.key === 'ArrowUp' && event.altKey) {
-                  event.preventDefault();
-                  if (canMoveUp) onMove(-1);
-                }
-                if (event.key === 'ArrowDown' && event.altKey) {
-                  event.preventDefault();
-                  if (canMoveDown) onMove(1);
-                }
-              }}
-            />
           </div>
           {valueText ? <span className="expr-value mono">= {valueText}</span> : null}
           {showKind ? (

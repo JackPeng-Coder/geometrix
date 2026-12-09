@@ -70,12 +70,6 @@
   background: var(--accent-ghost);
 }
 
-.expr-row.is-hidden .expr-input {
-  opacity: 0.55;
-  text-decoration: line-through;
-  text-decoration-color: var(--muted);
-}
-
 .expr-row__stripe {
   width: 3px;
   flex: none;
@@ -98,7 +92,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 28px;
+  min-height: 42px;
 }
 
 .expr-grip {
@@ -168,30 +162,86 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: 26px;
+  min-height: 42px;
   display: flex;
   align-items: center;
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--fast);
+}
+
+.expr-math:focus-within {
+  border-bottom-color: var(--line-strong);
 }
 
 .expr-math__preview {
   display: block;
   width: 100%;
   min-width: 0;
-  padding: 2px 2px;
+  padding: 4px 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
   color: var(--text);
+  font-size: 15px;
+  line-height: 1.35;
 }
 
 .expr-math__preview .katex {
-  font-size: 1.04em;
+  font-size: 1.05em;
 }
 
 .expr-math__preview--placeholder {
   color: var(--muted);
   opacity: 0.72;
+}
+
+.expr-math__preview--raw {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.expr-math__display {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+
+.expr-math__display:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.expr-math-editor {
+  width: 100%;
+  min-width: 0;
+}
+
+.expr-math-field {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  font-size: 15px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  outline: none;
+  --hue: 12;
+}
+
+.expr-math-field::part(menu-toggle),
+.expr-math-field::part(virtual-keyboard-toggle) {
+  display: none;
 }
 
 .expr-row.is-hidden .expr-math__preview {
@@ -203,21 +253,19 @@
 .expr-math .expr-input {
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   opacity: 0;
   cursor: text;
+  font-size: 14px;
 }
 
-.expr-math:focus-within .expr-input {
+.expr-math .expr-input--visible {
   position: static;
-  width: 100%;
-  height: 26px;
   opacity: 1;
-}
-
-.expr-math:focus-within .expr-math__preview {
-  display: none;
+  height: 42px;
+  font-size: 14px;
 }
 
 .expr-value {

@@ -1,6 +1,30 @@
 ﻿import { expect, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { mathToLatex } from '../src/render/mathLatex';
 
 const errors: string[] = [];
+
+async function setExpression(page: Page, row: Locator, source: string) {
+  const field = row.locator('math-field');
+  if ((await field.count()) === 0) {
+    const display = row.locator('.expr-math__display');
+    if ((await display.count()) === 0) {
+      await field.waitFor();
+    } else {
+      await display.click();
+      await field.waitFor();
+    }
+  }
+  const latex = mathToLatex(source) ?? '';
+  await field.evaluate((element, value) => {
+    const mathfield = element as HTMLElement & {
+      setValue: (value: string, options?: { silenceNotifications?: boolean }) => void;
+    };
+    mathfield.setValue(value, { silenceNotifications: true });
+    mathfield.dispatchEvent(new Event('input', { bubbles: true }));
+  }, latex);
+  await page.locator('.panel__title').click();
+}
 
 test.beforeEach(({ page }) => {
   errors.length = 0;
@@ -14,7 +38,8 @@ test('graph workspace plots expressions and survives a full workspace tour', asy
   await page.goto('/');
   await expect(page.locator('.topbar__wordmark')).toHaveText('Geometrix');
   await expect(page.locator('.panel__title')).toHaveText('Graph');
-  await expect(page.locator('.expr-input').first()).toHaveValue('y = sin(x)');
+  await expect(page.locator('.expr-math__display').first()).toBeVisible();
+  await expect(page.locator('.expr-math__preview .katex').first()).toBeVisible();
 
   const canvas = page.locator('.workspace .canvas-area canvas').first();
   await expect(canvas).toBeVisible();
@@ -34,13 +59,13 @@ test('graph workspace plots expressions and survives a full workspace tour', asy
   expect(coloredPixels).toBeGreaterThan(5);
 
   await page.locator('.panel__header button[aria-label="Add expression"]').click();
+  await expect(page.locator('.expr-row')).toHaveCount(3);
   const lastRow = page.locator('.expr-row').last();
-  await lastRow.locator('.expr-input').fill('y = x^3 - 2x');
+  await setExpression(page, lastRow, 'y = x^3 - 2x');
   await expect(lastRow.locator('.expr-row__error')).toHaveCount(0);
   await expect(page.locator('.expr-row').nth(1).locator('.kind-chip')).toContainText('implicit');
 
-  await lastRow.locator('.expr-input').fill('y = a sin(b x)');
-  await page.locator('.panel__title').click();
+  await setExpression(page, lastRow, 'y = a sin(b x)');
   await expect(page.locator('.slider-control')).toHaveCount(2);
   await expect(page.locator('.toast')).toBeVisible();
 
@@ -99,21 +124,23 @@ test('graph input renders LaTeX without inventing sliders while typing', async (
   const before = await rows.count();
 
   await page.locator('.panel__header button[aria-label="Add expression"]').click();
+  await expect(rows).toHaveCount(before + 1);
   const last = rows.last();
-  const input = last.locator('.expr-input');
-  await input.click();
+  const field = last.locator('math-field');
+  await field.waitFor();
+  await field.click();
 
-  await input.pressSequentially('sin', { delay: 60 });
+  await page.keyboard.type('sin', { delay: 60 });
   await page.waitForTimeout(250);
   await expect(rows).toHaveCount(before + 1);
 
-  await input.pressSequentially('(x)', { delay: 60 });
+  await page.keyboard.type('(x)', { delay: 60 });
   await page.waitForTimeout(250);
   await expect(rows).toHaveCount(before + 1);
+  await expect(field).toBeVisible();
 
   await page.locator('.panel__title').click();
   await expect(last.locator('.expr-math__preview .katex')).toHaveCount(1);
-  await expect(input).toHaveValue('sin(x)');
   expect(errors).toEqual([]);
 });
 
