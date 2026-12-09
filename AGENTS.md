@@ -22,6 +22,9 @@ Repo-specific guidance for OpenCode sessions. Deeper context lives in `README.md
   runs `e2e/screenshots.spec.ts`, which overwrites committed PNGs in
   `docs/screenshots/`; run it only when intentionally regenerating docs images.
 - Formatting: `npm run format` (Prettier: single quotes, semicolons, width 110).
+- On Windows, if `vite build` fails with an esbuild `Access is denied` error while
+  removing a temp file, set `TMP`/`TEMP` to a workspace-local `.tmp` directory for that
+  command.
 
 ## Architecture
 
