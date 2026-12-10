@@ -89,11 +89,7 @@ test('CAS limits and Taylor series work', async ({ page }) => {
 
   await setCasInput(page, 'sin(x)');
   await page.getByRole('button', { name: 'Taylor series', exact: true }).click();
-  await page
-    .locator('.cas-options .field')
-    .filter({ hasText: 'Order' })
-    .locator('input')
-    .fill('5');
+  await page.locator('.cas-options .field').filter({ hasText: 'Order' }).locator('input').fill('5');
   await page.getByRole('button', { name: 'Compute', exact: true }).click();
   await expect(page.locator('.cas-output-line')).toContainText('x^5');
 });
@@ -166,6 +162,34 @@ test('geometry line, perpendicular, and parallel tools create objects', async ({
   await page.mouse.click(linePoint.x, linePoint.y);
   await page.mouse.click(f.x, f.y);
   await expect(page.locator('.object-row')).toHaveCount(before + 3);
+});
+
+test('geometry arc and sector tools create curves', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const a = { x: box.x + 260, y: box.y + 220 };
+  const b = { x: box.x + 520, y: box.y + 300 };
+  const c = { x: box.x + 640, y: box.y + 200 };
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  for (const point of [a, b, c]) await page.mouse.click(point.x, point.y);
+
+  const before = await page.locator('.object-row').count();
+  await page.getByRole('button', { name: 'Arc', exact: true }).click();
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(b.x, b.y);
+  await page.mouse.click(c.x, c.y);
+  await expect(page.locator('.object-row')).toHaveCount(before + 1);
+
+  await page.getByRole('button', { name: 'Sector', exact: true }).click();
+  await page.mouse.click(b.x, b.y);
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(c.x, c.y);
+  await expect(page.locator('.object-row')).toHaveCount(before + 2);
 });
 
 test('geometry intersection stays linked when a parent moves', async ({ page }) => {

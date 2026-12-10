@@ -49,6 +49,8 @@ const TOOL_ICONS: Record<GeometryTool, IconName> = {
   perpendicularBisector: 'ruler',
   angleBisector: 'angle',
   circumcircle: 'circle',
+  arc: 'compass',
+  sector: 'circle',
   glider: 'target',
   reflection: 'rotate',
   angle: 'angle',
@@ -357,7 +359,14 @@ export function GeometryWorkspace() {
     }
     selection.push(resolved);
 
-    const required = tool === 'angle' || tool === 'angleBisector' || tool === 'circumcircle' ? 3 : 2;
+    const required =
+      tool === 'angle' ||
+      tool === 'angleBisector' ||
+      tool === 'circumcircle' ||
+      tool === 'arc' ||
+      tool === 'sector'
+        ? 3
+        : 2;
 
     if (selection.length >= required) {
       const derived = createDerivedObject(
@@ -371,11 +380,13 @@ export function GeometryWorkspace() {
           | 'distance'
           | 'perpendicularBisector'
           | 'angleBisector'
-          | 'circumcircle',
+          | 'circumcircle'
+          | 'arc'
+          | 'sector',
         selection,
         [...objects, ...additions],
       );
-      if (tool === 'circle') derived.style.fill = true;
+      if (tool === 'circle' || tool === 'sector') derived.style.fill = true;
       additions.push(derived);
       addObjects(additions, derived.id);
       setSelectedPoints([]);

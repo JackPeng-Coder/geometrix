@@ -33,6 +33,13 @@ export interface GeometryComputed {
   points?: Vec2[];
   line?: ComputedLine;
   circle?: { center: Vec2; radius: number };
+  arc?: {
+    center: Vec2;
+    radius: number;
+    startAngle: number;
+    endAngle: number;
+    anticlockwise: boolean;
+  };
   measurement?: Measurement;
   error?: string;
 }

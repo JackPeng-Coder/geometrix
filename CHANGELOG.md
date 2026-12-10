@@ -9,8 +9,8 @@ All notable changes to Geometrix are documented here. The format follows
 ### Added
 
 - Geometry construction tools for perpendicular bisectors, angle bisectors,
-  circumcircles, points constrained to lines and circles (gliders), and reflections of
-  points across lines.
+  circumcircles, arcs, sectors, points constrained to lines and circles (gliders), and
+  reflections of points across lines.
 - "Sketchpad constructions" geometry example demonstrating the new linked objects.
 - KaTeX previews in graph expression rows, with a lazily loaded MathLive editor that
   keeps a real caret inside the rendered formula while typing.

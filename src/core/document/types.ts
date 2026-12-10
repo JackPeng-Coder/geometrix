@@ -53,6 +53,8 @@ export type GeometryType =
   | 'ray'
   | 'circle'
   | 'circumcircle'
+  | 'arc'
+  | 'sector'
   | 'polygon'
   | 'midpoint'
   | 'intersection'

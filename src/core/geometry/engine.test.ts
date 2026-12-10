@@ -157,6 +157,27 @@ describe('geometry dependency engine', () => {
     ).toBe('y = x');
   });
 
+  it('builds arcs and sectors', () => {
+    const o = object('o', 'point', 'O', [], { x: 0, y: 0 });
+    const a = object('a', 'point', 'A', [], { x: 1, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 0, y: 1 });
+    const c = object('c', 'point', 'C', [], { x: -1, y: 0 });
+    const arc = object('arc', 'arc', 'arc', ['a', 'b', 'c']);
+    const sector = object('sector', 'sector', 'sector', ['o', 'a', 'b']);
+    const result = recompute([o, a, b, c, arc, sector]);
+
+    expect(result.arc?.arc?.center).toEqual({ x: 0, y: 0 });
+    expect(result.arc?.arc?.radius).toBeCloseTo(1);
+    expect(result.arc?.arc?.startAngle).toBeCloseTo(0);
+    expect(result.arc?.arc?.endAngle).toBeCloseTo(Math.PI);
+    expect(result.arc?.arc?.anticlockwise).toBe(true);
+    expect(result.sector?.arc?.radius).toBeCloseTo(1);
+    expect(result.sector?.arc?.anticlockwise).toBe(true);
+    expect(describeObject(result.arc!)).toContain('arc length');
+    expect(describeObject(result.sector!)).toContain('area');
+    expect(hitTest([o, a, b, c, arc], result, { x: Math.SQRT1_2, y: Math.SQRT1_2 }, 0.1)).toBe('arc');
+  });
+
   it('builds perpendicular and angle bisectors', () => {
     const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
     const b = object('b', 'point', 'B', [], { x: 4, y: 0 });

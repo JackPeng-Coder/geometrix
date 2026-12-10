@@ -62,6 +62,36 @@ function circumcenter(a: Vec2, b: Vec2, c: Vec2): Vec2 | null {
   };
 }
 
+function positiveAngle(value: number): number {
+  const twoPi = Math.PI * 2;
+  return ((value % twoPi) + twoPi) % twoPi;
+}
+
+function arcSweep(arc: NonNullable<GeometryComputed['arc']>): number {
+  return arc.anticlockwise
+    ? positiveAngle(arc.endAngle - arc.startAngle)
+    : positiveAngle(arc.startAngle - arc.endAngle);
+}
+
+function distanceToArc(point: Vec2, arc: NonNullable<GeometryComputed['arc']>): number {
+  const angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
+  const offset = arc.anticlockwise
+    ? positiveAngle(angle - arc.startAngle)
+    : positiveAngle(arc.startAngle - angle);
+  if (offset <= arcSweep(arc) + EPSILON) {
+    return Math.abs(distance(point, arc.center) - arc.radius);
+  }
+  const start = add(arc.center, {
+    x: Math.cos(arc.startAngle) * arc.radius,
+    y: Math.sin(arc.startAngle) * arc.radius,
+  });
+  const end = add(arc.center, {
+    x: Math.cos(arc.endAngle) * arc.radius,
+    y: Math.sin(arc.endAngle) * arc.radius,
+  });
+  return Math.min(distance(point, start), distance(point, end));
+}
+
 function gliderPoint(computed: GeometryComputed, attrs: GeometryObject['attrs']): Vec2 | null {
   const line = lineFromComputed(computed);
   if (line) {
@@ -340,6 +370,53 @@ export function recompute(
           ? { object, valid: true, circle: { center, radius }, points: pts.slice(0, 3) }
           : invalid(object, 'The radius is zero.');
       }
+      case 'arc': {
+        const pts = points();
+        if (!pts || pts.length < 3) return invalid(object, 'An arc needs three points.');
+        const center = circumcenter(pts[0]!, pts[1]!, pts[2]!);
+        if (!center) return invalid(object, 'The three points are collinear.');
+        const radius = distance(center, pts[0]!);
+        if (radius < EPSILON) return invalid(object, 'The radius is zero.');
+        const startAngle = Math.atan2(pts[0]!.y - center.y, pts[0]!.x - center.x);
+        const throughAngle = Math.atan2(pts[1]!.y - center.y, pts[1]!.x - center.x);
+        const endAngle = Math.atan2(pts[2]!.y - center.y, pts[2]!.x - center.x);
+        const throughOffset = positiveAngle(throughAngle - startAngle);
+        const endOffset = positiveAngle(endAngle - startAngle);
+        return {
+          object,
+          valid: true,
+          arc: {
+            center,
+            radius,
+            startAngle,
+            endAngle,
+            anticlockwise: throughOffset <= endOffset + EPSILON,
+          },
+          points: pts.slice(0, 3),
+        };
+      }
+      case 'sector': {
+        const pts = points();
+        if (!pts || pts.length < 3) return invalid(object, 'A sector needs a center and two points.');
+        const center = pts[0]!;
+        const radius = distance(center, pts[1]!);
+        if (radius < EPSILON) return invalid(object, 'The radius is zero.');
+        const startAngle = Math.atan2(pts[1]!.y - center.y, pts[1]!.x - center.x);
+        const endAngle = Math.atan2(pts[2]!.y - center.y, pts[2]!.x - center.x);
+        const ccwSpan = positiveAngle(endAngle - startAngle);
+        return {
+          object,
+          valid: true,
+          arc: {
+            center,
+            radius,
+            startAngle,
+            endAngle,
+            anticlockwise: ccwSpan <= Math.PI,
+          },
+          points: pts.slice(1, 3),
+        };
+      }
       case 'polygon': {
         const vertices = points();
         if (!vertices || vertices.length < 3) return invalid(object, 'A polygon needs three points.');
@@ -537,6 +614,14 @@ export function describeObject(computed: GeometryComputed): string {
       return computed.circle
         ? `(x${centerTerm(computed.circle.center.x)})² + (y${centerTerm(computed.circle.center.y)})² = ${formatNumber(computed.circle.radius, 3)}²`
         : 'Undefined';
+    case 'arc':
+      return computed.arc
+        ? `arc length = ${formatNumber(computed.arc.radius * arcSweep(computed.arc), 4)}`
+        : 'Undefined';
+    case 'sector':
+      return computed.arc
+        ? `area = ${formatNumber(0.5 * computed.arc.radius * computed.arc.radius * arcSweep(computed.arc), 4)}`
+        : 'Undefined';
     case 'polygon':
       return computed.measurement ? `area = ${computed.measurement.text}` : 'Undefined';
     case 'angle':
@@ -614,6 +699,8 @@ export function hitTest(
         if (Math.abs(distance(point, item.circle.center) - item.circle.radius) <= tolerance) return object.id;
         if (object.style.fill && distance(point, item.circle.center) < item.circle.radius) return object.id;
       }
+    } else if ((object.type === 'arc' || object.type === 'sector') && item.arc) {
+      if (distanceToArc(point, item.arc) <= tolerance) return object.id;
     } else if (
       (object.type === 'line' ||
         object.type === 'ray' ||

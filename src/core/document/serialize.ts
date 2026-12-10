@@ -31,6 +31,8 @@ const GEOMETRY_TYPES = new Set([
   'ray',
   'circle',
   'circumcircle',
+  'arc',
+  'sector',
   'polygon',
   'midpoint',
   'intersection',

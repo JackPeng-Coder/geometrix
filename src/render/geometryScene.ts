@@ -315,6 +315,28 @@ function drawObjectShape(
     return;
   }
 
+  if ((object.type === 'arc' || object.type === 'sector') && computed.arc) {
+    const arc = computed.arc;
+    const center = transform.toScreen(arc.center);
+    const radius = arc.radius * transform.scaleX;
+    const start = -arc.startAngle;
+    const end = -arc.endAngle;
+    const anticlockwise = arc.anticlockwise;
+    ctx.beginPath();
+    if (object.type === 'sector') {
+      ctx.moveTo(center.x, center.y);
+      ctx.lineTo(center.x + Math.cos(start) * radius, center.y + Math.sin(start) * radius);
+      ctx.arc(center.x, center.y, radius, start, end, anticlockwise);
+      ctx.closePath();
+      if (object.style.fill) ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.arc(center.x, center.y, radius, start, end, anticlockwise);
+      ctx.stroke();
+    }
+    return;
+  }
+
   if (computed.line) {
     const points = clipLine(
       transform,

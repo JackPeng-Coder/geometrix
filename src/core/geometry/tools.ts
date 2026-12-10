@@ -18,6 +18,8 @@ export type GeometryTool =
   | 'perpendicularBisector'
   | 'angleBisector'
   | 'circumcircle'
+  | 'arc'
+  | 'sector'
   | 'glider'
   | 'reflection'
   | 'angle'
@@ -48,6 +50,8 @@ export const GEOMETRY_TOOLS: ToolSpec[] = [
   { id: 'perpendicularBisector', label: 'Perp. bisector', short: '⇔', parents: 2, accepts: ['point'] },
   { id: 'angleBisector', label: 'Angle bisector', short: '⇒', parents: 3, accepts: ['point'] },
   { id: 'circumcircle', label: 'Circumcircle', short: '⊙', parents: 3, accepts: ['point'] },
+  { id: 'arc', label: 'Arc', short: '⌒', parents: 3, accepts: ['point'] },
+  { id: 'sector', label: 'Sector', short: '◔', parents: 3, accepts: ['point'] },
   { id: 'glider', label: 'Point on object', short: '↔', parents: 1, accepts: ['line', 'circle'] },
   { id: 'reflection', label: 'Reflect point', short: '⇄', parents: 2, accepts: ['point', 'line'] },
   { id: 'angle', label: 'Angle', short: '∠', parents: 3, accepts: ['point'] },
