@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type {
   CurveDefinition,
+  ImplicitSurfaceDefinition,
   ParametricSurfaceDefinition,
   SurfaceDefinition,
   ThreeGeometryObject,
@@ -19,7 +20,9 @@ import StaticLatex from '../../components/StaticLatex';
 import { formatNumber } from '../../core/math';
 import { ThreeCanvas } from './ThreeCanvas';
 import {
+  compileImplicitSurface,
   compileSurface,
+  defaultImplicitSurfaceSource,
   defaultParametricSurfaceSource,
   parseCurve3D,
   parseParametricSurface,
@@ -124,6 +127,62 @@ export function ThreeWorkspace() {
     );
   };
 
+  const addImplicitSurface = () => {
+    const surface: ImplicitSurfaceDefinition = {
+      id: createId('implicit'),
+      source: defaultImplicitSurfaceSource(),
+      color:
+        PALETTE[(three.surfaces.length + three.implicitSurfaces.length + 3) % PALETTE.length] ?? PALETTE[3],
+      hidden: false,
+      xMin: -5,
+      xMax: 5,
+      yMin: -5,
+      yMax: 5,
+      zMin: -5,
+      zMax: 5,
+    };
+    updateThree((current) => ({
+      ...current,
+      implicitSurfaces: [...current.implicitSurfaces, surface],
+    }));
+  };
+
+  const updateImplicitSource = (id: string, source: string) => {
+    updateThree(
+      (current) => ({
+        ...current,
+        implicitSurfaces: current.implicitSurfaces.map((surface) =>
+          surface.id === id ? { ...surface, source } : surface,
+        ),
+      }),
+      false,
+    );
+  };
+
+  const updateImplicitRange = (
+    id: string,
+    key: 'xMin' | 'xMax' | 'yMin' | 'yMax' | 'zMin' | 'zMax',
+    value: number,
+  ) => {
+    updateThree(
+      (current) => ({
+        ...current,
+        implicitSurfaces: current.implicitSurfaces.map((surface) => {
+          if (surface.id !== id) return surface;
+          const next = { ...surface, [key]: Number.isFinite(value) ? value : 0 };
+          if (key === 'xMin') next.xMax = Math.max(next.xMax, next.xMin + 0.001);
+          if (key === 'xMax') next.xMin = Math.min(next.xMin, next.xMax - 0.001);
+          if (key === 'yMin') next.yMax = Math.max(next.yMax, next.yMin + 0.001);
+          if (key === 'yMax') next.yMin = Math.min(next.yMin, next.yMax - 0.001);
+          if (key === 'zMin') next.zMax = Math.max(next.zMax, next.zMin + 0.001);
+          if (key === 'zMax') next.zMin = Math.min(next.zMin, next.zMax - 0.001);
+          return next;
+        }),
+      }),
+      false,
+    );
+  };
+
   const addCurve = () => {
     const curve: CurveDefinition = {
       id: createId('curve'),
@@ -136,14 +195,16 @@ export function ThreeWorkspace() {
     updateThree((current) => ({ ...current, curves: [...current.curves, curve] }));
   };
 
-  const cycleColor = (kind: 'surface' | 'parametric' | 'curve', id: string) => {
+  const cycleColor = (kind: 'surface' | 'parametric' | 'implicit' | 'curve', id: string) => {
     updateThree((current) => {
       const list =
         kind === 'surface'
           ? current.surfaces
           : kind === 'parametric'
             ? current.parametricSurfaces
-            : current.curves;
+            : kind === 'implicit'
+              ? current.implicitSurfaces
+              : current.curves;
       const item = list.find((candidate) => candidate.id === id);
       if (!item) return current;
       const index = PALETTE.findIndex((color) => color === item.color);
@@ -160,6 +221,14 @@ export function ThreeWorkspace() {
         return {
           ...current,
           parametricSurfaces: current.parametricSurfaces.map((candidate) =>
+            candidate.id === id ? { ...candidate, color } : candidate,
+          ),
+        };
+      }
+      if (kind === 'implicit') {
+        return {
+          ...current,
+          implicitSurfaces: current.implicitSurfaces.map((candidate) =>
             candidate.id === id ? { ...candidate, color } : candidate,
           ),
         };
@@ -255,6 +324,9 @@ export function ThreeWorkspace() {
   const parametricError = (surface: ParametricSurfaceDefinition) =>
     errors[surface.id] ?? (parseParametricSurface(surface.source) ? null : t('three.error.parametric'));
 
+  const implicitError = (surface: ImplicitSurfaceDefinition) =>
+    errors[surface.id] ?? (compileImplicitSurface(surface.source) ? null : t('three.error.implicit'));
+
   const curveError = (curve: CurveDefinition) => (parseCurve3D(curve.source) ? null : t('three.error'));
 
   return (
@@ -280,6 +352,7 @@ export function ThreeWorkspace() {
                 count:
                   three.surfaces.length +
                   three.parametricSurfaces.length +
+                  three.implicitSurfaces.length +
                   three.curves.length +
                   three.objects.length,
               })}
@@ -481,6 +554,121 @@ export function ThreeWorkspace() {
             ) : (
               <p className="hint">
                 <StaticLatex latex="(x(u,v),\\; y(u,v),\\; z(u,v))" />
+              </p>
+            )}
+          </section>
+
+          <section className="panel__section">
+            <div className="section-title">
+              <h3>{t('three.implicit')}</h3>
+              <Button size="sm" variant="ghost" icon="plus" onClick={addImplicitSurface}>
+                {t('three.addImplicit')}
+              </Button>
+            </div>
+            {three.implicitSurfaces.length ? (
+              <div className="surface-list">
+                {three.implicitSurfaces.map((surface, index) => {
+                  const error = implicitError(surface);
+                  return (
+                    <div
+                      key={surface.id}
+                      className={`surface-row surface-row--parametric ${surface.hidden ? 'is-hidden' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        className="color-dot"
+                        style={{ background: surface.color }}
+                        onClick={() => cycleColor('implicit', surface.id)}
+                        aria-label={t('common.color')}
+                      />
+                      <div className="surface-row__main">
+                        <span className="surface-row__eq mono">F = 0</span>
+                        <FormulaField
+                          className="formula-field--compact"
+                          value={surface.source}
+                          onChange={(source) => updateImplicitSource(surface.id, source)}
+                          onFocus={beginTransaction}
+                          placeholder={t('three.implicit.placeholder')}
+                          ariaLabel={`${t('three.implicit')} ${index + 1}`}
+                        />
+                        <button
+                          type="button"
+                          className="expr-action"
+                          onClick={() =>
+                            updateThree((current) => ({
+                              ...current,
+                              implicitSurfaces: current.implicitSurfaces.map((candidate) =>
+                                candidate.id === surface.id
+                                  ? { ...candidate, hidden: !candidate.hidden }
+                                  : candidate,
+                              ),
+                            }))
+                          }
+                          aria-label={surface.hidden ? t('common.show') : t('common.hide')}
+                        >
+                          <Icon name={surface.hidden ? 'eyeOff' : 'eye'} size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="expr-action expr-action--danger"
+                          onClick={() =>
+                            updateThree((current) => ({
+                              ...current,
+                              implicitSurfaces: current.implicitSurfaces.filter(
+                                (candidate) => candidate.id !== surface.id,
+                              ),
+                            }))
+                          }
+                          aria-label={t('three.implicit.delete')}
+                          title={t('three.implicit.delete')}
+                        >
+                          <Icon name="trash" size={14} />
+                        </button>
+                      </div>
+                      <div className="three-param-ranges">
+                        {(
+                          [
+                            ['xMin', 'xMax', 'x'],
+                            ['yMin', 'yMax', 'y'],
+                            ['zMin', 'zMax', 'z'],
+                          ] as const
+                        ).map(([minKey, maxKey, label]) => (
+                          <label key={label} className="three-param-range">
+                            <span className="mono">{label}</span>
+                            <input
+                              className="input input--mono"
+                              type="number"
+                              step="0.5"
+                              value={surface[minKey]}
+                              onFocus={beginTransaction}
+                              onChange={(event) =>
+                                updateImplicitRange(surface.id, minKey, Number(event.target.value))
+                              }
+                              aria-label={`${label} minimum`}
+                            />
+                            <span>–</span>
+                            <input
+                              className="input input--mono"
+                              type="number"
+                              step="0.5"
+                              value={surface[maxKey]}
+                              onFocus={beginTransaction}
+                              onChange={(event) =>
+                                updateImplicitRange(surface.id, maxKey, Number(event.target.value))
+                              }
+                              aria-label={`${label} maximum`}
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      {error ? <div className="surface-row__error">{error}</div> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="hint">
+                <StaticLatex latex="F(x,y,z)=0" />
               </p>
             )}
           </section>
@@ -919,6 +1107,7 @@ export function ThreeWorkspace() {
       <ThreeCanvas
         surfaces={three.surfaces}
         parametricSurfaces={three.parametricSurfaces}
+        implicitSurfaces={three.implicitSurfaces}
         curves={three.curves}
         objects={three.objects}
         transform={three.transform}

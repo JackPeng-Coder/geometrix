@@ -7,6 +7,7 @@ import type {
   GeometryObject,
   GeometryStyle,
   GraphExpression,
+  ImplicitSurfaceDefinition,
   ParametricSurfaceDefinition,
   RegressionModel,
   SliderConfig,
@@ -218,6 +219,30 @@ function parametricSurface(value: unknown, index: number): ParametricSurfaceDefi
   };
 }
 
+function implicitSurface(value: unknown, index: number): ImplicitSurfaceDefinition | null {
+  if (!isRecord(value)) return null;
+  const source = text(value.source, '', 400);
+  if (!source.trim()) return null;
+  const xMin = finite(value.xMin, -5);
+  const xMax = finite(value.xMax, 5);
+  const yMin = finite(value.yMin, -5);
+  const yMax = finite(value.yMax, 5);
+  const zMin = finite(value.zMin, -5);
+  const zMax = finite(value.zMax, 5);
+  return {
+    id: text(value.id, `implicit_${index}`, 80),
+    source,
+    color: color(value.color, '#9B4F96'),
+    hidden: bool(value.hidden, false),
+    xMin: Math.min(xMin, xMax - 0.001),
+    xMax: Math.max(xMax, xMin + 0.001),
+    yMin: Math.min(yMin, yMax - 0.001),
+    yMax: Math.max(yMax, yMin + 0.001),
+    zMin: Math.min(zMin, zMax - 0.001),
+    zMax: Math.max(zMax, zMin + 0.001),
+  };
+}
+
 function casEntry(value: unknown, index: number): CasEntry | null {
   if (!isRecord(value)) return null;
   const input = text(value.input, '', 500);
@@ -309,6 +334,12 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
         .filter((s): s is ParametricSurfaceDefinition => s !== null)
         .slice(0, 20)
     : [];
+  const implicitSurfaces = Array.isArray(rawThree.implicitSurfaces)
+    ? rawThree.implicitSurfaces
+        .map(implicitSurface)
+        .filter((s): s is ImplicitSurfaceDefinition => s !== null)
+        .slice(0, 20)
+    : [];
   const threeObjects = Array.isArray(rawThree.objects)
     ? rawThree.objects
         .map((object, index) => normalizeThreeObject(object, index))
@@ -362,6 +393,7 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
     three: {
       surfaces: surfaced,
       parametricSurfaces,
+      implicitSurfaces,
       curves,
       objects: threeObjects,
       transform: threeTransform,

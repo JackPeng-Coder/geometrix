@@ -35,7 +35,7 @@ no account or server, and keeps working offline after the first visit.
 |---|---|
 | **Graph** | Explicit, implicit, polar, parametric, point, and inequality plots; user-defined functions with cross-row calls, composition, recursion, and closed-over sliders; sliders and animation; domain restrictions; roots, extrema, and intersections; data tables with sample statistics, histograms, box plots, normal/binomial/uniform probability overlays and sampling, one-sample t/z hypothesis tests with confidence intervals, and seven regression models; CSV data export; PNG, vector SVG, standalone vector PDF, TikZ, and print output. |
 | **Geometry** | Points, segments, lines, rays, circles, circumcircles, arcs, sectors, circular segments, ellipses, parabolas, hyperbolas, vectors, polygons, loci, drag traces, free text and live measurement labels; midpoints, intersections, perpendiculars, parallels, perpendicular and angle bisectors, gliders, whole-object reflections, vector translations, rotations and dilations, dot/cross products, vector magnitude and scaling, angles, distances, areas; a dependency graph that updates descendants while dragging; object style editor for color, width, fill, labels and text size; construction protocol; object list. |
-| **3D** | Multiple `z = f(x, y)` surfaces; parametric surfaces `(x(u,v), y(u,v), z(u,v))` with editable u/v ranges; parametric space curves; 3D points, segments, lines, vectors, and polygons with coordinate editing and translation/rotation/scale transforms; orbit/pan/zoom; mesh resolution, opacity, wireframe, z-scale, auto or manual z-range; height color ramp. |
+| **3D** | Multiple `z = f(x, y)` surfaces; parametric surfaces `(x(u,v), y(u,v), z(u,v))` with editable u/v ranges; implicit surfaces `F(x,y,z)=0` with editable x/y/z domains; parametric space curves; 3D points, segments, lines, vectors, and polygons with coordinate editing and translation/rotation/scale transforms; orbit/pan/zoom; mesh resolution, opacity, wireframe, z-scale, auto or manual z-range; height color ramp. |
 | **CAS** | Simplify, expand, factor, differentiate, integrate, definite integrals, limits, Taylor series, solve equations, equation systems, polynomial/rational inequalities, numeric evaluation; step-by-step explanations; KaTeX typesetting; history; send any expression to the graph. |
 
 ### Screenshots
@@ -149,9 +149,9 @@ npm run build
 npm run e2e
 ```
 
-- 155 unit tests across the parser, evaluator, graph engine, geometry engine, 3D mesh
-  builders, CAS adapter, export scene/PDF/TikZ/CSV writers, embed codec, themes, share
-  codec, and viewport math.
+- 160 unit tests across the parser, evaluator, graph engine, geometry engine, 3D
+  explicit/parametric/implicit mesh builders, CAS adapter, export scene/PDF/TikZ/CSV
+  writers, embed codec, themes, share codec, and viewport math.
 - Playwright smoke, feature, and responsive tests run in Chromium.
 - CI runs lint, typecheck, tests, build, and e2e on every push and pull request.
 - The production build precaches its assets with Workbox for offline use.

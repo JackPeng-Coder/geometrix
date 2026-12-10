@@ -18,6 +18,9 @@ All notable changes to Geometrix are documented here. The format follows
 - 3D parametric surfaces: `(x(u,v), y(u,v), z(u,v))` triples with editable u/v
   ranges, per-surface color, visibility, and deletion, rendered as double-sided meshes
   that join the shared z-range and z-scale pipeline.
+- 3D implicit surfaces: `F(x,y,z)=0` extracted with marching tetrahedra over editable
+  x/y/z domains, with color, visibility, deletion, and unit tests for spheres, planes,
+  empty intersections, and non-finite samples.
 - 3D geometry objects: editable points, segments, lines, vectors, and polygons with
   labels, colors, visibility, deletion, and a shared translate/rotate/scale transform.
 - Graph SVG export: standalone vector output with grid, axes, curves, implicit contours,

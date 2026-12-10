@@ -133,6 +133,45 @@ describe('document serialization', () => {
     expect(clamped.color).toMatch(/^#[0-9A-F]{6}$/i);
   });
 
+  it('round-trips implicit surfaces with domains', () => {
+    const doc = normalizeDocument({
+      version: 1,
+      three: {
+        implicitSurfaces: [
+          {
+            id: 'imp1',
+            source: 'F(x,y,z) = x^2 + y^2 + z^2 - 4',
+            color: '#9B4F96',
+            hidden: false,
+            xMin: -3,
+            xMax: 3,
+            yMin: -3,
+            yMax: 3,
+            zMin: -3,
+            zMax: 3,
+          },
+          {
+            id: 'imp2',
+            source: 'x + y + z',
+            xMin: 2,
+            xMax: 1,
+            yMin: 0,
+            yMax: 0,
+            zMin: 5,
+            zMax: 5,
+          },
+        ],
+      },
+    });
+    expect(doc.three.implicitSurfaces).toHaveLength(2);
+    expect(doc.three.implicitSurfaces[0]?.source).toContain('z^2 - 4');
+    expect(doc.three.implicitSurfaces[0]?.xMin).toBe(-3);
+    const clamped = doc.three.implicitSurfaces[1]!;
+    expect(clamped.xMax - clamped.xMin).toBeGreaterThan(0);
+    expect(clamped.yMax - clamped.yMin).toBeGreaterThan(0);
+    expect(clamped.zMax - clamped.zMin).toBeGreaterThan(0);
+  });
+
   it('round-trips CAS history steps', () => {
     const doc = normalizeDocument({
       version: 1,

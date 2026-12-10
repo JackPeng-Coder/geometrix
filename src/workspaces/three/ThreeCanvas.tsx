@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type {
   CurveDefinition,
+  ImplicitSurfaceDefinition,
   ParametricSurfaceDefinition,
   SurfaceDefinition,
   ThemeMode,
@@ -10,15 +11,17 @@ import type {
   ThreeTransform,
 } from '../../core/document/types';
 import { applyThreeTransform, triangleIndices } from '../../core/three/objects';
+import { buildImplicitSurface } from '../../core/three/implicit';
 import { buildCurve, buildParametricSurface, buildSurface } from '../../core/three/surface';
 import { renderTheme } from '../../render/theme';
-import { compileSurface, parseCurve3D, parseParametricSurface } from './threeUtils';
+import { compileImplicitSurface, compileSurface, parseCurve3D, parseParametricSurface } from './threeUtils';
 import { useT } from '../../i18n';
 import { Icon } from '../../components/Icons';
 
 interface ThreeCanvasProps {
   surfaces: SurfaceDefinition[];
   parametricSurfaces: ParametricSurfaceDefinition[];
+  implicitSurfaces: ImplicitSurfaceDefinition[];
   curves: CurveDefinition[];
   objects: ThreeGeometryObject[];
   transform: ThreeTransform;
@@ -320,6 +323,59 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
       content.add(object);
     }
 
+    for (const surface of props.implicitSurfaces) {
+      if (surface.hidden) continue;
+      const compiled = compileImplicitSurface(surface.source);
+      if (!compiled) {
+        errors[surface.id] = t('three.error.implicit');
+        continue;
+      }
+      const mesh = buildImplicitSurface(
+        compiled,
+        {
+          xMin: surface.xMin,
+          xMax: surface.xMax,
+          yMin: surface.yMin,
+          yMax: surface.yMax,
+          zMin: surface.zMin,
+          zMax: surface.zMax,
+        },
+        Math.min(48, props.resolution),
+      );
+      if (mesh.triangles === 0) {
+        errors[surface.id] = t('three.error.noIntersection');
+        continue;
+      }
+      const positions = new Float32Array(mesh.positions);
+      for (let index = 0; index < positions.length; index += 3) {
+        const z = positions[index + 1] ?? 0;
+        let mapped = z;
+        if (props.zRange) {
+          const span = surface.zMax - surface.zMin;
+          const ratio = span < 1e-9 ? 0.5 : (z - surface.zMin) / span;
+          mapped = props.zRange[0] + ratio * (props.zRange[1] - props.zRange[0]);
+        }
+        positions[index + 1] = mapped * props.zScale;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+      geometry.computeVertexNormals();
+      const material = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(surface.color),
+        wireframe: props.wireframe,
+        transparent: props.opacity < 0.999,
+        opacity: props.opacity,
+        depthWrite: true,
+        side: THREE.DoubleSide,
+        roughness: 0.58,
+        metalness: 0.1,
+      });
+      const object = new THREE.Mesh(geometry, material);
+      object.name = surface.id;
+      content.add(object);
+    }
+
     for (const curve of props.curves) {
       if (curve.hidden) continue;
       const parsed = parseCurve3D(curve.source);
@@ -433,6 +489,7 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
   }, [
     props.surfaces,
     props.parametricSurfaces,
+    props.implicitSurfaces,
     props.curves,
     props.objects,
     props.transform,

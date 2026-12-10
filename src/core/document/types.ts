@@ -124,6 +124,19 @@ export interface ParametricSurfaceDefinition {
   vMax: number;
 }
 
+export interface ImplicitSurfaceDefinition {
+  id: string;
+  source: string;
+  color: string;
+  hidden: boolean;
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+  zMin: number;
+  zMax: number;
+}
+
 export interface CasEntry {
   id: string;
   operation: string;
@@ -179,6 +192,7 @@ export interface ThreeTransform {
 export interface ThreeDocument {
   surfaces: SurfaceDefinition[];
   parametricSurfaces: ParametricSurfaceDefinition[];
+  implicitSurfaces: ImplicitSurfaceDefinition[];
   curves: CurveDefinition[];
   objects: ThreeGeometryObject[];
   transform: ThreeTransform;

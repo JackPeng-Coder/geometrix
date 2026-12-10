@@ -58,6 +58,26 @@ export function parseCurve3D(
   return { x: compiled[0]!, y: compiled[1]!, z: compiled[2]! };
 }
 
+export function stripImplicitSource(source: string): string {
+  return source
+    .trim()
+    .replace(/^\s*F\s*\(\s*x\s*,\s*y\s*,\s*z\s*\)\s*=\s*/i, '')
+    .replace(/\s*=\s*0\s*$/, '')
+    .trim();
+}
+
+export function compileImplicitSurface(source: string): CompiledExpression | null {
+  const body = stripImplicitSource(source);
+  if (!body) return null;
+  try {
+    const result = parse(body);
+    if (!result.ok) return null;
+    return compile(result.ast, ['x', 'y', 'z']);
+  } catch {
+    return null;
+  }
+}
+
 export function parseParametricSurface(
   source: string,
 ): { x: CompiledExpression; y: CompiledExpression; z: CompiledExpression } | null {
@@ -82,4 +102,8 @@ export function defaultCurveSource(): string {
 
 export function defaultParametricSurfaceSource(): string {
   return '((2 + cos(v)) cos(u), (2 + cos(v)) sin(u), sin(v))';
+}
+
+export function defaultImplicitSurfaceSource(): string {
+  return 'x^2 + y^2 + z^2 - 4';
 }
