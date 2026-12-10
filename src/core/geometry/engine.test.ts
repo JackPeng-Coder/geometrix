@@ -321,6 +321,41 @@ describe('geometry dependency engine', () => {
     expect(result.d?.conic).toMatchObject({ a: 4, b: 2 });
   });
 
+  it('samples a locus driven by a glider', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 4, y: 0 });
+    const c = object('c', 'point', 'C', [], { x: 0, y: 2 });
+    const segment = object('s', 'segment', 's', ['a', 'b']);
+    const glider = object('g', 'glider', 'G', ['s'], { t: 0.5 });
+    const midpoint = object('m', 'midpoint', 'M', ['g', 'c']);
+    const locus = object('lo', 'locus', 'lo', ['m', 'g']);
+    const result = recompute([a, b, c, segment, glider, midpoint, locus]);
+
+    const path = result.lo?.paths?.[0];
+    expect(result.lo?.valid).toBe(true);
+    expect(path?.length).toBe(49);
+    expect(path?.[0]?.x).toBeCloseTo(0);
+    expect(path?.[0]?.y).toBeCloseTo(1);
+    expect(path?.[path.length - 1]?.x).toBeCloseTo(2);
+    expect(path?.[path.length - 1]?.y).toBeCloseTo(1);
+    expect(describeObject(result.lo!)).toContain('locus');
+    expect(
+      hitTest([a, b, c, segment, glider, midpoint, locus], result, { x: 2, y: 1 }, 0.08, {
+        ignorePoints: true,
+      }),
+    ).toBe('lo');
+  });
+
+  it('renders and hit-tests recorded traces', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const trace = object('t', 'trace', 't', ['a'], { path: '0,0;1,1;2,0' });
+    const result = recompute([a, trace]);
+
+    expect(result.t?.paths?.[0]).toHaveLength(3);
+    expect(describeObject(result.t!)).toContain('trace');
+    expect(hitTest([a, trace], result, { x: 0.5, y: 0.5 }, 0.08, { ignorePoints: true })).toBe('t');
+  });
+
   it('builds circular segments with arc and chord hit regions', () => {
     const a = object('a', 'point', 'A', [], { x: 1, y: 0 });
     const b = object('b', 'point', 'B', [], { x: 0, y: 1 });

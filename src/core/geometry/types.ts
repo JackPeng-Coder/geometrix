@@ -68,6 +68,8 @@ export interface GeometryComputed {
   line?: ComputedLine;
   circle?: { center: Vec2; radius: number };
   vector?: ComputedVector;
+  /** Sampled paths for loci and drag traces. */
+  paths?: Vec2[][];
   arc?: {
     center: Vec2;
     radius: number;

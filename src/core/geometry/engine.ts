@@ -2,6 +2,7 @@ import type { AngleMode } from '../math/ast';
 import { formatNumber } from '../math/format';
 import type { GeometryObject } from '../document/types';
 import { distanceToConic, pointInEllipse } from './conic';
+import { parsePath } from './path';
 import { mapComputed } from './transform';
 import type {
   AffineMatrix,
@@ -594,6 +595,88 @@ export function recompute(
         if (Math.abs(factor) < EPSILON) return invalid(object, 'The scale factor is zero.');
         return mapComputed(source, dilationMatrix(center, factor), object);
       }
+      case 'locus': {
+        const target = parents[0];
+        const driver = parents[1];
+        if (!target || !driver || driver.object.type !== 'glider') {
+          return invalid(object, 'A locus needs a point and a glider.');
+        }
+        const driverParentId = driver.object.parents[0];
+        const driverParent = driverParentId ? resolve(driverParentId) : undefined;
+        const driverLine = lineFromComputed(driverParent);
+        let field: 't' | 'angle';
+        let min: number;
+        let max: number;
+        if (driverLine) {
+          const magnitude = Math.max(length(driverLine.direction), EPSILON);
+          if (Number.isFinite(driverLine.minT) && Number.isFinite(driverLine.maxT)) {
+            min = driverLine.minT;
+            max = driverLine.maxT;
+          } else if (Number.isFinite(driverLine.minT)) {
+            min = driverLine.minT;
+            max = min + 20 / magnitude;
+          } else {
+            const center =
+              typeof driver.object.attrs.t === 'number' && Number.isFinite(driver.object.attrs.t)
+                ? driver.object.attrs.t
+                : 0;
+            const span = 20 / magnitude;
+            min = center - span / 2;
+            max = center + span / 2;
+          }
+          field = 't';
+        } else if (driverParent?.circle) {
+          field = 'angle';
+          min = 0;
+          max = Math.PI * 2;
+        } else {
+          return invalid(object, 'The glider must move along a line or circle.');
+        }
+
+        const sampleObjects = objects.filter((item) => item.type !== 'locus');
+        const driverObject = sampleObjects.find((item) => item.id === driver.object.id);
+        if (!driverObject) return invalid(object, 'The driver is missing.');
+
+        const paths: Vec2[][] = [];
+        let current: Vec2[] = [];
+        const samples = 48;
+        for (let index = 0; index <= samples; index += 1) {
+          const value = min + ((max - min) * index) / samples;
+          const sampleDriver: GeometryObject = {
+            ...driverObject,
+            attrs: { ...driverObject.attrs, [field]: value },
+          };
+          const scene = sampleObjects.map((item) => (item.id === driverObject.id ? sampleDriver : item));
+          const sampled = recompute(scene, options);
+          const point = sampled[target.object.id]?.point;
+          if (point) {
+            current.push(point);
+          } else if (current.length > 1) {
+            paths.push(current);
+            current = [];
+          } else {
+            current = [];
+          }
+        }
+        if (current.length > 1) paths.push(current);
+        if (!paths.length) return invalid(object, 'The locus has no valid samples.');
+        return {
+          object,
+          valid: true,
+          paths,
+          points: paths[0]?.slice(0, 1),
+        };
+      }
+      case 'trace': {
+        const path = parsePath(object.attrs.path);
+        if (!path.length) return invalid(object, 'The trace is empty.');
+        return {
+          object,
+          valid: true,
+          paths: [path],
+          points: path.slice(-1),
+        };
+      }
       case 'polygon': {
         const vertices = points();
         if (!vertices || vertices.length < 3) return invalid(object, 'A polygon needs three points.');
@@ -812,6 +895,12 @@ export function describeObject(computed: GeometryComputed): string {
         : 'Undefined';
     case 'parabola':
       return computed.conic ? `p = ${formatNumber(computed.conic.a, 4)}` : 'Undefined';
+    case 'locus':
+    case 'trace': {
+      if (!computed.paths) return 'Undefined';
+      const count = computed.paths.reduce((total, path) => total + path.length, 0);
+      return `${type} · ${count} point${count === 1 ? '' : 's'}`;
+    }
     case 'circularSegment': {
       if (!computed.arc) return 'Undefined';
       const sweep = arcSweep(computed.arc);
@@ -901,6 +990,15 @@ export function hitTest(
       if (distanceToArc(point, item.arc) <= tolerance) return object.id;
     } else if (type === 'vector' && item.vector) {
       if (distanceToSegment(point, item.vector.start, item.vector.end) <= tolerance) return object.id;
+    } else if ((type === 'locus' || type === 'trace') && item.paths) {
+      for (const path of item.paths) {
+        for (let index = 1; index < path.length; index += 1) {
+          if (distanceToSegment(point, path[index - 1]!, path[index]!) <= tolerance) {
+            return object.id;
+          }
+        }
+        if (path.length === 1 && distance(point, path[0]!) <= tolerance) return object.id;
+      }
     } else if (type === 'circularSegment' && item.arc) {
       if (distanceToArc(point, item.arc) <= tolerance) return object.id;
       const start = add(item.arc.center, {

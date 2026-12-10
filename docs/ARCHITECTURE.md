@@ -109,10 +109,10 @@ resolves each object recursively, memoizes results, and uses a visiting set to r
 cycles. Supported types:
 
 `point`, `segment`, `line`, `ray`, `circle`, `circumcircle`, `arc`, `sector`,
-`circularSegment`, `ellipse`, `parabola`, `hyperbola`, `vector`, `polygon`, `midpoint`,
-`intersection`, `glider`, `reflection`, `translation`, `rotation`, `dilation`,
-`perpendicular`, `parallel`, `perpendicularBisector`, `angleBisector`, `angle`,
-`distance`, `area`.
+`circularSegment`, `ellipse`, `parabola`, `hyperbola`, `vector`, `locus`, `trace`,
+`polygon`, `midpoint`, `intersection`, `glider`, `reflection`, `translation`,
+`rotation`, `dilation`, `perpendicular`, `parallel`, `perpendicularBisector`,
+`angleBisector`, `angle`, `distance`, `area`.
 
 Gliders store a parameter (`t` on line-like parents, `angle` on circles) and are
 reprojected while dragging, so they stay constrained without adding a new solver.
@@ -121,6 +121,13 @@ Reflections mirror a point across the infinite line supporting a segment, ray, o
 Vectors are defined by a start and end point and expose their delta and magnitude.
 The renderer draws the shaft plus an arrowhead, and vector hit testing uses the same
 segment distance as a segment.
+
+Loci sample a glider's parameter over its parent's range (or the visible span of an
+infinite line), recompute the driving point, and collect the dependent point into paths.
+This is the only geometry computation that recursively calls `recompute`; the nested
+scene excludes other loci to avoid recursion. Traces store their path as a compact
+`x,y;...` string in `attrs`, which the drag handler appends to after each constrained
+update and which persists through serialization.
 
 Whole-object transforms (`reflection`, `translation`, `rotation`, `dilation`) store an
 affine matrix and map the source computation through `mapComputed` in

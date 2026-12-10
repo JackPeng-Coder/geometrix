@@ -3,6 +3,7 @@ import type { GeometryObject, ViewportState } from '../../core/document/types';
 import type { Vec2 } from '../../core/geometry/types';
 import type { GeometryTool } from '../../core/geometry/tools';
 import {
+  appendTracePath,
   constructionSteps,
   createDerivedObject,
   createPointAt,
@@ -62,6 +63,8 @@ const TOOL_ICONS: Record<GeometryTool, IconName> = {
   translation: 'move',
   rotation: 'rotate',
   dilation: 'zoomIn',
+  locus: 'graph',
+  trace: 'sparkle',
   angle: 'angle',
   distance: 'ruler',
   area: 'square',
@@ -326,6 +329,39 @@ export function GeometryWorkspace() {
       return;
     }
 
+    if (tool === 'locus') {
+      if (!hitObject) return;
+      if (!constructionPoint) {
+        if (!isPointLike(hitObject)) return;
+        setConstructionPoint(hitObject.id);
+        selectObject(hitObject.id);
+        return;
+      }
+      if (hitObject.type !== 'glider') return;
+      const target = objects.find((object) => object.id === constructionPoint);
+      if (!target) {
+        setConstructionPoint(null);
+        return;
+      }
+      const locus = createDerivedObject('locus', [target.id, hitObject.id], objects);
+      addObjects([locus], locus.id);
+      setConstructionPoint(null);
+      return;
+    }
+
+    if (tool === 'trace') {
+      if (!hitObject || !isPointLike(hitObject)) return;
+      const point = computed[hitObject.id]?.point;
+      const trace = createDerivedObject(
+        'trace',
+        [hitObject.id],
+        objects,
+        point ? { path: `${point.x.toFixed(5)},${point.y.toFixed(5)}` } : {},
+      );
+      addObjects([trace], trace.id);
+      return;
+    }
+
     if (tool === 'polygon') {
       if (hitObject && isPointLike(hitObject)) {
         if (hitObject.id === selectedPoints[0] && selectedPoints.length >= 3) {
@@ -490,15 +526,27 @@ export function GeometryWorkspace() {
           if (!parameter) return current;
           attrs = { ...target.attrs, ...parameter };
         }
-        return {
-          ...current,
-          geometry: {
-            ...current.geometry,
-            objects: current.geometry.objects.map((object) =>
-              object.id === id ? { ...object, attrs } : object,
-            ),
-          },
-        };
+        const nextObjects = current.geometry.objects.map((object) =>
+          object.id === id ? { ...object, attrs } : object,
+        );
+        if (!nextObjects.some((object) => object.type === 'trace')) {
+          return { ...current, geometry: { ...current.geometry, objects: nextObjects } };
+        }
+        // Trace the actual (possibly constrained) positions after the drag
+        // update, so gliders and derived points record their true path.
+        const sampled = recompute(
+          nextObjects.filter((object) => object.type !== 'locus'),
+          { angleMode: current.settings.angleMode },
+        );
+        const traced = nextObjects.map((object) => {
+          if (object.type !== 'trace') return object;
+          const parentId = object.parents[0];
+          const parentPoint = parentId ? sampled[parentId]?.point : null;
+          if (!parentPoint) return object;
+          const path = appendTracePath(object.attrs.path, parentPoint);
+          return path === object.attrs.path ? object : { ...object, attrs: { ...object.attrs, path } };
+        });
+        return { ...current, geometry: { ...current.geometry, objects: traced } };
       },
       { history: false },
     );
@@ -516,6 +564,8 @@ export function GeometryWorkspace() {
       tool === 'translation' ||
       tool === 'rotation' ||
       tool === 'dilation' ||
+      tool === 'locus' ||
+      tool === 'trace' ||
       tool === 'area'
     ) {
       return null;

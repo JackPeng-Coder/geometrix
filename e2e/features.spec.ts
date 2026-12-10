@@ -365,6 +365,55 @@ test('geometry reflects, translates, rotates, and dilates whole objects', async 
   await expect(rows.last()).toContainText('length');
 });
 
+test('geometry loci and traces follow glider-driven points', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const a = { x: box.x + 260, y: box.y + 300 };
+  const b = { x: box.x + 520, y: box.y + 300 };
+  const c = { x: box.x + 300, y: box.y + 460 };
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  for (const point of [a, b, c]) await page.mouse.click(point.x, point.y);
+
+  await page.getByRole('button', { name: 'Line', exact: true }).click();
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(b.x, b.y);
+
+  const gliderAt = { x: box.x + 380, y: box.y + 300 };
+  await page.getByRole('button', { name: 'Point on object', exact: true }).click();
+  await page.mouse.click(gliderAt.x, gliderAt.y);
+
+  const dependentAt = { x: (gliderAt.x + c.x) / 2, y: (gliderAt.y + c.y) / 2 };
+  await page.getByRole('button', { name: 'Midpoint', exact: true }).click();
+  await page.mouse.click(gliderAt.x, gliderAt.y);
+  await page.mouse.click(c.x, c.y);
+
+  const rows = page.locator('.object-row');
+  const before = await rows.count();
+  await page.getByRole('button', { name: 'Locus', exact: true }).click();
+  await page.mouse.click(dependentAt.x, dependentAt.y);
+  await page.mouse.click(gliderAt.x, gliderAt.y);
+  await expect(rows).toHaveCount(before + 1);
+  await expect(rows.last()).toContainText('locus');
+
+  await page.getByRole('button', { name: 'Trace', exact: true }).click();
+  await page.mouse.click(dependentAt.x, dependentAt.y);
+  await expect(rows).toHaveCount(before + 2);
+  const traceRow = rows.filter({ hasText: 'trace' });
+  const beforeDrag = await traceRow.locator('.object-detail').textContent();
+
+  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  await page.mouse.move(gliderAt.x, gliderAt.y);
+  await page.mouse.down();
+  await page.mouse.move(gliderAt.x + 90, gliderAt.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(traceRow.locator('.object-detail')).not.toHaveText(beforeDrag ?? '');
+});
+
 test('geometry intersection stays linked when a parent moves', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();

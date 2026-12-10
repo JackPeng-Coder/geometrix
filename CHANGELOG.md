@@ -15,6 +15,9 @@ All notable changes to Geometrix are documented here. The format follows
   filled-region hit testing, area in the object description, and persistence.
 - Vector objects from two points with arrow rendering, component/magnitude details, and
   a translate tool that moves any object by a vector.
+- Locus objects that sample a glider-driven dependent point, and drag traces that keep
+  the recorded path while moving points or gliders. Both render as paths, support hit
+  testing, and persist with the document.
 - Whole-object transformations: reflection across a line, translation by a vector,
   rotation by an entered angle, and dilation by an entered factor. Transforms compose,
   map measurements and conic parameters, and reuse the source shape for rendering and

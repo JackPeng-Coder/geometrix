@@ -30,6 +30,8 @@ export type GeometryTool =
   | 'translation'
   | 'rotation'
   | 'dilation'
+  | 'locus'
+  | 'trace'
   | 'angle'
   | 'distance'
   | 'area'
@@ -82,6 +84,8 @@ export const GEOMETRY_TOOLS: ToolSpec[] = [
   },
   { id: 'rotation', label: 'Rotate', short: '↻', parents: 2, accepts: ['point'] },
   { id: 'dilation', label: 'Dilate', short: '⤢', parents: 2, accepts: ['point'] },
+  { id: 'locus', label: 'Locus', short: '⟿', parents: 2, accepts: ['point'] },
+  { id: 'trace', label: 'Trace', short: '〰', parents: 1, accepts: ['point'] },
   { id: 'angle', label: 'Angle', short: '∠', parents: 3, accepts: ['point'] },
   { id: 'distance', label: 'Distance', short: 'D', parents: 2, accepts: ['point'] },
   { id: 'area', label: 'Area', short: 'A', parents: 1, accepts: ['polygon'] },

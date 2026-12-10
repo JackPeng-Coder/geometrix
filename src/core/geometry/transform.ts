@@ -72,6 +72,9 @@ export function mapComputed(
 
   if (source.points) mapped.points = source.points.map((point) => applyMatrix(matrix, point));
   if (source.point) mapped.point = applyMatrix(matrix, source.point);
+  if (source.paths) {
+    mapped.paths = source.paths.map((path) => path.map((point) => applyMatrix(matrix, point)));
+  }
 
   if (source.line) mapped.line = mapLine(source.line, matrix);
 

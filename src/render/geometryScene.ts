@@ -232,6 +232,13 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
       };
       const screen = transform.toScreen(midpoint);
       drawPill(ctx, object.name, screen.x, screen.y - 16, theme);
+    } else if (
+      (shapeType === 'locus' || shapeType === 'trace') &&
+      computed.paths?.[0]?.length &&
+      object.style.label
+    ) {
+      const screen = transform.toScreen(computed.paths[0][0]!);
+      drawPill(ctx, object.name, screen.x, screen.y - 14, theme);
     }
 
     if (active && !computed.point) {
@@ -283,6 +290,28 @@ function drawObjectShape(
     ctx.moveTo(b.x, b.y);
     ctx.lineTo(b.x - Math.cos(angle + 0.45) * head, b.y - Math.sin(angle + 0.45) * head);
     ctx.stroke();
+    return;
+  }
+
+  if (computed.paths?.length) {
+    ctx.lineWidth = halo ? lineWidth + 7 : Math.max(1, lineWidth - 0.4);
+    for (const path of computed.paths) {
+      if (path.length === 1) {
+        const screen = transform.toScreen(path[0]!);
+        ctx.beginPath();
+        ctx.arc(screen.x, screen.y, halo ? 6 : 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = withAlpha(color, halo ? 0.25 : 0.9);
+        ctx.fill();
+        continue;
+      }
+      ctx.beginPath();
+      path.forEach((world, index) => {
+        const screen = transform.toScreen(world);
+        if (index === 0) ctx.moveTo(screen.x, screen.y);
+        else ctx.lineTo(screen.x, screen.y);
+      });
+      ctx.stroke();
+    }
     return;
   }
 

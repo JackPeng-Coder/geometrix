@@ -90,6 +90,8 @@ describe('document serialization', () => {
           { id: 'tr', type: 'translation', name: 'Q', parents: ['a', 'v'], attrs: {} },
           { id: 'rot', type: 'rotation', name: 'R', parents: ['a', 'b'], attrs: { angle: 1.5 } },
           { id: 'dil', type: 'dilation', name: 'D', parents: ['a', 'b'], attrs: { factor: 2.5 } },
+          { id: 'lo', type: 'locus', name: 'lo', parents: ['a', 'g'], attrs: {} },
+          { id: 'tc', type: 'trace', name: 'tc', parents: ['a'], attrs: { path: '0,0;1,1' } },
           { id: 'r', type: 'reflection', name: 'P', parents: ['g', 's'], attrs: {} },
         ],
       },
@@ -112,10 +114,13 @@ describe('document serialization', () => {
       'translation',
       'rotation',
       'dilation',
+      'locus',
+      'trace',
       'reflection',
     ]);
     expect(restored.geometry.objects.find((object) => object.id === 'g')?.attrs.t).toBe(0.5);
     expect(restored.geometry.objects.find((object) => object.id === 'rot')?.attrs.angle).toBe(1.5);
     expect(restored.geometry.objects.find((object) => object.id === 'dil')?.attrs.factor).toBe(2.5);
+    expect(restored.geometry.objects.find((object) => object.id === 'tc')?.attrs.path).toBe('0,0;1,1');
   });
 });
