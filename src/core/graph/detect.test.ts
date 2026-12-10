@@ -87,6 +87,13 @@ describe('expression detection', () => {
     expect(detected.parametric?.tMax).toBeCloseTo(Math.PI);
   });
 
+  it('detects numeric lists and resolves parameters', () => {
+    expect(detectExpression('[1, 2, 3]')).toMatchObject({ kind: 'list', list: [1, 2, 3] });
+    expect(detectExpression('[a, a + 1]')).toMatchObject({ kind: 'list', list: [1, 2] });
+    expect(detectExpression('[1, x]').kind).not.toBe('list');
+    expect(detectExpression('[1, 2] + 1').kind).not.toBe('list');
+  });
+
   it('collects free parameters but not plot variables', () => {
     expect(detectExpression('y = a sin(b x)')).toMatchObject({ params: ['a', 'b'] });
     expect(detectExpression('x^2 + y^2 = r^2')).toMatchObject({ params: ['r'] });

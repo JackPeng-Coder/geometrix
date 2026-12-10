@@ -417,6 +417,17 @@ export function detectExpression(source: string, options: DetectOptions = {}): D
   const hasX = variables.includes('x');
   const hasY = variables.includes('y');
 
+  if (parsed.ast.type === 'list') {
+    if (!variables.some((name) => PLOT_VARIABLES.has(name))) {
+      const values = parsed.ast.items.map((item) =>
+        valueOf(compileWith(item, paramSlots(params), options), params),
+      );
+      if (values.every((value) => Number.isFinite(value))) {
+        return { kind: 'list', source, body, params, list: values };
+      }
+    }
+  }
+
   if (!hasX && !hasY) {
     const domainResult = makeDomain(domainSource, domainStart, params, [], options);
     if (domainResult.error) return invalid(source, domainResult.error, body);

@@ -178,7 +178,7 @@ function renderAst(node: AstNode, parentPrecedence = 0): string {
       );
     }
     case 'list':
-      return `\\left(${node.items.map((item) => renderAst(item)).join(',\\; ')}\\right)`;
+      return `\\left[${node.items.map((item) => renderAst(item)).join(',\\; ')}\\right]`;
     default:
       return '';
   }

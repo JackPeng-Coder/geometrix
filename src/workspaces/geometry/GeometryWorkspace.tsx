@@ -16,6 +16,7 @@ import {
 } from '../../core/geometry';
 import { instantiateGeometryMacro, recordGeometryMacro } from '../../core/geometry/macros';
 import { createId } from '../../core/document/defaults';
+import { copyText } from '../../core/export/png';
 import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
 import type { TranslationKey } from '../../i18n';
@@ -118,8 +119,16 @@ export function GeometryWorkspace() {
   const [vectorScaleFactor, setVectorScaleFactor] = useState(2);
   const [shapeSelection, setShapeSelection] = useState<string[]>([]);
   const [previewCursor, setPreviewCursor] = useState<Vec2 | null>(null);
+  const [replayCount, setReplayCount] = useState<number | null>(null);
 
   const objects = doc.geometry.objects;
+  const displayObjects = replayCount === null ? objects : objects.slice(0, replayCount);
+  useEffect(() => {
+    if (replayCount === null) return;
+    if (replayCount >= objects.length) return;
+    const timer = window.setTimeout(() => setReplayCount((count) => (count ?? 0) + 1), 420);
+    return () => window.clearTimeout(timer);
+  }, [replayCount, objects.length]);
   const computed = useMemo(
     () => recompute(objects, { angleMode: doc.settings.angleMode }),
     [objects, doc.settings.angleMode],
@@ -189,6 +198,17 @@ export function GeometryWorkspace() {
       { history: true },
     );
     if (selectedId) selectObject(selectedId);
+  };
+
+  const copyScript = () => {
+    const script = JSON.stringify({ version: 1, objects }, null, 2);
+    void copyText(script).then((ok) =>
+      showToast(ok ? t('geometry.script.copied') : t('toast.shareFailed'), ok ? 'success' : 'error'),
+    );
+  };
+
+  const toggleReplay = () => {
+    setReplayCount((count) => (count === null ? Math.min(1, objects.length) : null));
   };
 
   const recordMacro = () => {
@@ -1008,7 +1028,25 @@ export function GeometryWorkspace() {
             <section className="panel__section">
               <div className="section-title">
                 <h3>{t('geometry.protocol')}</h3>
-                <span className="eyebrow">{steps.length}</span>
+                <div className="protocol-actions">
+                  <IconButton
+                    icon="copy"
+                    size={14}
+                    label={t('geometry.script.copy')}
+                    onClick={copyScript}
+                    disabled={!objects.length}
+                  />
+                  <IconButton
+                    icon={replayCount === null ? 'play' : 'pause'}
+                    size={14}
+                    label={replayCount === null ? t('geometry.replay.start') : t('geometry.replay.stop')}
+                    onClick={toggleReplay}
+                    disabled={!objects.length}
+                  />
+                  <span className="eyebrow">
+                    {replayCount === null ? steps.length : `${replayCount}/${objects.length}`}
+                  </span>
+                </div>
               </div>
               {steps.length === 0 ? (
                 <p className="hint">{t('geometry.protocol.empty')}</p>
@@ -1152,7 +1190,11 @@ export function GeometryWorkspace() {
             />
           </label>
         ) : null}
-        {selectedPoints.length ? (
+        {replayCount !== null ? (
+          <span className="geometry-hint__count mono">
+            {replayCount}/{objects.length}
+          </span>
+        ) : selectedPoints.length ? (
           <span className="geometry-hint__count mono">{selectedPoints.length}</span>
         ) : null}
         {tool === 'polygon' && selectedPoints.length >= 3 ? (
@@ -1178,7 +1220,7 @@ export function GeometryWorkspace() {
       </div>
 
       <GeometryCanvas
-        objects={objects}
+        objects={displayObjects}
         computed={computed}
         viewport={doc.geometry.viewport}
         theme={doc.settings.theme}

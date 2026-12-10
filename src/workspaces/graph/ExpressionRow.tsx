@@ -39,6 +39,7 @@ interface ExpressionRowProps {
   onMove: (direction: -1 | 1) => void;
   onSliderValue: (value: number) => void;
   onSliderConfig: (patch: Partial<SliderConfig>) => void;
+  onListToData?: (values: number[]) => void;
   onDragStart: () => void;
   onDrop: () => void;
 }
@@ -53,6 +54,7 @@ const KIND_LABELS: Record<string, string> = {
   point: 'point',
   slider: 'slider',
   value: 'value',
+  list: 'list',
   function: 'function',
   invalid: 'error',
   empty: '',
@@ -79,6 +81,7 @@ export function ExpressionRow({
   onMove,
   onSliderValue,
   onSliderConfig,
+  onListToData,
   onDragStart,
   onDrop,
 }: ExpressionRowProps) {
@@ -102,9 +105,11 @@ export function ExpressionRow({
   ].includes(detected.kind);
   const resolvedValue = value ?? detected.value;
   const valueText =
-    detected.kind === 'value' && resolvedValue !== undefined && Number.isFinite(resolvedValue)
-      ? formatNumber(resolvedValue, 6)
-      : null;
+    detected.kind === 'list' && detected.list
+      ? `[${detected.list.map((item) => formatNumber(item, 6)).join(', ')}]`
+      : detected.kind === 'value' && resolvedValue !== undefined && Number.isFinite(resolvedValue)
+        ? formatNumber(resolvedValue, 6)
+        : null;
 
   const [editing, setEditing] = useState(false);
   const [rawEditing, setRawEditing] = useState(false);
@@ -274,6 +279,17 @@ export function ExpressionRow({
             <span className={`kind-chip ${invalid ? 'kind-chip--error' : ''}`}>{kindLabel}</span>
           ) : null}
           <div className="expr-actions">
+            {detected.kind === 'list' && detected.list?.length ? (
+              <button
+                type="button"
+                className="expr-action"
+                onClick={() => onListToData?.(detected.list ?? [])}
+                title={t('graph.listToData')}
+                aria-label={t('graph.listToData')}
+              >
+                <Icon name="table" size={14} />
+              </button>
+            ) : null}
             <button
               type="button"
               className="expr-action"

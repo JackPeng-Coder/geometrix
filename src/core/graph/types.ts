@@ -12,6 +12,7 @@ export type ExpressionKind =
   | 'slider'
   | 'value'
   | 'function'
+  | 'list'
   | 'empty'
   | 'invalid';
 
@@ -32,6 +33,7 @@ export interface DetectedExpression {
   slider?: { name: string; value: number };
   functionDef?: { name: string; parameters: string[]; body: string };
   value?: number;
+  list?: number[];
   label?: string;
 }
 

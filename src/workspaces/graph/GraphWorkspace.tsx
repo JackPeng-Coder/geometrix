@@ -448,6 +448,25 @@ export function GraphWorkspace() {
     );
   };
 
+  const sendListToData = (values: number[]) => {
+    const points = values.map((value, index) => ({
+      id: createId('data'),
+      x: index + 1,
+      y: value,
+    }));
+    updateDoc(
+      (current) => ({
+        ...current,
+        graph: {
+          ...current.graph,
+          data: [...current.graph.data, ...points].slice(-2000),
+        },
+      }),
+      { history: true },
+    );
+    showToast(t('toast.listAdded', { count: points.length }));
+  };
+
   const pasteData = (text: string) => {
     const points = parseDataText(text);
     if (!points.length) {
@@ -600,6 +619,7 @@ export function GraphWorkspace() {
                       next.value = Math.min(next.max, Math.max(next.min, next.value));
                       updateExpression(expression.id, { slider: next });
                     }}
+                    onListToData={sendListToData}
                     onDragStart={() => setDragId(expression.id)}
                     onDrop={() => {
                       if (dragId) reorder(dragId, expression.id);

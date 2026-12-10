@@ -379,3 +379,9 @@
   color: var(--muted);
   font-size: 9px;
 }
+
+.protocol-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}

@@ -127,6 +127,18 @@ test('user-defined functions define, display, and evaluate calls', async ({ page
   expect(errors).toEqual([]);
 });
 
+test('graph lists display and send values to the data table', async ({ page }) => {
+  await page.goto('/');
+  const row = await addGraphExpression(page, '[1, 2, 3]');
+  await expect(row.locator('.expr-value')).toContainText('[1, 2, 3]');
+  await row.getByRole('button', { name: 'Send list to data' }).click();
+  await page.getByRole('tab', { name: 'Data & regression' }).click();
+  await expect(page.locator('.data-table__row')).toHaveCount(3);
+  await expect(page.locator('.data-table__row').first().locator('input').nth(0)).toHaveValue('1');
+  await expect(page.locator('.data-table__row').first().locator('input').nth(1)).toHaveValue('1');
+  await expect(page.locator('.data-table__row').nth(2).locator('input').nth(0)).toHaveValue('3');
+});
+
 test('statistics panel summarizes data with histogram and box plot', async ({ page }) => {
   await page.goto('/');
   await openExample(page, 'Regression Lab');
@@ -858,6 +870,27 @@ test('geometry text, dynamic measurement text, and style editing work', async ({
   await page.mouse.move(q.x + 80, q.y + 80, { steps: 6 });
   await page.mouse.up();
   await expect(dynamicRow.locator('.object-detail')).not.toHaveText(beforeDrag ?? '');
+});
+
+test('geometry copies and replays the construction protocol', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  await page.getByRole('tab', { name: 'Construction protocol' }).click();
+  const count = await page.locator('.protocol-list li').count();
+  expect(count).toBeGreaterThan(2);
+
+  await page.getByRole('button', { name: 'Copy construction script' }).click();
+  const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clipboard).toContain('"objects"');
+  expect(clipboard).toContain('"type": "point"');
+
+  await page.getByRole('button', { name: 'Replay construction' }).click();
+  await expect(page.locator('.geometry-hint__count')).toContainText(`/${count}`);
+  await page.waitForTimeout(700);
+  await expect(page.getByRole('button', { name: 'Stop replay' })).toBeVisible();
+  await page.getByRole('button', { name: 'Stop replay' }).click();
+  await expect(page.getByRole('button', { name: 'Replay construction' })).toBeVisible();
 });
 
 test('geometry records and inserts a custom construction tool', async ({ page }) => {
