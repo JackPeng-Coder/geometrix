@@ -270,6 +270,10 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
   downscales to at most 1024 px, re-encodes WebP with quality fallbacks, and caps the
   embedded data URL. `geometry.backgroundImage` stores the data URL plus world-space
   center/size/opacity; `geometryScene` draws it between the canvas fill and the grid.
+- `core/geometry/geojson.ts` exports visible computed geometry as RFC 7946 features,
+  clipping infinite lines to the viewport, approximating circles/arcs/conics, and
+  attaching style and circle metadata. Import validates every coordinate/feature before
+  appending points, segments, and polygons, so malformed files are transactional no-ops.
 - `core/geometry/script.ts` is a transaction-safe command interpreter. It tokenizes
   quoted strings and color literals, resolves object names case-insensitively, validates
   parent types, cascades deletes, and returns either a complete new object list plus graph

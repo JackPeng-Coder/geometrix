@@ -72,6 +72,10 @@ All notable changes to Geometrix are documented here. The format follows
 - Geometry background images: import PNG/JPEG/WebP files with downscaling and WebP
   re-encoding, place them in world coordinates with X/Y/width/height controls, opacity,
   fit-to-view, replace/remove actions, canvas rendering, and document persistence.
+- Geometry GeoJSON: RFC 7946 FeatureCollection export for visible points, lines,
+  circles (with radius metadata), arcs, conics, loci/traces, and polygons, including
+  style properties; import supports Point, MultiPoint, LineString, MultiLineString,
+  Polygon, MultiPolygon, GeometryCollection, text metadata, and transactional validation.
 - Geometry command scripts: a documented, transaction-safe DSL for `clear`, `point`,
   `segment`, `line`, `ray`, `circle`, `midpoint`, `polygon`, `vector`, `text`, `move`,
   `color`, `hide`/`show`, `rename`, `delete`, `title`, and `graph`, with quoted text,

@@ -279,6 +279,14 @@ export const en = {
   'geometry.script.ran': 'Script applied: {count} changes.',
   'geometry.script.note':
     'The script is transactional: any invalid line leaves the current geometry unchanged. Commands create free points and derived objects; graph adds expressions to the graph workspace.',
+  'geometry.geojson': 'GeoJSON',
+  'geometry.geojson.export': 'Export GeoJSON',
+  'geometry.geojson.import': 'Import GeoJSON',
+  'geometry.geojson.exported': 'GeoJSON exported.',
+  'geometry.geojson.imported': 'Imported {count} features ({skipped} skipped).',
+  'geometry.geojson.failed': 'Could not import that GeoJSON file.',
+  'geometry.geojson.hint':
+    'Exports visible points, lines, circles, conics, loci, and polygons as RFC 7946 features with style properties. Imported points, lines, and polygons are appended to the document.',
   'geometry.background': 'Background image',
   'geometry.background.import': 'Import image',
   'geometry.background.replace': 'Replace',

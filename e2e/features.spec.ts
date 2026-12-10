@@ -965,7 +965,7 @@ test('geometry imports and persists a background image', async ({ page }) => {
     context.fillRect(0, 0, 64, 64);
     return canvas.toDataURL('image/png').split(',')[1]!;
   });
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[type="file"][accept*="image"]').setInputFiles({
     name: 'red.png',
     mimeType: 'image/png',
     buffer: Buffer.from(base64, 'base64'),
@@ -1040,6 +1040,54 @@ test('geometry exports a standalone SVG with shapes and background', async ({ pa
   expect(svg).toContain('stroke="#');
   expect(svg).toContain('stroke-width="2"');
   expect(svg.endsWith('</svg>')).toBe(true);
+});
+
+test('geometry exports and imports GeoJSON features', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export GeoJSON' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.geojson$/);
+  const path = await download.path();
+  const geojson = await readFile(path!, 'utf8');
+  const parsed = JSON.parse(geojson);
+  expect(parsed.type).toBe('FeatureCollection');
+  expect(parsed.features.length).toBeGreaterThanOrEqual(8);
+  expect(
+    parsed.features.some((feature: { geometry: { type: string } }) => feature.geometry.type === 'Polygon'),
+  ).toBe(true);
+  expect(
+    parsed.features.some((feature: { geometry: { type: string } }) => feature.geometry.type === 'LineString'),
+  ).toBe(true);
+  expect(
+    parsed.features.some((feature: { geometry: { type: string } }) => feature.geometry.type === 'Point'),
+  ).toBe(true);
+  expect(parsed.features[0].properties).toHaveProperty('color');
+
+  await page.keyboard.press('Control+K');
+  await page.locator('.palette__search input').fill('new');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const before = await page.locator('.object-row').count();
+  const importFile = () =>
+    page.locator('input[type="file"][accept*=".geojson"]').setInputFiles({
+      name: 'shapes.geojson',
+      mimeType: 'application/geo+json',
+      buffer: Buffer.from(geojson, 'utf8'),
+    });
+  await importFile();
+  await expect.poll(() => page.locator('.object-row').count()).toBe(before + 17);
+  await expect(page.locator('.object-name').filter({ hasText: /^A2$/ })).toHaveCount(1);
+  await importFile();
+  await expect.poll(() => page.locator('.object-row').count()).toBe(before + 34);
+  expect(errors).toEqual([]);
 });
 
 test('geometry runs a transactional command script', async ({ page }) => {

@@ -280,6 +280,14 @@ export const zh: TranslationDictionary = {
   'geometry.script.ran': '脚本已应用：{count} 处修改。',
   'geometry.script.note':
     '脚本是事务性的：任何一行出错都不会修改当前几何。命令可创建自由点与派生对象；graph 会把表达式加入图形工作区。',
+  'geometry.geojson': 'GeoJSON',
+  'geometry.geojson.export': '导出 GeoJSON',
+  'geometry.geojson.import': '导入 GeoJSON',
+  'geometry.geojson.exported': 'GeoJSON 已导出。',
+  'geometry.geojson.imported': '已导入 {count} 个要素（跳过 {skipped} 个）。',
+  'geometry.geojson.failed': '无法导入该 GeoJSON 文件。',
+  'geometry.geojson.hint':
+    '将可见点、线、圆、圆锥曲线、轨迹与多边形导出为 RFC 7946 要素，并附带样式属性。导入的点、线与多边形会追加到当前文档。',
   'geometry.background': '背景图片',
   'geometry.background.import': '导入图片',
   'geometry.background.replace': '替换',

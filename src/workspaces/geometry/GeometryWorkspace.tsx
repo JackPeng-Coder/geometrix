@@ -21,7 +21,8 @@ import {
   parseGeometryWorkbook,
   serializeGeometryWorkbook,
 } from '../../core/document/workbook';
-import { copyText } from '../../core/export/png';
+import { copyText, downloadText, sanitizeFilename } from '../../core/export/png';
+import { exportGeoJson, importGeoJson } from '../../core/geometry/geojson';
 import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
 import type { TranslationKey } from '../../i18n';
@@ -130,6 +131,7 @@ export function GeometryWorkspace() {
   const [scriptOpen, setScriptOpen] = useState(false);
   const backgroundInputRef = useRef<HTMLInputElement>(null);
   const workbookInputRef = useRef<HTMLInputElement>(null);
+  const geojsonInputRef = useRef<HTMLInputElement>(null);
 
   const objects = doc.geometry.objects;
   const displayObjects = replayCount === null ? objects : objects.slice(0, replayCount);
@@ -272,6 +274,45 @@ export function GeometryWorkspace() {
       },
       { history: true },
     );
+  };
+
+  const exportGeoJsonNow = () => {
+    try {
+      const text = exportGeoJson({
+        objects,
+        computed,
+        viewport: doc.geometry.viewport,
+        title: doc.title,
+      });
+      downloadText(text, `${sanitizeFilename(doc.title)}.geojson`, 'application/geo+json');
+      showToast(t('geometry.geojson.exported'), 'success');
+    } catch {
+      showToast(t('toast.exportFailed'), 'error');
+    }
+  };
+
+  const importGeoJsonFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const result = importGeoJson(await file.text(), objects);
+      if (!result.ok) {
+        showToast(t('geometry.geojson.failed'), 'error');
+        return;
+      }
+      updateDoc(
+        (current) => ({
+          ...current,
+          geometry: { ...current.geometry, objects: result.objects },
+        }),
+        { history: true },
+      );
+      showToast(
+        t('geometry.geojson.imported', { count: result.imported, skipped: result.skipped }),
+        'success',
+      );
+    } catch {
+      showToast(t('geometry.geojson.failed'), 'error');
+    }
   };
 
   const copyScript = () => {
@@ -1200,6 +1241,38 @@ export function GeometryWorkspace() {
               )}
             </section>
           )}
+
+          <section className="panel__section">
+            <div className="section-title">
+              <h3>{t('geometry.geojson')}</h3>
+              <span className="eyebrow">RFC 7946</span>
+            </div>
+            <input
+              ref={geojsonInputRef}
+              type="file"
+              accept=".geojson,application/geo+json"
+              className="sr-only"
+              aria-label={t('geometry.geojson.import')}
+              onChange={(event) => {
+                void importGeoJsonFile(event.target.files?.[0]);
+                event.target.value = '';
+              }}
+            />
+            <div className="geometry-background-actions">
+              <Button size="sm" variant="secondary" icon="download" onClick={exportGeoJsonNow}>
+                {t('geometry.geojson.export')}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="folder"
+                onClick={() => geojsonInputRef.current?.click()}
+              >
+                {t('geometry.geojson.import')}
+              </Button>
+            </div>
+            <p className="hint">{t('geometry.geojson.hint')}</p>
+          </section>
 
           <section className="panel__section">
             <div className="section-title">
