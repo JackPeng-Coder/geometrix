@@ -1,12 +1,14 @@
 import nerdamer from 'nerdamer';
+import { collectVariables, parse } from '../math';
 import { formatNumber } from '../math/format';
+import { solveInequality } from './inequality';
 import type { CasOperation, CasOptions, CasResult } from './types';
 
 const MAX_INPUT = 500;
 const VARIABLE_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]*$/;
 
 function fail(operation: CasOperation, input: string, error: string): CasResult {
-  return { ok: false, operation, input, output: '', latex: '', error };
+  return { ok: false, operation, input, output: '', latex: '', steps: [], error };
 }
 
 function escapeLatex(value: string): string {
@@ -84,6 +86,71 @@ function splitEquation(input: string): string {
   return input;
 }
 
+function splitSystemEquations(input: string): string[] {
+  const equations: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < input.length; index += 1) {
+    const char = input[index];
+    if (char === '(' || char === '[') depth += 1;
+    else if (char === ')' || char === ']') depth = Math.max(0, depth - 1);
+    else if (depth === 0 && (char === ',' || char === ';' || char === '\n')) {
+      const equation = input.slice(start, index).trim();
+      if (equation) equations.push(equation);
+      start = index + 1;
+    }
+  }
+  const tail = input.slice(start).trim();
+  if (tail) equations.push(tail);
+  return equations;
+}
+
+function systemVariables(equations: string[]): string[] {
+  const variables: string[] = [];
+  const seen = new Set<string>();
+  for (const equation of equations) {
+    for (const side of equation.split('=')) {
+      const parsed = parse(side);
+      if (!parsed.ok) continue;
+      for (const variable of collectVariables(parsed.ast)) {
+        if (!seen.has(variable)) {
+          seen.add(variable);
+          variables.push(variable);
+        }
+      }
+    }
+  }
+  return variables.slice(0, 6);
+}
+
+function formatSystem(raw: string): { text: string; latex: string } {
+  const blocks = [...raw.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1]?.trim() ?? '').filter(Boolean);
+  if (!blocks.length) return { text: 'No solution', latex: '\\varnothing' };
+  const solutions = blocks.map((block) =>
+    block
+      .split(',')
+      .map((part) => {
+        const [name, value] = part.split('=>').map((item) => item.trim());
+        return name && value ? { name, value } : null;
+      })
+      .filter((entry): entry is { name: string; value: string } => entry !== null),
+  );
+  const text = solutions
+    .map(
+      (entries) => `{${entries.map((entry) => `${entry.name} = ${solutionText(entry.value)}`).join(', ')}}`,
+    )
+    .join(' ∪ ');
+  const latex = solutions
+    .map(
+      (entries) =>
+        `\\begin{cases} ${entries
+          .map((entry) => `${toLatex(entry.name)} = ${toLatex(entry.value)}`)
+          .join(' \\\\ ')} \\end{cases}`,
+    )
+    .join('\\quad\\text{or}\\quad ');
+  return { text, latex };
+}
+
 function solveLatex(result: { toString: () => string }): string {
   const raw = result.toString().trim();
   if (!raw.startsWith('{') || !raw.endsWith('}')) return toLatex(raw);
@@ -115,23 +182,52 @@ export function runCasOperation(
     );
   }
 
+  const success = (output: string, latex: string, steps: string[]): CasResult => ({
+    ok: true,
+    operation,
+    input,
+    output,
+    latex,
+    steps,
+  });
+
   try {
     if (operation === 'solve') {
       const equation = splitEquation(input);
       const solutions = nerdamer.solve(equation, variable);
-      return {
-        ok: true,
-        operation,
-        input,
-        output: solveText(solutions),
-        latex: solveLatex(solutions),
-      };
+      const output = solveText(solutions);
+      return success(output, solveLatex(solutions), [
+        'Move all terms to one side of the equation.',
+        `Solve for ${variable}.`,
+        `Solutions: ${output}`,
+      ]);
+    }
+
+    if (operation === 'system') {
+      const equations = splitSystemEquations(input);
+      if (equations.length < 2) {
+        return fail(operation, input, 'Enter at least two equations separated by commas or semicolons.');
+      }
+      const variables = systemVariables(equations);
+      if (!variables.length) return fail(operation, input, 'No variables were found in the system.');
+      const raw = nerdamer.solveEquations(equations, variables).toString();
+      const formatted = formatSystem(raw);
+      return success(formatted.text, formatted.latex, [
+        'Write the system with one equation per row.',
+        `Solve for ${variables.join(', ')}.`,
+        `Solution: ${formatted.text}`,
+      ]);
+    }
+
+    if (operation === 'inequality') {
+      const solution = solveInequality(input, variable);
+      return success(solution.text, solution.latex, solution.steps);
     }
 
     if (operation === 'evaluate') {
       const evaluated = nerdamer(input).evaluate();
       const output = evaluated.text();
-      return { ok: true, operation, input, output, latex: toLatex(output) };
+      return success(output, toLatex(output), ['Evaluate the expression numerically.', `Result: ${output}`]);
     }
 
     if (operation === 'derivative') {
@@ -142,13 +238,20 @@ export function runCasOperation(
       }
       const result = nerdamer(expression);
       const output = result.text();
-      return { ok: true, operation, input, output, latex: latexOf(result) };
+      return success(output, latexOf(result), [
+        `Differentiate with respect to ${variable}.`,
+        ...(order > 1 ? [`Apply the derivative ${order} times.`] : []),
+        `Result: ${output}`,
+      ]);
     }
 
     if (operation === 'integral') {
       const result = nerdamer(`integrate(${input}, ${variable})`);
       const output = result.text();
-      return { ok: true, operation, input, output, latex: latexOf(result) };
+      return success(output, latexOf(result), [
+        `Integrate with respect to ${variable}.`,
+        `Result: ${output}`,
+      ]);
     }
 
     if (operation === 'definite') {
@@ -156,14 +259,22 @@ export function runCasOperation(
       const upper = options.upper?.trim() || '1';
       const result = nerdamer(`defint(${input}, ${variable}, ${lower}, ${upper})`);
       const output = result.text();
-      return { ok: true, operation, input, output, latex: latexOf(result) };
+      return success(output, latexOf(result), [
+        `Set up the definite integral from ${lower} to ${upper}.`,
+        `Evaluate the antiderivative at the bounds.`,
+        `Result: ${output}`,
+      ]);
     }
 
     if (operation === 'limit') {
       const point = options.point?.trim() || '0';
       const result = nerdamer(`limit(${input}, ${variable}, ${point})`);
       const output = result.text();
-      return { ok: true, operation, input, output, latex: toLatex(output) };
+      return success(output, toLatex(output), [
+        `Approach ${variable} = ${point}.`,
+        `Evaluate the limit.`,
+        `Result: ${output}`,
+      ]);
     }
 
     if (operation === 'series') {
@@ -171,13 +282,17 @@ export function runCasOperation(
       const order = Math.max(1, Math.min(12, Math.round(options.order ?? 5)));
       const result = nerdamer(`taylor(${input}, ${variable}, ${point}, ${order})`);
       const output = result.text();
-      return { ok: true, operation, input, output, latex: toLatex(output) };
+      return success(output, toLatex(output), [
+        `Expand around ${variable} = ${point}.`,
+        `Keep terms through order ${order}.`,
+        `Result: ${output}`,
+      ]);
     }
 
     if (operation === 'simplify' || operation === 'expand' || operation === 'factor') {
       const result = nerdamer(`${operation}(${input})`);
       const output = result.text();
-      return { ok: true, operation, input, output, latex: latexOf(result) };
+      return success(output, latexOf(result), [`Apply ${operation} to the expression.`, `Result: ${output}`]);
     }
 
     return fail(operation, input, 'Unknown CAS operation.');

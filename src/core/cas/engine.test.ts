@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { runCasOperation } from './engine';
 
 describe('CAS adapter', () => {
-  it('differentiates with LaTeX output', () => {
+  it('differentiates with LaTeX output and steps', () => {
     const result = runCasOperation('derivative', 'x^3', { variable: 'x' });
     expect(result.ok).toBe(true);
     expect(result.output.replace(/\s/g, '')).toBe('3*x^2');
     expect(result.latex).toContain('x^{2}');
+    expect(result.steps.length).toBeGreaterThanOrEqual(2);
   });
 
   it('integrates and simplifies', () => {
@@ -44,6 +45,28 @@ describe('CAS adapter', () => {
     expect(result.output).not.toContain('49676080205894818029');
     expect(result.latex).toContain('4.9676');
     expect(result.latex).not.toContain('49676080205894818029');
+  });
+
+  it('solves systems of equations with step-by-step output', () => {
+    const result = runCasOperation('system', 'x + y = 3, x - y = 1');
+    expect(result.ok).toBe(true);
+    expect(result.output).toContain('x = 2');
+    expect(result.output).toContain('y = 1');
+    expect(result.latex).toContain('\\begin{cases}');
+    expect(result.steps.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('solves polynomial and rational inequalities', () => {
+    const quadratic = runCasOperation('inequality', 'x^2 < 4', { variable: 'x' });
+    expect(quadratic.ok).toBe(true);
+    expect(quadratic.output).toBe('(-2, 2)');
+    expect(quadratic.steps.length).toBeGreaterThanOrEqual(3);
+
+    const linear = runCasOperation('inequality', '2x + 1 >= 5', { variable: 'x' });
+    expect(linear.output).toBe('[2, ∞)');
+
+    const rational = runCasOperation('inequality', '(x - 1)/(x + 2) <= 0', { variable: 'x' });
+    expect(rational.output).toBe('(-2, 1]');
   });
 
   it('computes limits and Taylor series', () => {

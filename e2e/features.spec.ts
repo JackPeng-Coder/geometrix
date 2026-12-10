@@ -30,23 +30,30 @@ async function addGraphExpression(
   return row;
 }
 
-async function setCasInput(page: import('@playwright/test').Page, source: string) {
+async function setCasInput(
+  page: import('@playwright/test').Page,
+  source: string,
+  latex = mathToLatex(source) ?? '',
+) {
   const casField = page.locator('.formula-field--cas');
   const mathField = casField.locator('math-field');
   if ((await mathField.count()) === 0) {
     await casField.locator('.expr-math__display').click();
+    const rawInput = casField.locator('input.expr-input');
+    if ((await rawInput.count()) > 0) {
+      await rawInput.fill(source);
+      await page.locator('.panel__title').click();
+      return;
+    }
     await mathField.waitFor();
   }
-  await mathField.evaluate(
-    (element, latex) => {
-      const mf = element as HTMLElement & {
-        setValue: (value: string, options?: { silenceNotifications?: boolean }) => void;
-      };
-      mf.setValue(latex, { silenceNotifications: true });
-      mf.dispatchEvent(new Event('input', { bubbles: true }));
-    },
-    mathToLatex(source) ?? '',
-  );
+  await mathField.evaluate((element, latex) => {
+    const mf = element as HTMLElement & {
+      setValue: (value: string, options?: { silenceNotifications?: boolean }) => void;
+    };
+    mf.setValue(latex, { silenceNotifications: true });
+    mf.dispatchEvent(new Event('input', { bubbles: true }));
+  }, latex);
   await page.locator('.panel__title').click();
 }
 
@@ -195,6 +202,30 @@ test('CAS formats approximate transcendental roots as decimals', async ({ page }
   await expect(page.locator('.cas-result')).toContainText('4.9676');
   await expect(page.locator('.cas-result')).not.toContainText('49676080205894818029');
   await expect(page.locator('.cas-output-line')).toContainText('4.9676');
+});
+
+test('CAS solves systems and inequalities with steps', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="CAS"]').click();
+
+  await setCasInput(page, 'x + y = 3, x - y = 1', 'x+y=3,\\;x-y=1');
+  await page.getByRole('button', { name: 'System', exact: true }).click();
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-output-line')).toContainText('x = 2');
+  await expect(page.locator('.cas-output-line')).toContainText('y = 1');
+  await expect(page.locator('.cas-steps li')).toHaveCount(3);
+
+  await setCasInput(page, 'x^2 < 4');
+  await page.getByRole('button', { name: 'Inequality', exact: true }).click();
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-output-line')).toContainText('(-2, 2)');
+  await expect(page.locator('.cas-steps li')).toHaveCount(4);
+  expect(errors).toEqual([]);
 });
 
 test('CAS limits and Taylor series work', async ({ page }) => {

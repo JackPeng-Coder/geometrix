@@ -8,6 +8,8 @@ export type CasOperation =
   | 'limit'
   | 'series'
   | 'solve'
+  | 'system'
+  | 'inequality'
   | 'evaluate';
 
 export interface CasOptions {
@@ -24,5 +26,6 @@ export interface CasResult {
   input: string;
   output: string;
   latex: string;
+  steps: string[];
   error?: string;
 }

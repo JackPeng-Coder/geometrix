@@ -205,6 +205,14 @@ function casEntry(value: unknown, index: number): CasEntry | null {
     input,
     output: text(value.output, '', 2000),
     latex: text(value.latex, '', 4000),
+    ...(Array.isArray(value.steps)
+      ? {
+          steps: value.steps
+            .filter((step): step is string => typeof step === 'string')
+            .slice(0, 20)
+            .map((step) => text(step, '', 300)),
+        }
+      : {}),
     ok: bool(value.ok, true),
     ...(typeof value.error === 'string' ? { error: text(value.error, '', 500) } : {}),
     time: finite(value.time, Date.now()),

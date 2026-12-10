@@ -15,6 +15,8 @@ All notable changes to Geometrix are documented here. The format follows
   filled-region hit testing, area in the object description, and persistence.
 - Vector objects from two points with arrow rendering, component/magnitude details, and
   a translate tool that moves any object by a vector.
+- CAS equation system solving, polynomial/rational inequality solving with interval
+  unions, and persistent step-by-step explanations for every CAS operation.
 - Statistics inference panel: one-sample t and z tests with two-tailed p-values,
   confidence intervals, configurable null mean, known σ, confidence level, and alpha.
 - Probability panel for normal, binomial, and uniform distributions: PDF/PMF, CDF,

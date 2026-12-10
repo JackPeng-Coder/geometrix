@@ -49,6 +49,27 @@ describe('document serialization', () => {
     expect(doc.graph.grid).toBe('cartesian');
   });
 
+  it('round-trips CAS history steps', () => {
+    const doc = normalizeDocument({
+      version: 1,
+      cas: {
+        history: [
+          {
+            id: 'cas_1',
+            operation: 'system',
+            input: 'x + y = 3, x - y = 1',
+            output: '{x = 2, y = 1}',
+            latex: '\\begin{cases} x = 2 \\\\ y = 1 \\end{cases}',
+            steps: ['Write the system.', 'Solve.', 'Solution.'],
+            ok: true,
+            time: 1,
+          },
+        ],
+      },
+    });
+    expect(doc.cas.history[0]?.steps).toEqual(['Write the system.', 'Solve.', 'Solution.']);
+  });
+
   it('prunes geometry parents that do not exist', () => {
     const doc = normalizeDocument({
       version: 1,

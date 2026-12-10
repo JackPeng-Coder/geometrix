@@ -25,6 +25,8 @@ const OPERATIONS: CasOperation[] = [
   'limit',
   'series',
   'solve',
+  'system',
+  'inequality',
   'evaluate',
 ];
 
@@ -38,10 +40,19 @@ const OPERATION_KEYS: Record<CasOperation, TranslationKey> = {
   limit: 'cas.operation.limit',
   series: 'cas.operation.series',
   solve: 'cas.operation.solve',
+  system: 'cas.operation.system',
+  inequality: 'cas.operation.inequality',
   evaluate: 'cas.operation.evaluate',
 };
 
-const EXAMPLES = ['x^3 - 3x + 1', 'sin(x) / x', '(x^2 - 1)/(x - 1)', 'x^2 - 4 = 0'];
+const EXAMPLES = [
+  'x^3 - 3x + 1',
+  'sin(x) / x',
+  '(x^2 - 1)/(x - 1)',
+  'x^2 - 4 = 0',
+  'x^2 < 4',
+  'x + y = 3, x - y = 1',
+];
 
 function Latex({ latex, block = true }: { latex: string; block?: boolean }) {
   const html = useMemo(() => {
@@ -101,6 +112,7 @@ export function CasWorkspace() {
         input,
         output: result.output,
         latex: result.latex,
+        steps: result.steps,
         ok: true,
         time: Date.now(),
       };
@@ -375,6 +387,17 @@ export function CasWorkspace() {
               </div>
             </div>
           )}
+
+          {current?.ok && current.steps?.length ? (
+            <div className="cas-steps">
+              <span className="eyebrow">{t('cas.steps')}</span>
+              <ol>
+                {current.steps.map((step, index) => (
+                  <li key={`${index}-${step}`}>{step}</li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
 
           {current?.ok ? (
             <div className="cas-output-line mono">

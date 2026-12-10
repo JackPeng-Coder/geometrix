@@ -118,6 +118,7 @@ export interface CasEntry {
   input: string;
   output: string;
   latex: string;
+  steps?: string[];
   ok: boolean;
   error?: string;
   time: number;

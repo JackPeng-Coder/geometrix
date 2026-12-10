@@ -189,8 +189,11 @@ Nerdamer is used only inside the CAS workspace, which is lazily loaded. The adap
 validates input length and variable names, builds a fixed command string, and maps
 Nerdamer's `text()` / `toTeX()` output into a typed `CasResult`. Solve results are
 converted from Nerdamer's set syntax into a KaTeX set. Limits use `limit`, Taylor
-series use `taylor`. The result panel can send a plain expression back to the graph
-workspace.
+series use `taylor`. Equation systems use `solveEquations` with variables inferred from
+the input. `inequality.ts` rewrites comparisons as `f(x) = 0`, finds roots and rational
+poles, tests interval signs, and emits interval unions with open/closed endpoints.
+Every CAS operation returns a step list that is shown in the result panel and persisted
+in history. The result panel can send a plain expression back to the graph workspace.
 
 ## 7. Document and persistence
 
