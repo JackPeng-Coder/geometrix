@@ -1,7 +1,8 @@
 :root {
   --font-display: 'Fraunces Variable', Fraunces, Georgia, 'Times New Roman', serif;
   --font-ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
 
   --rail-w: 74px;
   --topbar-h: 58px;
@@ -32,7 +33,7 @@
   --panel-3: #eae2d2;
   --text: #1d1c19;
   --text-2: #49473f;
-  --muted: #777164;
+  --muted: #5f5a4f;
   --line: #ded5c4;
   --line-strong: #c8bda8;
   --accent: #d24a2b;

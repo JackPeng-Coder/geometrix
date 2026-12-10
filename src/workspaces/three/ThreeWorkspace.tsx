@@ -359,9 +359,7 @@ export function ThreeWorkspace() {
             </span>
           </div>
           <div className="panel__tabs">
-            <span className="panel__tab" aria-selected="true">
-              {t('three.view')}
-            </span>
+            <span className="panel__tab">{t('three.view')}</span>
           </div>
         </header>
 

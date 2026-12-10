@@ -775,7 +775,10 @@ export function GeometryWorkspace() {
                         className="measurement"
                         onClick={() => selectObject(object.id)}
                       >
-                        <span className="measurement__name" style={{ color: object.style.color }}>
+                        <span
+                          className="measurement__name"
+                          style={{ color: `color-mix(in srgb, ${object.style.color} 70%, var(--text))` }}
+                        >
                           {object.name}
                         </span>
                         <span className="mono">{item?.measurement?.text}</span>

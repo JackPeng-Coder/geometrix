@@ -506,26 +506,28 @@ export function GraphWorkspace() {
               {t('status.expressions', { count: graph.expressions.length })}
             </span>
           </div>
-          <div className="panel__tabs" role="tablist" aria-label={t('workspace.graph')}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'expressions'}
-              className="panel__tab"
-              onClick={() => setTab('expressions')}
-            >
-              {t('graph.expressions')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'data'}
-              className="panel__tab"
-              onClick={() => setTab('data')}
-            >
-              {t('graph.data')}
-              {graph.data.length ? <span className="tab-badge">{graph.data.length}</span> : null}
-            </button>
+          <div className="panel__tabs">
+            <div className="panel__tablist" role="tablist" aria-label={t('workspace.graph')}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'expressions'}
+                className="panel__tab"
+                onClick={() => setTab('expressions')}
+              >
+                {t('graph.expressions')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'data'}
+                className="panel__tab"
+                onClick={() => setTab('data')}
+              >
+                {t('graph.data')}
+                {graph.data.length ? <span className="tab-badge">{graph.data.length}</span> : null}
+              </button>
+            </div>
             <span className="spacer" />
             <button
               type="button"

@@ -92,7 +92,10 @@ a {
 
 .display {
   font-family: var(--font-display);
-  font-variation-settings: 'opsz' 48, 'SOFT' 20, 'WONK' 0;
+  font-variation-settings:
+    'opsz' 48,
+    'SOFT' 20,
+    'WONK' 0;
   letter-spacing: -0.015em;
 }
 
@@ -154,7 +157,7 @@ a {
 }
 
 .btn--primary {
-  --btn-bg: var(--accent);
+  --btn-bg: var(--accent-2);
   --btn-color: #fff8ee;
   --btn-border: transparent;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16) inset;
@@ -162,6 +165,11 @@ a {
 
 .btn--primary:hover {
   --btn-bg: var(--accent-2);
+  filter: brightness(0.92);
+}
+
+[data-theme='dark'] .btn--primary {
+  --btn-color: #1b140f;
 }
 
 .btn--secondary {
@@ -290,12 +298,15 @@ a {
 
 .select {
   appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
     linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position:
     calc(100% - 15px) 50%,
     calc(100% - 10px) 50%;
-  background-size: 5px 5px, 5px 5px;
+  background-size:
+    5px 5px,
+    5px 5px;
   background-repeat: no-repeat;
   padding-right: 28px;
 }
@@ -359,7 +370,7 @@ a {
   background: var(--panel-2);
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--text-2);
+  color: var(--text);
 }
 
 /* Switch */
@@ -586,7 +597,7 @@ a {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--muted);
+  color: var(--text-2);
   padding: 5px 10px;
   font-size: 11.5px;
   font-weight: 560;

@@ -123,7 +123,7 @@
   font-family: var(--font-mono);
   font-size: 8px;
   letter-spacing: 0.06em;
-  color: rgba(244, 239, 228, 0.35);
+  color: var(--chrome-muted);
 }
 
 /* ---------- Top bar ---------- */
@@ -330,6 +330,11 @@
   display: flex;
   gap: 3px;
   margin-top: 13px;
+}
+
+.panel__tablist {
+  display: flex;
+  gap: 3px;
 }
 
 .panel__tab {

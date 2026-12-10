@@ -261,9 +261,11 @@ export function ExpressionRow({
                 className="expr-math__display"
                 onClick={(event) => startEditing({ x: event.clientX, y: event.clientY })}
                 onKeyDown={handleDisplayKeyDown}
-                aria-label={`${t('a11y.expression')} ${index + 1}`}
               >
                 {preview}
+                <span className="sr-only">
+                  {`${t('a11y.expression')} ${index + 1}: ${expression.source}`}
+                </span>
               </button>
             )}
           </div>

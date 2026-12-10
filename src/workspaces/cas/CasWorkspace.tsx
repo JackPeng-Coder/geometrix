@@ -198,9 +198,7 @@ export function CasWorkspace() {
             <span className="panel__count mono">{doc.cas.history.length}</span>
           </div>
           <div className="panel__tabs">
-            <span className="panel__tab" aria-selected="true">
-              {t('cas.expression')}
-            </span>
+            <span className="panel__tab">{t('cas.expression')}</span>
           </div>
         </header>
 
@@ -237,7 +235,10 @@ export function CasWorkspace() {
                     inputRef.current?.focus();
                   }}
                 >
-                  <StaticFormula source={example} />
+                  <span aria-hidden="true">
+                    <StaticFormula source={example} />
+                  </span>
+                  <span className="sr-only">{example}</span>
                 </button>
               ))}
             </div>
@@ -388,7 +389,10 @@ export function CasWorkspace() {
                       inputRef.current?.focus();
                     }}
                   >
-                    <StaticFormula source={example} />
+                    <span aria-hidden="true">
+                      <StaticFormula source={example} />
+                    </span>
+                    <span className="sr-only">{example}</span>
                   </button>
                 ))}
               </div>

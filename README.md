@@ -153,7 +153,8 @@ npm run e2e
   explicit/parametric/implicit mesh builders, CAS adapter, matrix/complex/unit/list
   cores, export scene/PDF/TikZ/CSV writers, embed codec, themes, share codec, and
   viewport math.
-- Playwright smoke, feature, and responsive tests run in Chromium.
+- Playwright smoke, feature, responsive, and axe WCAG A/AA accessibility tests run in
+  Chromium against every workspace, both themes, and the main dialogs.
 - CI runs lint, typecheck, tests, build, and e2e on every push and pull request.
 - The production build precaches its assets with Workbox for offline use.
 

@@ -138,9 +138,9 @@ const FormulaField = forwardRef<FormulaFieldHandle, FormulaFieldProps>(function 
               startEditing();
             }
           }}
-          aria-label={ariaLabel}
         >
           {preview}
+          <span className="sr-only">{value ? `${ariaLabel}: ${value}` : ariaLabel}</span>
         </button>
       )}
     </div>

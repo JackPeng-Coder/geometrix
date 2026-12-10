@@ -34,6 +34,10 @@ All notable changes to Geometrix are documented here. The format follows
 - Presentation and embedding: a persisted presenter mode with larger canvas labels and
   a chrome-free workspace, high-contrast UI and plot palettes, an iframe embed dialog
   with copy support, and a Tab focus trap in dialogs.
+- Accessibility audit: axe-core WCAG A/AA scans across all four workspaces in light and
+  dark themes and the settings/embed dialogs, with fixes for tablist structure, button
+  names, visible-label mismatches, muted-text contrast, segmented controls, keyboard
+  hints, and primary-button contrast in both themes.
 - Vector operations: dot product, 2D cross product, magnitude, and scalar multiplication
   with a configurable factor. Scalar results render as measurement labels and persist.
 - CAS matrix operations: `det`, `inv`, `transpose`, and `rref` accept `[[...], [...]]`
