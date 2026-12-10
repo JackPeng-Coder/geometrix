@@ -650,3 +650,9 @@
   background: var(--input-bg);
   font-size: 11px;
 }
+
+.desmos-import__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}

@@ -72,6 +72,10 @@ All notable changes to Geometrix are documented here. The format follows
 - Geometry background images: import PNG/JPEG/WebP files with downscaling and WebP
   re-encoding, place them in world coordinates with X/Y/width/height controls, opacity,
   fit-to-view, replace/remove actions, canvas rendering, and document persistence.
+- Desmos graph-state import: validate `expressions.list`, normalize LaTeX expressions,
+  preserve colors and hidden state, import two-column tables as data points, apply
+  `graph.viewport`, deduplicate expressions, and report unsupported text/folders/images
+  or invalid expressions with item indexes.
 - GeoGebra `.ggb` import: read the ZIP's `geogebra.xml` with bounded decompression and
   XML validation, map points, segments, lines, rays, vectors, circles, polygons, text,
   functions, and numeric values, preserve labels/colors/visibility, skip unsupported

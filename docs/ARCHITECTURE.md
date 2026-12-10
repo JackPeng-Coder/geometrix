@@ -268,6 +268,10 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
   document. There is no arbitrary code execution or network/DOM capability; the Zustand
   store persists validated manifests in localStorage and registers commands in the
   palette.
+- `core/graph/desmos.ts` validates Desmos graph-state JSON, normalizes expression LaTeX,
+  reads two-column tables with numeric/constant evaluation, validates the graph viewport,
+  and returns expression/data additions plus a skipped-item report. The import dialog
+  previews counts and warnings before applying the state.
 - `core/graph/import.ts` normalizes Desmos/LaTeX and GeoGebra expression lines, strips
   labels/comments, validates each candidate through `detectExpression`, deduplicates, and
   returns valid sources plus per-line errors for the import dialog.

@@ -140,6 +140,53 @@ test('graph lists display and send values to the data table', async ({ page }) =
   await expect(page.locator('.data-table__row').nth(2).locator('input').nth(0)).toHaveValue('3');
 });
 
+test('graph imports validated Desmos graph state JSON', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  const state = {
+    version: 9,
+    graph: { viewport: { xmin: -5, ymin: -4, xmax: 5, ymax: 4 } },
+    expressions: {
+      list: [
+        { type: 'expression', id: '1', latex: 'y=x^3', color: '#c74440' },
+        { type: 'expression', id: '2', latex: 'y=\\cos\\left(x\\right)', hidden: true },
+        { type: 'expression', id: '3', latex: 'y=x^3' },
+        {
+          type: 'table',
+          id: '4',
+          columns: [
+            { latex: 'x', values: ['1', '2', '3'] },
+            { latex: 'y', values: ['2', '4', '6'] },
+          ],
+        },
+        { type: 'text', id: '5', text: 'notes' },
+        { type: 'folder', id: '6', title: 'folder' },
+        { type: 'expression', id: '7', latex: 'sin(' },
+      ],
+    },
+  };
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Import Desmos graph state' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import Desmos graph state' });
+  await dialog.locator('.expression-import__input').fill(JSON.stringify(state, null, 2));
+  await expect(dialog.locator('.expression-import__status')).toContainText('2 expressions');
+  await expect(dialog.locator('.expression-import__status')).toContainText('3 points');
+  await expect(dialog.locator('.expression-import__status')).toContainText('4 skipped');
+  await expect(dialog.locator('.expression-import__errors li')).toHaveCount(4);
+  await dialog.getByRole('button', { name: 'Import state' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.expr-row')).toHaveCount(4);
+  await expect(page.locator('.toast')).toContainText('Imported 2 expressions and 3 points');
+  await expect(page.locator('.statusbar')).toContainText('200%');
+
+  await page.getByRole('tab', { name: 'Data & regression' }).click();
+  await expect(page.locator('.data-table__row')).toHaveCount(3);
+  expect(errors).toEqual([]);
+});
+
 test('graph imports validated Desmos and GeoGebra expressions', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
