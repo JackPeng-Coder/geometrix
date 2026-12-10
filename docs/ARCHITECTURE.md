@@ -110,7 +110,7 @@ cycles. Supported types:
 
 `point`, `segment`, `line`, `ray`, `circle`, `circumcircle`, `arc`, `sector`,
 `circularSegment`, `ellipse`, `parabola`, `hyperbola`, `vector`, `locus`, `trace`,
-`polygon`, `midpoint`, `intersection`, `glider`, `reflection`, `translation`,
+`text`, `polygon`, `midpoint`, `intersection`, `glider`, `reflection`, `translation`,
 `rotation`, `dilation`, `perpendicular`, `parallel`, `perpendicularBisector`,
 `angleBisector`, `angle`, `distance`, `area`.
 
@@ -121,6 +121,11 @@ Reflections mirror a point across the infinite line supporting a segment, ray, o
 Vectors are defined by a start and end point and expose their delta and magnitude.
 The renderer draws the shaft plus an arrowhead, and vector hit testing uses the same
 segment distance as a segment.
+
+Text objects are either free labels (`attrs.x`, `attrs.y`, `attrs.text`, `attrs.size`) or
+live labels with a parent and `attrs.dynamic`. Live labels resolve their position from the
+parent's measurement anchor or representative point and rebuild the content from the
+parent's current description on every recompute.
 
 Loci sample a glider's parameter over its parent's range (or the visible span of an
 infinite line), recompute the driving point, and collect the dependent point into paths.

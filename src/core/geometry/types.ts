@@ -70,6 +70,8 @@ export interface GeometryComputed {
   vector?: ComputedVector;
   /** Sampled paths for loci and drag traces. */
   paths?: Vec2[][];
+  /** Canvas text or a live measurement label. */
+  text?: { content: string; position: Vec2; size: number };
   arc?: {
     center: Vec2;
     radius: number;

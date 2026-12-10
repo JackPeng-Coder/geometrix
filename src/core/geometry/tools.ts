@@ -32,6 +32,8 @@ export type GeometryTool =
   | 'dilation'
   | 'locus'
   | 'trace'
+  | 'text'
+  | 'dynamicText'
   | 'angle'
   | 'distance'
   | 'area'
@@ -86,6 +88,8 @@ export const GEOMETRY_TOOLS: ToolSpec[] = [
   { id: 'dilation', label: 'Dilate', short: '⤢', parents: 2, accepts: ['point'] },
   { id: 'locus', label: 'Locus', short: '⟿', parents: 2, accepts: ['point'] },
   { id: 'trace', label: 'Trace', short: '〰', parents: 1, accepts: ['point'] },
+  { id: 'text', label: 'Text', short: 'T', parents: 0, accepts: [] },
+  { id: 'dynamicText', label: 'Dynamic text', short: 'T*', parents: 1, accepts: [] },
   { id: 'angle', label: 'Angle', short: '∠', parents: 3, accepts: ['point'] },
   { id: 'distance', label: 'Distance', short: 'D', parents: 2, accepts: ['point'] },
   { id: 'area', label: 'Area', short: 'A', parents: 1, accepts: ['polygon'] },
@@ -105,7 +109,7 @@ export function createPointAt(x: number, y: number, objects: GeometryObject[]): 
 }
 
 export function createDerivedObject(
-  type: Exclude<GeometryTool, 'move' | 'point' | 'delete'>,
+  type: Exclude<GeometryTool, 'move' | 'point' | 'delete' | 'dynamicText'>,
   parentIds: string[],
   objects: GeometryObject[],
   attrs: GeometryObject['attrs'] = {},

@@ -15,6 +15,10 @@ All notable changes to Geometrix are documented here. The format follows
   filled-region hit testing, area in the object description, and persistence.
 - Vector objects from two points with arrow rendering, component/magnitude details, and
   a translate tool that moves any object by a vector.
+- Geometry text annotations: free draggable labels with editable content and font size,
+  plus live labels bound to an object that show its current measurement or description.
+- Object style editor for color, line width, fill and label visibility on the selected
+  geometry object.
 - Locus objects that sample a glider-driven dependent point, and drag traces that keep
   the recorded path while moving points or gliders. Both render as paths, support hit
   testing, and persist with the document.

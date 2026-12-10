@@ -173,7 +173,9 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
     const hitObject = props.objects.find((object) => object.id === hitId);
     const canDragPoint =
       props.tool === 'move' &&
-      (hitObject?.type === 'point' || hitObject?.type === 'glider') &&
+      (hitObject?.type === 'point' ||
+        hitObject?.type === 'glider' ||
+        (hitObject?.type === 'text' && hitObject.attrs.dynamic !== true)) &&
       !hitObject.style.hidden;
     if (canDragPoint && hitId) {
       props.onDragStart();

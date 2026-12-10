@@ -75,6 +75,12 @@ export function mapComputed(
   if (source.paths) {
     mapped.paths = source.paths.map((path) => path.map((point) => applyMatrix(matrix, point)));
   }
+  if (source.text) {
+    mapped.text = {
+      ...source.text,
+      position: applyMatrix(matrix, source.text.position),
+    };
+  }
 
   if (source.line) mapped.line = mapLine(source.line, matrix);
 

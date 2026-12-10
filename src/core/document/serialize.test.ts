@@ -92,6 +92,14 @@ describe('document serialization', () => {
           { id: 'dil', type: 'dilation', name: 'D', parents: ['a', 'b'], attrs: { factor: 2.5 } },
           { id: 'lo', type: 'locus', name: 'lo', parents: ['a', 'g'], attrs: {} },
           { id: 'tc', type: 'trace', name: 'tc', parents: ['a'], attrs: { path: '0,0;1,1' } },
+          {
+            id: 'tx',
+            type: 'text',
+            name: 'tx',
+            parents: [],
+            attrs: { x: 1, y: 2, text: 'Hello', size: 16 },
+          },
+          { id: 'dt', type: 'text', name: 'dt', parents: ['s'], attrs: { dynamic: true } },
           { id: 'r', type: 'reflection', name: 'P', parents: ['g', 's'], attrs: {} },
         ],
       },
@@ -116,11 +124,19 @@ describe('document serialization', () => {
       'dilation',
       'locus',
       'trace',
+      'text',
+      'text',
       'reflection',
     ]);
     expect(restored.geometry.objects.find((object) => object.id === 'g')?.attrs.t).toBe(0.5);
     expect(restored.geometry.objects.find((object) => object.id === 'rot')?.attrs.angle).toBe(1.5);
     expect(restored.geometry.objects.find((object) => object.id === 'dil')?.attrs.factor).toBe(2.5);
     expect(restored.geometry.objects.find((object) => object.id === 'tc')?.attrs.path).toBe('0,0;1,1');
+    expect(restored.geometry.objects.find((object) => object.id === 'tx')?.attrs).toMatchObject({
+      text: 'Hello',
+      x: 1,
+      y: 2,
+      size: 16,
+    });
   });
 });

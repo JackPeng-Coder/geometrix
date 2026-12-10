@@ -62,6 +62,7 @@ export type GeometryType =
   | 'vector'
   | 'locus'
   | 'trace'
+  | 'text'
   | 'polygon'
   | 'midpoint'
   | 'intersection'

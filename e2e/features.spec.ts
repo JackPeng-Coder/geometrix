@@ -414,6 +414,53 @@ test('geometry loci and traces follow glider-driven points', async ({ page }) =>
   await expect(traceRow.locator('.object-detail')).not.toHaveText(beforeDrag ?? '');
 });
 
+test('geometry text, dynamic measurement text, and style editing work', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const p = { x: box.x + 280, y: box.y + 260 };
+  const q = { x: box.x + 480, y: box.y + 260 };
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  await page.mouse.click(p.x, p.y);
+  await page.mouse.click(q.x, q.y);
+  await page.getByRole('button', { name: 'Segment', exact: true }).click();
+  await page.mouse.click(p.x, p.y);
+  await page.mouse.click(q.x, q.y);
+
+  const rows = page.locator('.object-row');
+  const beforeText = await rows.count();
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  await page.mouse.click(box.x + 300, box.y + 430);
+  await expect(rows).toHaveCount(beforeText + 1);
+  const textRow = rows.last();
+  await expect(textRow).toContainText('Text');
+
+  const content = page.locator('.style-editor textarea');
+  await content.fill('Hello Geometrix');
+  await expect(textRow).toContainText('Hello Geometrix');
+
+  await page.locator('.style-editor input[type="color"]').fill('#ff0000');
+  await expect(textRow.locator('.object-dot')).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+
+  await page.getByRole('button', { name: 'Dynamic text', exact: true }).click();
+  await page.mouse.click((p.x + q.x) / 2, p.y);
+  await expect(rows).toHaveCount(beforeText + 2);
+  const dynamicRow = rows.last();
+  await expect(dynamicRow).toContainText('=');
+  const beforeDrag = await dynamicRow.locator('.object-detail').textContent();
+
+  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  await page.mouse.move(q.x, q.y);
+  await page.mouse.down();
+  await page.mouse.move(q.x + 80, q.y + 80, { steps: 6 });
+  await page.mouse.up();
+  await expect(dynamicRow.locator('.object-detail')).not.toHaveText(beforeDrag ?? '');
+});
+
 test('geometry intersection stays linked when a parent moves', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();

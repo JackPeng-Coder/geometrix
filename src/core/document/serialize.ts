@@ -40,6 +40,7 @@ const GEOMETRY_TYPES = new Set([
   'vector',
   'locus',
   'trace',
+  'text',
   'polygon',
   'midpoint',
   'intersection',

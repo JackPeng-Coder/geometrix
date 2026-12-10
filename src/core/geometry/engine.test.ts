@@ -356,6 +356,41 @@ describe('geometry dependency engine', () => {
     expect(hitTest([a, trace], result, { x: 0.5, y: 0.5 }, 0.08, { ignorePoints: true })).toBe('t');
   });
 
+  it('computes free text and live measurement text', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 3, y: 4 });
+    const segment = object('s', 'segment', 's', ['a', 'b']);
+    const free = object('tx', 'text', 't', [], { x: 1, y: 2, text: 'Hello', size: 16 });
+    const dynamic = object('dt', 'text', 'u', ['s'], { dynamic: true, size: 14 });
+    const result = recompute([a, b, segment, free, dynamic]);
+
+    expect(result.tx?.text).toMatchObject({
+      content: 'Hello',
+      position: { x: 1, y: 2 },
+      size: 16,
+    });
+    expect(describeObject(result.tx!)).toBe('Hello');
+    expect(result.dt?.text?.content).toBe('s = 5');
+    expect(result.dt?.text?.position.x).toBeCloseTo(1.95);
+    expect(result.dt?.text?.position.y).toBeCloseTo(2.65);
+    expect(hitTest([a, b, segment, free], result, { x: 1.1, y: 2.05 }, 0.08, { ignorePoints: true })).toBe(
+      'tx',
+    );
+  });
+
+  it('updates live text when its parent moves', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 3, y: 4 });
+    const segment = object('s', 'segment', 's', ['a', 'b']);
+    const dynamic = object('dt', 'text', 'u', ['s'], { dynamic: true });
+    const before = recompute([a, b, segment, dynamic]);
+    const movedB = object('b', 'point', 'B', [], { x: 6, y: 8 });
+    const after = recompute([a, movedB, segment, dynamic]);
+
+    expect(before.dt?.text?.content).toBe('s = 5');
+    expect(after.dt?.text?.content).toBe('s = 10');
+  });
+
   it('builds circular segments with arc and chord hit regions', () => {
     const a = object('a', 'point', 'A', [], { x: 1, y: 0 });
     const b = object('b', 'point', 'B', [], { x: 0, y: 1 });

@@ -241,7 +241,7 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
       drawPill(ctx, object.name, screen.x, screen.y - 14, theme);
     }
 
-    if (active && !computed.point) {
+    if (active && !computed.point && !computed.text) {
       const marker = computed.measurement
         ? transform.toScreen(computed.measurement.anchor)
         : computed.points?.[0]
@@ -290,6 +290,22 @@ function drawObjectShape(
     ctx.moveTo(b.x, b.y);
     ctx.lineTo(b.x - Math.cos(angle + 0.45) * head, b.y - Math.sin(angle + 0.45) * head);
     ctx.stroke();
+    return;
+  }
+
+  if (computed.text) {
+    const position = transform.toScreen(computed.text.position);
+    ctx.font = `${computed.text.size}px "Inter Variable", Inter, system-ui, sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    if (halo) {
+      ctx.strokeStyle = theme.halo;
+      ctx.lineWidth = 4;
+      ctx.strokeText(computed.text.content, position.x, position.y);
+    } else {
+      ctx.fillStyle = color;
+      ctx.fillText(computed.text.content, position.x, position.y);
+    }
     return;
   }
 

@@ -120,6 +120,24 @@ function dilationMatrix(center: Vec2, factor: number): AffineMatrix {
   };
 }
 
+function anchorOf(computed: GeometryComputed): Vec2 {
+  if (computed.measurement) return computed.measurement.anchor;
+  if (computed.point) return computed.point;
+  if (computed.text) return computed.text.position;
+  if (computed.paths?.[0]?.[0]) return computed.paths[0][0];
+  if (computed.vector) return midpoint(computed.vector.start, computed.vector.end);
+  if (computed.circle) {
+    return {
+      x: computed.circle.center.x,
+      y: computed.circle.center.y + computed.circle.radius,
+    };
+  }
+  if (computed.conic) return computed.conic.center;
+  if (computed.points?.[0]) return computed.points[0];
+  if (computed.line) return computed.line.point;
+  return { x: 0, y: 0 };
+}
+
 function pointInCircularSegment(point: Vec2, arc: NonNullable<GeometryComputed['arc']>): boolean {
   if (distance(point, arc.center) > arc.radius + EPSILON) return false;
   const start = add(arc.center, {
@@ -677,6 +695,40 @@ export function recompute(
           points: path.slice(-1),
         };
       }
+      case 'text': {
+        const size =
+          typeof object.attrs.size === 'number' && Number.isFinite(object.attrs.size)
+            ? Math.max(8, Math.min(48, object.attrs.size))
+            : 14;
+        if (object.attrs.dynamic === true) {
+          const parent = parents[0];
+          if (!parent) return invalid(object, 'Dynamic text needs a parent object.');
+          const anchor = anchorOf(parent);
+          const content = parent.measurement
+            ? `${parent.object.name} = ${parent.measurement.text}`
+            : `${parent.object.name}: ${describeObject(parent)}`;
+          const position = { x: anchor.x + 0.45, y: anchor.y + 0.65 };
+          return {
+            object,
+            valid: true,
+            text: { content, position, size },
+            points: [position],
+          };
+        }
+        const x = object.attrs.x;
+        const y = object.attrs.y;
+        if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) {
+          return invalid(object, 'Text coordinates are not finite.');
+        }
+        const content =
+          typeof object.attrs.text === 'string' && object.attrs.text.trim() ? object.attrs.text : 'Text';
+        return {
+          object,
+          valid: true,
+          text: { content, position: { x, y }, size },
+          points: [{ x, y }],
+        };
+      }
       case 'polygon': {
         const vertices = points();
         if (!vertices || vertices.length < 3) return invalid(object, 'A polygon needs three points.');
@@ -901,6 +953,8 @@ export function describeObject(computed: GeometryComputed): string {
       const count = computed.paths.reduce((total, path) => total + path.length, 0);
       return `${type} · ${count} point${count === 1 ? '' : 's'}`;
     }
+    case 'text':
+      return computed.text?.content ?? 'Text';
     case 'circularSegment': {
       if (!computed.arc) return 'Undefined';
       const sweep = arcSweep(computed.arc);
@@ -979,7 +1033,19 @@ export function hitTest(
     const item = computed[object.id];
     if (!item?.valid) continue;
     const type = item.shapeType ?? object.type;
-    if (type === 'segment' && item.points && item.points.length >= 2) {
+    if (type === 'text' && item.text) {
+      const position = item.text.position;
+      const size = item.text.size / 14;
+      const width = Math.max(tolerance * 2.5, item.text.content.length * tolerance * 0.62 * size);
+      const height = Math.max(tolerance * 1.4, tolerance * 1.2 * size);
+      if (
+        point.x >= position.x - tolerance &&
+        point.x <= position.x + width &&
+        Math.abs(point.y - position.y) <= height
+      ) {
+        return object.id;
+      }
+    } else if (type === 'segment' && item.points && item.points.length >= 2) {
       if (distanceToSegment(point, item.points[0]!, item.points[1]!) <= tolerance) return object.id;
     } else if (type === 'circle' || type === 'circumcircle') {
       if (item.circle) {

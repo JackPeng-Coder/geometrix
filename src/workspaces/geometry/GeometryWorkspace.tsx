@@ -65,6 +65,8 @@ const TOOL_ICONS: Record<GeometryTool, IconName> = {
   dilation: 'zoomIn',
   locus: 'graph',
   trace: 'sparkle',
+  text: 'book',
+  dynamicText: 'function',
   angle: 'angle',
   distance: 'ruler',
   area: 'square',
@@ -120,6 +122,42 @@ export function GeometryWorkspace() {
   const isLineLike = (object: GeometryObject): boolean => LINE_LIKE.has(shapeTypeOf(object));
   const isCircleLike = (object: GeometryObject): boolean => CIRCLE_LIKE.has(shapeTypeOf(object));
   const isVectorLike = (object: GeometryObject): boolean => shapeTypeOf(object) === 'vector';
+  const selectedObject = selectedObjectId
+    ? objects.find((object) => object.id === selectedObjectId)
+    : undefined;
+  const selectedComputed = selectedObject ? computed[selectedObject.id] : undefined;
+
+  const updateSelectedStyle = (patch: Partial<GeometryObject['style']>) => {
+    if (!selectedObject) return;
+    updateDoc(
+      (current) => ({
+        ...current,
+        geometry: {
+          ...current.geometry,
+          objects: current.geometry.objects.map((object) =>
+            object.id === selectedObject.id ? { ...object, style: { ...object.style, ...patch } } : object,
+          ),
+        },
+      }),
+      { history: false },
+    );
+  };
+
+  const updateSelectedAttrs = (patch: GeometryObject['attrs']) => {
+    if (!selectedObject) return;
+    updateDoc(
+      (current) => ({
+        ...current,
+        geometry: {
+          ...current.geometry,
+          objects: current.geometry.objects.map((object) =>
+            object.id === selectedObject.id ? { ...object, attrs: { ...object.attrs, ...patch } } : object,
+          ),
+        },
+      }),
+      { history: false },
+    );
+  };
 
   const setViewport = useCallback(
     (viewport: ViewportState) => {
@@ -362,6 +400,27 @@ export function GeometryWorkspace() {
       return;
     }
 
+    if (tool === 'text') {
+      const text = createDerivedObject('text', [], objects, {
+        x: world.x,
+        y: world.y,
+        text: 'Text',
+        size: 14,
+      });
+      addObjects([text], text.id);
+      return;
+    }
+
+    if (tool === 'dynamicText') {
+      if (!hitObject) return;
+      const text = createDerivedObject('text', [hitObject.id], objects, {
+        dynamic: true,
+        size: 14,
+      });
+      addObjects([text], text.id);
+      return;
+    }
+
     if (tool === 'polygon') {
       if (hitObject && isPointLike(hitObject)) {
         if (hitObject.id === selectedPoints[0] && selectedPoints.length >= 3) {
@@ -566,6 +625,8 @@ export function GeometryWorkspace() {
       tool === 'dilation' ||
       tool === 'locus' ||
       tool === 'trace' ||
+      tool === 'text' ||
+      tool === 'dynamicText' ||
       tool === 'area'
     ) {
       return null;
@@ -710,7 +771,15 @@ export function GeometryWorkspace() {
                             <span className="object-dot" style={{ background: object.style.color }} />
                             <span className="object-name">{object.name}</span>
                             <span className="object-detail">
-                              <StaticFormula source={item ? describeObject(item) : t('geometry.undefined')} />
+                              {item ? (
+                                object.type === 'text' ? (
+                                  describeObject(item)
+                                ) : (
+                                  <StaticFormula source={describeObject(item)} />
+                                )
+                              ) : (
+                                t('geometry.undefined')
+                              )}
                             </span>
                           </button>
                           <div className="object-row__actions">
@@ -754,6 +823,91 @@ export function GeometryWorkspace() {
                   </div>
                 )}
               </section>
+
+              {selectedObject ? (
+                <section className="panel__section">
+                  <div className="section-title">
+                    <h3>{t('geometry.style')}</h3>
+                    <span className="eyebrow">{selectedObject.name}</span>
+                  </div>
+                  <div className="style-editor">
+                    <label className="style-row">
+                      <span>{t('geometry.style.color')}</span>
+                      <input
+                        type="color"
+                        value={selectedObject.style.color}
+                        onFocus={beginTransaction}
+                        onChange={(event) => updateSelectedStyle({ color: event.target.value })}
+                        aria-label={t('geometry.style.color')}
+                      />
+                    </label>
+                    <label className="style-row">
+                      <span>{t('geometry.style.width')}</span>
+                      <input
+                        type="range"
+                        min="1"
+                        max="8"
+                        step="0.5"
+                        value={selectedObject.style.width}
+                        onFocus={beginTransaction}
+                        onChange={(event) => updateSelectedStyle({ width: Number(event.target.value) })}
+                        aria-label={t('geometry.style.width')}
+                      />
+                    </label>
+                    <label className="check-row">
+                      <input
+                        type="checkbox"
+                        checked={selectedObject.style.label}
+                        onChange={(event) => updateSelectedStyle({ label: event.target.checked })}
+                      />
+                      <span>{t('geometry.style.label')}</span>
+                    </label>
+                    <label className="check-row">
+                      <input
+                        type="checkbox"
+                        checked={selectedObject.style.fill}
+                        onChange={(event) => updateSelectedStyle({ fill: event.target.checked })}
+                      />
+                      <span>{t('geometry.style.fill')}</span>
+                    </label>
+                  </div>
+                  {selectedObject.type === 'text' ? (
+                    <div className="style-editor">
+                      {selectedObject.attrs.dynamic === true ? (
+                        <p className="hint">{selectedComputed?.text?.content ?? t('geometry.undefined')}</p>
+                      ) : (
+                        <label className="style-row style-row--stack">
+                          <span>{t('geometry.text.content')}</span>
+                          <textarea
+                            className="textarea"
+                            rows={2}
+                            value={
+                              typeof selectedObject.attrs.text === 'string' ? selectedObject.attrs.text : ''
+                            }
+                            onFocus={beginTransaction}
+                            onChange={(event) => updateSelectedAttrs({ text: event.target.value })}
+                          />
+                        </label>
+                      )}
+                      <label className="style-row">
+                        <span>{t('geometry.text.size')}</span>
+                        <input
+                          className="input input--mono"
+                          type="number"
+                          min="8"
+                          max="48"
+                          value={
+                            typeof selectedObject.attrs.size === 'number' ? selectedObject.attrs.size : 14
+                          }
+                          onFocus={beginTransaction}
+                          onChange={(event) => updateSelectedAttrs({ size: Number(event.target.value) })}
+                          aria-label={t('geometry.text.size')}
+                        />
+                      </label>
+                    </div>
+                  ) : null}
+                </section>
+              ) : null}
             </>
           ) : (
             <section className="panel__section">
@@ -771,7 +925,7 @@ export function GeometryWorkspace() {
                         <span className="protocol-index mono">{step.index}</span>
                         <span className="protocol-name">{step.name}</span>
                         <span className="protocol-detail">
-                          <StaticFormula source={step.detail} />
+                          {step.type === 'text' ? step.detail : <StaticFormula source={step.detail} />}
                         </span>
                       </button>
                     </li>
