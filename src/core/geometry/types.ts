@@ -26,6 +26,22 @@ export interface ObjectParameter {
   angle?: number;
 }
 
+export type ConicKind = 'ellipse' | 'parabola' | 'hyperbola';
+
+/**
+ * Conics are stored in a local frame. For ellipses and hyperbolas `center` is
+ * the geometric center, `a`/`b` are the semi-axes, and `angle` rotates the
+ * local x-axis. For parabolas `center` is the vertex, `a` is the focal length,
+ * and `angle` points from the vertex toward the focus.
+ */
+export interface Conic {
+  kind: ConicKind;
+  center: Vec2;
+  a: number;
+  b: number;
+  angle: number;
+}
+
 export interface GeometryComputed {
   object: GeometryObject;
   valid: boolean;
@@ -40,6 +56,7 @@ export interface GeometryComputed {
     endAngle: number;
     anticlockwise: boolean;
   };
+  conic?: Conic;
   measurement?: Measurement;
   error?: string;
 }

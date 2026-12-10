@@ -64,7 +64,7 @@ export function createGeometryObject(
       color: PALETTE[colorIndex % PALETTE.length] ?? PALETTE[0],
       hidden: false,
       label: true,
-      fill: type === 'polygon' || type === 'circle',
+      fill: type === 'polygon' || type === 'circle' || type === 'ellipse',
       width: 2,
     },
     ...overrides,

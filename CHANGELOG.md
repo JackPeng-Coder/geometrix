@@ -8,6 +8,9 @@ All notable changes to Geometrix are documented here. The format follows
 
 ### Added
 
+- Geometry conic constructions: ellipse and hyperbola from a center plus two axis
+  points, and a parabola from its vertex and focus, with sampled rendering, hit testing,
+  object descriptions, persistence, keyboard-free tools, and bilingual hints.
 - User-defined graph functions: `f(x) = ...` definitions can be called from other rows
   (`f(2)`, `y = f(x)`), composed and recursed, and may close over slider parameters.
   Function calls render as proper KaTeX rather than implicit multiplication.

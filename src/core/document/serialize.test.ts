@@ -82,6 +82,9 @@ describe('document serialization', () => {
           },
           { id: 'ab', type: 'angleBisector', name: 'n', parents: ['b', 'a', 'b'], attrs: {} },
           { id: 'cc', type: 'circumcircle', name: 'k', parents: ['a', 'b', 'a'], attrs: {} },
+          { id: 'el', type: 'ellipse', name: 'e', parents: ['a', 'b', 'a'], attrs: {} },
+          { id: 'pa', type: 'parabola', name: 'p', parents: ['a', 'b'], attrs: {} },
+          { id: 'hy', type: 'hyperbola', name: 'h', parents: ['a', 'b', 'a'], attrs: {} },
           { id: 'r', type: 'reflection', name: 'P', parents: ['g', 's'], attrs: {} },
         ],
       },
@@ -96,6 +99,9 @@ describe('document serialization', () => {
       'perpendicularBisector',
       'angleBisector',
       'circumcircle',
+      'ellipse',
+      'parabola',
+      'hyperbola',
       'reflection',
     ]);
     expect(restored.geometry.objects.find((object) => object.id === 'g')?.attrs.t).toBe(0.5);

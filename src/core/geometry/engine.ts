@@ -1,6 +1,7 @@
 import type { AngleMode } from '../math/ast';
 import { formatNumber } from '../math/format';
 import type { GeometryObject } from '../document/types';
+import { distanceToConic, pointInEllipse } from './conic';
 import type {
   ComputedLine,
   ConstructionStep,
@@ -417,6 +418,50 @@ export function recompute(
           points: pts.slice(1, 3),
         };
       }
+      case 'ellipse':
+      case 'hyperbola': {
+        const pts = points();
+        if (!pts || pts.length < 3) return invalid(object, 'A conic needs a center and two radius points.');
+        const center = pts[0]!;
+        const a = distance(center, pts[1]!);
+        if (a < EPSILON) return invalid(object, 'The first radius is zero.');
+        const direction = normalize(subtract(pts[1]!, center));
+        const b = Math.abs(cross(direction, subtract(pts[2]!, center)));
+        if (b < EPSILON) return invalid(object, 'The second radius is zero.');
+        return {
+          object,
+          valid: true,
+          conic: {
+            kind: object.type,
+            center,
+            a,
+            b,
+            angle: Math.atan2(direction.y, direction.x),
+          },
+          points: pts.slice(0, 3),
+        };
+      }
+      case 'parabola': {
+        const pts = points();
+        if (!pts || pts.length < 2) return invalid(object, 'A parabola needs a vertex and a focus.');
+        const vertex = pts[0]!;
+        const focus = pts[1]!;
+        const p = distance(vertex, focus);
+        if (p < EPSILON) return invalid(object, 'The focus coincides with the vertex.');
+        const direction = normalize(subtract(focus, vertex));
+        return {
+          object,
+          valid: true,
+          conic: {
+            kind: 'parabola',
+            center: vertex,
+            a: p,
+            b: 0,
+            angle: Math.atan2(direction.y, direction.x),
+          },
+          points: [vertex, focus],
+        };
+      }
       case 'polygon': {
         const vertices = points();
         if (!vertices || vertices.length < 3) return invalid(object, 'A polygon needs three points.');
@@ -622,6 +667,16 @@ export function describeObject(computed: GeometryComputed): string {
       return computed.arc
         ? `area = ${formatNumber(0.5 * computed.arc.radius * computed.arc.radius * arcSweep(computed.arc), 4)}`
         : 'Undefined';
+    case 'ellipse':
+      return computed.conic
+        ? `a = ${formatNumber(computed.conic.a, 4)}, b = ${formatNumber(computed.conic.b, 4)}`
+        : 'Undefined';
+    case 'hyperbola':
+      return computed.conic
+        ? `a = ${formatNumber(computed.conic.a, 4)}, b = ${formatNumber(computed.conic.b, 4)}`
+        : 'Undefined';
+    case 'parabola':
+      return computed.conic ? `p = ${formatNumber(computed.conic.a, 4)}` : 'Undefined';
     case 'polygon':
       return computed.measurement ? `area = ${computed.measurement.text}` : 'Undefined';
     case 'angle':
@@ -701,6 +756,14 @@ export function hitTest(
       }
     } else if ((object.type === 'arc' || object.type === 'sector') && item.arc) {
       if (distanceToArc(point, item.arc) <= tolerance) return object.id;
+    } else if (
+      (object.type === 'ellipse' || object.type === 'parabola' || object.type === 'hyperbola') &&
+      item.conic
+    ) {
+      if (distanceToConic(point, item.conic) <= tolerance) return object.id;
+      if (object.type === 'ellipse' && object.style.fill && pointInEllipse(point, item.conic)) {
+        return object.id;
+      }
     } else if (
       (object.type === 'line' ||
         object.type === 'ray' ||

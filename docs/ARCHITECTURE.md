@@ -109,12 +109,19 @@ resolves each object recursively, memoizes results, and uses a visiting set to r
 cycles. Supported types:
 
 `point`, `segment`, `line`, `ray`, `circle`, `circumcircle`, `arc`, `sector`,
-`polygon`, `midpoint`, `intersection`, `glider`, `reflection`, `perpendicular`,
-`parallel`, `perpendicularBisector`, `angleBisector`, `angle`, `distance`, `area`.
+`ellipse`, `parabola`, `hyperbola`, `polygon`, `midpoint`, `intersection`, `glider`,
+`reflection`, `perpendicular`, `parallel`, `perpendicularBisector`, `angleBisector`,
+`angle`, `distance`, `area`.
 
 Gliders store a parameter (`t` on line-like parents, `angle` on circles) and are
 reprojected while dragging, so they stay constrained without adding a new solver.
 Reflections mirror a point across the infinite line supporting a segment, ray, or line.
+
+Conics are stored in a local frame (`src/core/geometry/conic.ts`): ellipses and
+hyperbolas keep a center, semi-axes, and rotation angle, while parabolas keep a vertex,
+focal length, and axis direction. The renderer samples world-space polylines from the
+visible viewport; hit testing uses local-coordinate candidates plus a short parameter
+sweep so large hyperbolas remain cheap to select.
 
 Intersections are solved analytically for line–line, line–circle, and circle–circle.
 Bounded objects (segments and rays) filter candidate parameters against their `minT` /

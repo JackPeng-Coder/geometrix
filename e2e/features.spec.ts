@@ -243,6 +243,33 @@ test('geometry arc and sector tools create curves', async ({ page }) => {
   await expect(page.locator('.object-row')).toHaveCount(before + 2);
 });
 
+test('geometry conic tools create ellipses, parabolas, and hyperbolas', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const a = { x: box.x + 260, y: box.y + 260 };
+  const b = { x: box.x + 520, y: box.y + 260 };
+  const c = { x: box.x + 260, y: box.y + 420 };
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  for (const point of [a, b, c]) await page.mouse.click(point.x, point.y);
+
+  const before = await page.locator('.object-row').count();
+  for (const tool of ['Ellipse', 'Hyperbola']) {
+    await page.getByRole('button', { name: tool, exact: true }).click();
+    for (const point of [a, b, c]) await page.mouse.click(point.x, point.y);
+    await expect(page.locator('.object-row')).toHaveCount(before + (tool === 'Ellipse' ? 1 : 2));
+  }
+
+  await page.getByRole('button', { name: 'Parabola', exact: true }).click();
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(b.x, b.y);
+  await expect(page.locator('.object-row')).toHaveCount(before + 3);
+});
+
 test('geometry intersection stays linked when a parent moves', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();

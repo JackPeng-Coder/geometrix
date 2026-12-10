@@ -15,6 +15,7 @@ export {
   projectToObject,
   recompute,
 } from './engine';
+export { conicPoint, conicPolylines, distanceToConic, pointInEllipse } from './conic';
 export { createDerivedObject, createPointAt, GEOMETRY_TOOLS, toolSpec } from './tools';
 export type { GeometryTool, ToolSpec } from './tools';
 export type { HitTestOptions } from './engine';

@@ -1,5 +1,6 @@
 import type { GeometryObject, ViewportState } from '../core/document/types';
 import type { GeometryComputed, Vec2 } from '../core/geometry/types';
+import { conicPolylines } from '../core/geometry/conic';
 import type { GeometryTool } from '../core/geometry/tools';
 import { createTransform } from './viewport';
 import type { ViewportTransform } from './viewport';
@@ -223,6 +224,9 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
         });
         drawPill(ctx, object.name, top.x, top.y - 14, theme);
       }
+    } else if (computed.conic && object.style.label) {
+      const center = transform.toScreen(computed.conic.center);
+      drawPill(ctx, object.name, center.x, center.y - 16, theme);
     }
 
     if (active && !computed.point) {
@@ -332,6 +336,26 @@ function drawObjectShape(
       ctx.stroke();
     } else {
       ctx.arc(center.x, center.y, radius, start, end, anticlockwise);
+      ctx.stroke();
+    }
+    return;
+  }
+
+  if (
+    computed.conic &&
+    (object.type === 'ellipse' || object.type === 'parabola' || object.type === 'hyperbola')
+  ) {
+    for (const branch of conicPolylines(computed.conic, transform)) {
+      ctx.beginPath();
+      branch.forEach((world, index) => {
+        const screen = transform.toScreen(world);
+        if (index === 0) ctx.moveTo(screen.x, screen.y);
+        else ctx.lineTo(screen.x, screen.y);
+      });
+      if (object.type === 'ellipse' && object.style.fill) {
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.stroke();
     }
     return;

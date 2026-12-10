@@ -178,6 +178,50 @@ describe('geometry dependency engine', () => {
     expect(hitTest([o, a, b, c, arc], result, { x: Math.SQRT1_2, y: Math.SQRT1_2 }, 0.1)).toBe('arc');
   });
 
+  it('builds ellipses, parabolas, and hyperbolas', () => {
+    const o = object('o', 'point', 'O', [], { x: 0, y: 0 });
+    const a = object('a', 'point', 'A', [], { x: 2, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 0, y: 1 });
+    const focus = object('f', 'point', 'F', [], { x: 0, y: 1 });
+    const ellipse = object('ellipse', 'ellipse', 'ellipse', ['o', 'a', 'b']);
+    const hyperbola = object('hyperbola', 'hyperbola', 'hyperbola', ['o', 'a', 'b']);
+    const parabola = object('parabola', 'parabola', 'parabola', ['o', 'f']);
+    ellipse.style = { ...ellipse.style, fill: false };
+    const result = recompute([o, a, b, focus, ellipse, hyperbola, parabola]);
+
+    expect(result.ellipse?.conic).toMatchObject({ kind: 'ellipse', a: 2, b: 1 });
+    expect(result.hyperbola?.conic).toMatchObject({ kind: 'hyperbola', a: 2, b: 1 });
+    expect(result.parabola?.conic).toMatchObject({ kind: 'parabola', a: 1, b: 0 });
+    expect(result.parabola?.conic?.angle).toBeCloseTo(Math.PI / 2);
+    expect(describeObject(result.ellipse!)).toContain('a = 2');
+    expect(describeObject(result.parabola!)).toContain('p = 1');
+    expect(
+      hitTest([o, a, b, focus, ellipse], result, { x: 1.98, y: 0.05 }, 0.08, {
+        ignorePoints: true,
+      }),
+    ).toBe('ellipse');
+    expect(
+      hitTest([o, a, b, focus, hyperbola], result, { x: 2.255, y: 0.521 }, 0.08, {
+        ignorePoints: true,
+      }),
+    ).toBe('hyperbola');
+    expect(
+      hitTest([o, a, b, focus, parabola], result, { x: -2.01, y: 1 }, 0.08, {
+        ignorePoints: true,
+      }),
+    ).toBe('parabola');
+  });
+
+  it('rejects degenerate conics', () => {
+    const o = object('o', 'point', 'O', [], { x: 0, y: 0 });
+    const flat = object('flat', 'point', 'F', [], { x: 2, y: 0 });
+    const ellipse = object('ellipse', 'ellipse', 'e', ['o', 'flat', 'o']);
+    const parabola = object('parabola', 'parabola', 'p', ['o', 'o']);
+    const result = recompute([o, flat, ellipse, parabola]);
+    expect(result.ellipse?.valid).toBe(false);
+    expect(result.parabola?.valid).toBe(false);
+  });
+
   it('builds perpendicular and angle bisectors', () => {
     const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
     const b = object('b', 'point', 'B', [], { x: 4, y: 0 });
