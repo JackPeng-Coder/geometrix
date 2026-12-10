@@ -126,16 +126,22 @@ test('statistics panel summarizes data with histogram and box plot', async ({ pa
 
   const panel = page.locator('.stats-panel');
   await expect(panel).toBeVisible();
-  await expect(panel.locator('.stats-cell')).toHaveCount(8);
-  await expect(panel.locator('.stats-cell', { hasText: 'Count' }).locator('strong')).toHaveText('6');
-  await expect(panel.locator('.stats-cell', { hasText: 'Median' }).locator('strong')).toHaveText('2.5');
+  await expect(panel.locator('.stats-summary .stats-cell')).toHaveCount(8);
+  await expect(
+    panel.locator('.stats-summary .stats-cell', { hasText: 'Count' }).locator('strong'),
+  ).toHaveText('6');
+  await expect(
+    panel.locator('.stats-summary .stats-cell', { hasText: 'Median' }).locator('strong'),
+  ).toHaveText('2.5');
   await expect(panel.locator('.stats-histogram')).toBeVisible();
   await expect(panel.locator('.stats-boxplot')).toBeVisible();
 
   const yAxis = panel.getByRole('button', { name: 'Y values' });
   await yAxis.click();
   await expect(yAxis).toHaveAttribute('aria-pressed', 'true');
-  await expect(panel.locator('.stats-cell', { hasText: 'Median' }).locator('strong')).toHaveText('5.95');
+  await expect(
+    panel.locator('.stats-summary .stats-cell', { hasText: 'Median' }).locator('strong'),
+  ).toHaveText('5.95');
 });
 
 test('probability panel generates samples and overlays a model', async ({ page }) => {
@@ -155,6 +161,29 @@ test('probability panel generates samples and overlays a model', async ({ page }
 
   await panel.getByLabel('Distribution').selectOption('uniform');
   await expect(page.locator('.stats-histogram__model')).toBeVisible();
+});
+
+test('inference panel runs t and z tests with confidence intervals', async ({ page }) => {
+  await page.goto('/');
+  await openExample(page, 'Regression Lab');
+  await page.getByRole('tab', { name: /Data/ }).click();
+
+  const panel = page.locator('.inference-panel');
+  await expect(panel).toBeVisible();
+  const decision = panel.locator('.inference-decision');
+  await expect(decision).toContainText('Reject');
+
+  await panel.getByLabel('Null mean').fill('2.6');
+  await expect(decision).toContainText('Retain');
+  await expect(panel.locator('.inference-interval')).toContainText('[');
+
+  await panel.getByLabel('Test').selectOption('z');
+  await expect(panel.getByLabel('Known σ')).toBeVisible();
+  await panel.getByLabel('Null mean').fill('0');
+  await panel.getByLabel('Known σ').fill('2');
+  await expect(decision).toContainText('Reject');
+  await panel.getByLabel('Confidence').selectOption('0.99');
+  await expect(panel.locator('.inference-interval')).toContainText('[');
 });
 
 test('CAS formats approximate transcendental roots as decimals', async ({ page }) => {

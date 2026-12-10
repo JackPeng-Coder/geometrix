@@ -813,6 +813,32 @@
   margin-top: 8px;
 }
 
+.inference-controls {
+  display: grid;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.inference-results {
+  margin-top: 8px;
+}
+
+.inference-interval {
+  grid-column: 1 / -1;
+}
+
+.inference-decision {
+  grid-column: 1 / -1;
+}
+
+.inference-decision--reject strong {
+  color: var(--danger);
+}
+
+.inference-decision--retain strong {
+  color: var(--olive);
+}
+
 .data-table__row .input {
   min-height: 28px;
   padding: 2px 7px;

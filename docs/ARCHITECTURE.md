@@ -107,6 +107,10 @@ Sampling:
 - `probability.ts` provides normal, binomial, and uniform PDF/PMF, CDF, expected bin
   counts for the histogram overlay, and sampling with an injectable RNG for tests. The
   probability panel edits parameters and displays generated-sample statistics.
+- `inference.ts` implements one-sample t/z tests, normal and Student-t CDF/quantile
+  functions (regularized incomplete beta), two-tailed p-values, and confidence intervals.
+  The inference panel exposes the null mean, known σ for z-tests, confidence level, and
+  significance level.
 
 ## 4. Geometry engine (`src/core/geometry`)
 

@@ -5,6 +5,7 @@ import { expectedCounts } from '../../core/graph/probability';
 import { histogram, summarize } from '../../core/graph/statistics';
 import { formatNumber } from '../../core/math';
 import { useT } from '../../i18n';
+import { InferencePanel } from './InferencePanel';
 
 type Axis = 'x' | 'y';
 
@@ -71,7 +72,7 @@ export function StatisticsPanel({ data, distribution }: StatisticsPanelProps) {
         </div>
       </div>
 
-      <div className="stats-grid">
+      <div className="stats-grid stats-summary">
         {rows.map(([label, value]) => (
           <div className="stats-cell" key={label}>
             <span>{label}</span>
@@ -192,6 +193,8 @@ export function StatisticsPanel({ data, distribution }: StatisticsPanelProps) {
           <span>Q3 {formatNumber(summary.q3, 4)}</span>
         </div>
       </div>
+
+      <InferencePanel values={values} />
     </section>
   );
 }
