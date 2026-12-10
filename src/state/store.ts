@@ -3,6 +3,13 @@ import type { GeometrixDocument, ThemeMode, WorkspaceId } from '../core/document
 import { createDefaultDocument } from '../core/document/defaults';
 import type { GeometryTool } from '../core/geometry/tools';
 import type { Point } from '../core/graph/types';
+import type { PluginManifest } from '../core/plugins';
+import {
+  applyPluginActions,
+  createPluginDocumentView,
+  executePluginCommand,
+  validatePluginManifest,
+} from '../core/plugins';
 
 export type ToastKind = 'info' | 'success' | 'error';
 
@@ -31,11 +38,16 @@ interface AppState {
   libraryOpen: boolean;
   examplesOpen: boolean;
   embedOpen: boolean;
+  pluginsOpen: boolean;
   panelOpen: boolean;
   toast: ToastMessage | null;
   lastSavedAt: number | null;
   saving: boolean;
   cursor: Point | null;
+  plugins: PluginManifest[];
+  installPlugin: (manifest: PluginManifest) => void;
+  removePlugin: (id: string) => void;
+  runPluginCommand: (pluginId: string, commandId: string) => { ok: true } | { ok: false; error: string };
   setDoc: (doc: GeometrixDocument, options?: UpdateOptions) => void;
   updateDoc: (updater: (doc: GeometrixDocument) => GeometrixDocument, options?: UpdateOptions) => void;
   beginTransaction: () => void;
@@ -50,7 +62,7 @@ interface AppState {
   setLanguage: (language: 'en' | 'zh') => void;
   setAngleMode: (mode: 'rad' | 'deg') => void;
   setDialog: (
-    dialog: 'palette' | 'settings' | 'help' | 'library' | 'examples' | 'embed',
+    dialog: 'palette' | 'settings' | 'help' | 'library' | 'examples' | 'embed' | 'plugins',
     open: boolean,
   ) => void;
   setPanelOpen: (open: boolean) => void;
@@ -62,9 +74,39 @@ interface AppState {
 }
 
 let toastCounter = 0;
+const PLUGIN_STORAGE_KEY = 'geometrix.plugins.v1';
 
 function now(): string {
   return new Date().toISOString();
+}
+
+function readStoredPlugins(): PluginManifest[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(PLUGIN_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const plugins: PluginManifest[] = [];
+    for (const value of parsed.slice(0, 20)) {
+      const result = validatePluginManifest(value);
+      if (result.ok && !plugins.some((plugin) => plugin.id === result.manifest.id)) {
+        plugins.push(result.manifest);
+      }
+    }
+    return plugins;
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredPlugins(plugins: PluginManifest[]): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(PLUGIN_STORAGE_KEY, JSON.stringify(plugins));
+  } catch {
+    // Plugin persistence is best-effort when storage is unavailable or full.
+  }
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -82,11 +124,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   libraryOpen: false,
   examplesOpen: false,
   embedOpen: false,
+  pluginsOpen: false,
   panelOpen: false,
   toast: null,
   lastSavedAt: null,
   saving: false,
   cursor: null,
+  plugins: readStoredPlugins(),
   setDoc: (doc, options = {}) => {
     const history = options.history ?? true;
     const current = get().doc;
@@ -170,6 +214,29 @@ export const useAppStore = create<AppState>((set, get) => ({
       doc: { ...doc, settings: { ...doc.settings, angleMode }, updatedAt: now() },
     });
   },
+  installPlugin: (manifest) => {
+    const plugins = get()
+      .plugins.filter((plugin) => plugin.id !== manifest.id)
+      .concat(manifest)
+      .slice(-20);
+    writeStoredPlugins(plugins);
+    set({ plugins });
+  },
+  removePlugin: (id) => {
+    const plugins = get().plugins.filter((plugin) => plugin.id !== id);
+    writeStoredPlugins(plugins);
+    set({ plugins });
+  },
+  runPluginCommand: (pluginId, commandId) => {
+    const plugin = get().plugins.find((candidate) => candidate.id === pluginId);
+    if (!plugin) return { ok: false, error: 'Plugin is not installed.' };
+    const view = createPluginDocumentView(get().doc);
+    const result = executePluginCommand(plugin, commandId, view);
+    if (!result.ok) return result;
+    const next = applyPluginActions(get().doc, result.actions);
+    get().updateDoc(() => next, { history: true });
+    return { ok: true };
+  },
   setDialog: (dialog, open) => {
     const mapping = {
       palette: 'paletteOpen',
@@ -178,6 +245,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       library: 'libraryOpen',
       examples: 'examplesOpen',
       embed: 'embedOpen',
+      plugins: 'pluginsOpen',
     } as const;
     set({ [mapping[dialog]]: open } as Partial<AppState>);
   },

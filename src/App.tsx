@@ -24,6 +24,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { DocumentLibrary } from './components/DocumentLibrary';
 import { ExamplesDialog } from './components/ExamplesDialog';
 import { EmbedDialog } from './components/EmbedDialog';
+import { PluginDialog } from './components/PluginDialog';
 import { Toast } from './components/Toast';
 import { GraphWorkspace } from './workspaces/graph/GraphWorkspace';
 import { GeometryWorkspace } from './workspaces/geometry/GeometryWorkspace';
@@ -348,6 +349,7 @@ export default function App() {
         onExample={openExample}
       />
       <EmbedDialog />
+      <PluginDialog />
       <DocumentLibrary />
       <ExamplesDialog onOpen={openExample} />
       <Toast />

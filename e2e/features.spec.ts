@@ -347,6 +347,58 @@ test('presenter mode, high contrast, and embed code work', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('sandboxed plugins install, register commands, run, and persist', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.keyboard.press('Control+K');
+  await page.locator('.palette__search input').fill('Manage plugins');
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Plugins' });
+  await expect(dialog).toBeVisible();
+
+  await dialog.locator('.plugin-manager__input').fill('{"id":"X"}');
+  await dialog.getByRole('button', { name: 'Install plugin' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Load sample' }).click();
+  await dialog.getByRole('button', { name: 'Install plugin' }).click();
+  await expect(dialog).toContainText('Sample tools');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.keyboard.press('Control+K');
+  await page.locator('.palette__search input').fill('Plugin: Add parabola');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.expr-row')).toHaveCount(3);
+
+  await page.keyboard.press('Control+K');
+  await page.locator('.palette__search input').fill('Plugin: Add point P');
+  await page.keyboard.press('Enter');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  await expect(page.locator('.object-row')).toHaveCount(9);
+  await expect(page.locator('.object-name').filter({ hasText: /^P$/ })).toHaveCount(1);
+
+  await page.keyboard.press('Control+K');
+  await page.locator('.palette__search input').fill('Plugin: Name this worksheet');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.topbar__title')).toHaveValue('Plugin worksheet');
+
+  await page.waitForTimeout(900);
+  await page.reload();
+  await page.keyboard.press('Control+K');
+  await page.locator('.palette__search input').fill('Manage plugins');
+  await page.keyboard.press('Enter');
+  const reloaded = page.getByRole('dialog', { name: 'Plugins' });
+  await expect(reloaded).toContainText('Sample tools');
+  await reloaded.getByRole('button', { name: 'Remove Sample tools' }).click();
+  await expect(reloaded).not.toContainText('Sample tools');
+  await reloaded.getByRole('button', { name: 'Close', exact: true }).click();
+  expect(errors).toEqual([]);
+});
+
 test('data panel exports the current points as CSV', async ({ page }) => {
   await page.goto('/');
   await openExample(page, 'Regression Lab');

@@ -72,6 +72,10 @@ All notable changes to Geometrix are documented here. The format follows
 - Geometry background images: import PNG/JPEG/WebP files with downscaling and WebP
   re-encoding, place them in world coordinates with X/Y/width/height controls, opacity,
   fit-to-view, replace/remove actions, canvas rendering, and document persistence.
+- Sandboxed plugins: JSON manifests with versioned ids, explicit permissions, up to 20
+  commands, read-only document conditions, and an allow-list of declarative actions
+  (expressions, data, geometry points, title, theme, angle mode, viewport, grid). Commands
+  appear in the palette; installed plugins persist in localStorage and can be removed.
 - Graph expression import: paste Desmos/LaTeX or GeoGebra expressions one per line,
   normalize `\sin`, `\frac`, `\sqrt`, `\pi`, unicode operators, and `g:` labels, validate
   each line, deduplicate existing rows, and report skipped lines with line numbers.

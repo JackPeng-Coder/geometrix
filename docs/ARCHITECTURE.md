@@ -263,6 +263,11 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
   reuses the same computed objects, viewport transform, scroll clipping, conic sampling,
   and theme as the canvas, and writes grid/axes, optional background image, shapes,
   fills, arrowheads, text, and measurement pills.
+- `core/plugins` validates declarative manifests, builds a frozen read-only document
+  view, evaluates command conditions, and applies allow-listed actions to a cloned
+  document. There is no arbitrary code execution or network/DOM capability; the Zustand
+  store persists validated manifests in localStorage and registers commands in the
+  palette.
 - `core/graph/import.ts` normalizes Desmos/LaTeX and GeoGebra expression lines, strips
   labels/comments, validates each candidate through `detectExpression`, deduplicates, and
   returns valid sources plus per-line errors for the import dialog.

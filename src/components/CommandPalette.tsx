@@ -46,6 +46,9 @@ export function CommandPalette({
   const setWorkspace = useAppStore((state) => state.setWorkspace);
   const setTheme = useAppStore((state) => state.setTheme);
   const theme = useAppStore((state) => state.doc.settings.theme);
+  const plugins = useAppStore((state) => state.plugins);
+  const runPluginCommand = useAppStore((state) => state.runPluginCommand);
+  const showToast = useAppStore((state) => state.showToast);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -158,6 +161,13 @@ export function CommandPalette({
         action: onEmbed,
       },
       {
+        id: 'plugins',
+        label: t('palette.command.plugins'),
+        group: t('palette.actions'),
+        icon: 'layers',
+        action: () => setDialog('plugins', true),
+      },
+      {
         id: 'settings',
         label: t('palette.command.settings'),
         group: t('palette.actions'),
@@ -179,6 +189,22 @@ export function CommandPalette({
         action: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
       },
     ];
+    const pluginCommands: Command[] = plugins.flatMap((plugin) =>
+      plugin.commands.map((command) => ({
+        id: `plugin:${plugin.id}:${command.id}`,
+        label: command.label,
+        group: t('palette.plugins'),
+        icon: 'layers',
+        keywords: `${plugin.name} plugin`,
+        action: () => {
+          const result = runPluginCommand(plugin.id, command.id);
+          showToast(
+            result.ok ? t('plugins.ran', { name: command.label }) : result.error,
+            result.ok ? 'success' : 'error',
+          );
+        },
+      })),
+    );
     const examples: Command[] = EXAMPLES.map((example) => ({
       id: `example-${example.id}`,
       label: t(example.titleKey as TranslationKey),
@@ -187,7 +213,7 @@ export function CommandPalette({
       keywords: t(example.descriptionKey as TranslationKey),
       action: () => onExample(example.id),
     }));
-    return [...workspaces, ...actions, ...examples];
+    return [...workspaces, ...actions, ...pluginCommands, ...examples];
   }, [
     onExample,
     onExport,
@@ -199,9 +225,12 @@ export function CommandPalette({
     onPrint,
     onSave,
     onShare,
+    plugins,
+    runPluginCommand,
     setDialog,
     setTheme,
     setWorkspace,
+    showToast,
     t,
     theme,
   ]);
