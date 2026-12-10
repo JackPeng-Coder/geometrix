@@ -14,7 +14,7 @@ export function compileSurface(source: string): CompiledExpression | null {
   try {
     const result = parse(body);
     if (!result.ok) return null;
-    return compile(result.ast, ['x', 'y']);
+    return compile(result.ast, ['x', 'y', 'time']);
   } catch {
     return null;
   }
@@ -50,7 +50,7 @@ export function parseCurve3D(
     try {
       const result = parse(part);
       if (!result.ok) return null;
-      compiled.push(compile(result.ast, ['t']));
+      compiled.push(compile(result.ast, ['t', 'time']));
     } catch {
       return null;
     }
@@ -72,7 +72,7 @@ export function compileImplicitSurface(source: string): CompiledExpression | nul
   try {
     const result = parse(body);
     if (!result.ok) return null;
-    return compile(result.ast, ['x', 'y', 'z']);
+    return compile(result.ast, ['x', 'y', 'z', 'time']);
   } catch {
     return null;
   }
@@ -88,7 +88,7 @@ export function parseParametricSurface(
     try {
       const result = parse(part);
       if (!result.ok) return null;
-      compiled.push(compile(result.ast, ['u', 'v']));
+      compiled.push(compile(result.ast, ['u', 'v', 'time']));
     } catch {
       return null;
     }
@@ -98,6 +98,10 @@ export function parseParametricSurface(
 
 export function defaultCurveSource(): string {
   return '(cos(t), sin(t), t / 4)';
+}
+
+export function defaultAnimatedCurveSource(): string {
+  return '(cos(t), sin(t), time + t / 4)';
 }
 
 export function defaultParametricSurfaceSource(): string {

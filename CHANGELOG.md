@@ -18,6 +18,9 @@ All notable changes to Geometrix are documented here. The format follows
 - 3D parametric surfaces: `(x(u,v), y(u,v), z(u,v))` triples with editable u/v
   ranges, per-surface color, visibility, and deletion, rendered as double-sided meshes
   that join the shared z-range and z-scale pipeline.
+- 3D animation timeline: a global `time` parameter available to explicit,
+  parametric, implicit, and space-curve expressions; play/pause, scrub, reset,
+  duration, speed, loop, and fading curve-trail layers. Export uses the current frame.
 - 3D STL/OBJ export: visible explicit, parametric, and implicit meshes plus filled
   polygons serialize to ASCII STL with facet normals or Wavefront OBJ with named groups,
   with triangle counts in the confirmation toast.

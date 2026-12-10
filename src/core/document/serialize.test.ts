@@ -98,6 +98,35 @@ describe('document serialization', () => {
     });
   });
 
+  it('round-trips 3D animation settings and curve traces', () => {
+    const doc = normalizeDocument({
+      version: 1,
+      three: {
+        animation: { duration: 12, speed: 2.5, loop: false },
+        curves: [
+          {
+            id: 'curve1',
+            source: '(cos(t), sin(t), time)',
+            color: '#2D5DA8',
+            hidden: false,
+            tMin: 0,
+            tMax: Math.PI * 2,
+            trace: true,
+          },
+        ],
+      },
+    });
+    expect(doc.three.animation).toEqual({ duration: 12, speed: 2.5, loop: false });
+    expect(doc.three.curves[0]?.trace).toBe(true);
+    expect(doc.three.curves[0]?.source).toContain('time');
+
+    const clamped = normalizeDocument({
+      version: 1,
+      three: { animation: { duration: 1000, speed: 0, loop: 'yes' } },
+    });
+    expect(clamped.three.animation).toEqual({ duration: 60, speed: 0.1, loop: true });
+  });
+
   it('round-trips parametric surfaces with clamped ranges', () => {
     const doc = normalizeDocument({
       version: 1,

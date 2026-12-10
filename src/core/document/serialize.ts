@@ -197,6 +197,7 @@ function curve(value: unknown, index: number): CurveDefinition | null {
     hidden: bool(value.hidden, false),
     tMin: Math.min(tMin, tMax - 0.001),
     tMax: Math.max(tMax, tMin + 0.001),
+    trace: bool(value.trace, false),
   };
 }
 
@@ -385,6 +386,7 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
         .slice(0, 200)
     : [];
   const threeTransform = normalizeThreeTransform(rawThree.transform);
+  const rawAnimation = isRecord(rawThree.animation) ? rawThree.animation : {};
 
   const zRangeRaw = rawThree.zRange;
   const zRange =
@@ -436,6 +438,11 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
       curves,
       objects: threeObjects,
       transform: threeTransform,
+      animation: {
+        duration: Math.min(60, Math.max(0.5, finite(rawAnimation.duration, 6))),
+        speed: Math.min(10, Math.max(0.1, finite(rawAnimation.speed, 1))),
+        loop: bool(rawAnimation.loop, true),
+      },
       resolution: Math.round(Math.min(160, Math.max(12, finite(rawThree.resolution, 64)))),
       opacity: Math.min(1, Math.max(0.05, finite(rawThree.opacity, 0.9))),
       wireframe: bool(rawThree.wireframe, false),

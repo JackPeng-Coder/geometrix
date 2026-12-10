@@ -119,6 +119,13 @@ export interface CurveDefinition {
   hidden: boolean;
   tMin: number;
   tMax: number;
+  trace: boolean;
+}
+
+export interface ThreeAnimationSettings {
+  duration: number;
+  speed: number;
+  loop: boolean;
 }
 
 export interface ParametricSurfaceDefinition {
@@ -205,6 +212,7 @@ export interface ThreeDocument {
   curves: CurveDefinition[];
   objects: ThreeGeometryObject[];
   transform: ThreeTransform;
+  animation: ThreeAnimationSettings;
   resolution: number;
   opacity: number;
   wireframe: boolean;

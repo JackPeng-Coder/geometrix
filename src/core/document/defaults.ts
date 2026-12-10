@@ -121,6 +121,7 @@ export function createDefaultDocument(language: Language = 'en'): GeometrixDocum
       curves: [],
       objects: [],
       transform: defaultThreeTransform(),
+      animation: { duration: 6, speed: 1, loop: true },
       resolution: 64,
       opacity: 1,
       wireframe: false,

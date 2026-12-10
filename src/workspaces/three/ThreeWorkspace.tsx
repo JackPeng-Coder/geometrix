@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   CurveDefinition,
   ImplicitSurfaceDefinition,
@@ -48,8 +48,34 @@ export function ThreeWorkspace() {
   const [autoRange, setAutoRange] = useState({ min: -1, max: 1 });
   const [resetSignal, setResetSignal] = useState(0);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  const [time, setTime] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const timeRef = useRef(0);
 
   const three = doc.three;
+
+  const setTimeline = (value: number) => {
+    timeRef.current = value;
+    setTime(value);
+  };
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      let next = timeRef.current + three.animation.speed * 0.1;
+      if (next >= three.animation.duration) {
+        if (three.animation.loop) {
+          next %= three.animation.duration;
+        } else {
+          next = three.animation.duration;
+          setPlaying(false);
+        }
+      }
+      timeRef.current = next;
+      setTime(next);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [playing, three.animation.duration, three.animation.loop, three.animation.speed]);
 
   const updateThree = (updater: (current: typeof doc.three) => typeof doc.three, history = true) => {
     updateDoc((current) => ({ ...current, three: updater(current.three) }), { history });
@@ -197,6 +223,7 @@ export function ThreeWorkspace() {
       hidden: false,
       tMin: 0,
       tMax: Math.PI * 2,
+      trace: false,
     };
     updateThree((current) => ({ ...current, curves: [...current.curves, curve] }));
   };
@@ -340,7 +367,9 @@ export function ThreeWorkspace() {
       if (surface.hidden) return;
       const compiled = compileSurface(surface.source);
       if (!compiled) return;
-      const mesh = buildSurface(compiled, { xMin: -7, xMax: 7, yMin: -7, yMax: 7 }, three.resolution);
+      const mesh = buildSurface(compiled, { xMin: -7, xMax: 7, yMin: -7, yMax: 7 }, three.resolution, {
+        time,
+      });
       if (!mesh.validCells) return;
       meshes.push({
         name: `${surface.source || `surface_${index + 1}`}`,
@@ -359,6 +388,7 @@ export function ThreeWorkspace() {
         [surface.uMin, surface.uMax],
         [surface.vMin, surface.vMax],
         Math.min(120, three.resolution),
+        { time },
       );
       if (!mesh.validCells) return;
       meshes.push({
@@ -382,6 +412,7 @@ export function ThreeWorkspace() {
           zMax: surface.zMax,
         },
         Math.min(48, three.resolution),
+        { time },
       );
       if (!mesh.triangles) return;
       meshes.push({
@@ -828,6 +859,25 @@ export function ThreeWorkspace() {
                         </button>
                         <button
                           type="button"
+                          className={`expr-action ${curve.trace ? 'is-active' : ''}`}
+                          onClick={() =>
+                            updateThree((current) => ({
+                              ...current,
+                              curves: current.curves.map((candidate) =>
+                                candidate.id === curve.id
+                                  ? { ...candidate, trace: !candidate.trace }
+                                  : candidate,
+                              ),
+                            }))
+                          }
+                          aria-pressed={curve.trace}
+                          aria-label={t('three.trace')}
+                          title={t('three.trace')}
+                        >
+                          <Icon name="layers" size={14} />
+                        </button>
+                        <button
+                          type="button"
                           className="expr-action expr-action--danger"
                           onClick={() =>
                             updateThree((current) => ({
@@ -1088,6 +1138,109 @@ export function ThreeWorkspace() {
 
           <section className="panel__section">
             <div className="section-title">
+              <h3>{t('three.animation')}</h3>
+              <div className="protocol-actions">
+                <IconButton
+                  icon={playing ? 'pause' : 'play'}
+                  size={15}
+                  label={playing ? t('three.animation.pause') : t('three.animation.play')}
+                  onClick={() => setPlaying((value) => !value)}
+                />
+                <IconButton
+                  icon="reset"
+                  size={15}
+                  label={t('three.animation.reset')}
+                  onClick={() => {
+                    setPlaying(false);
+                    setTimeline(0);
+                  }}
+                />
+              </div>
+            </div>
+            <label className="three-animation-scrub">
+              <input
+                type="range"
+                min={0}
+                max={three.animation.duration}
+                step={0.01}
+                value={time}
+                onChange={(event) => setTimeline(Number(event.target.value))}
+                aria-label={t('three.animation.time')}
+              />
+              <span className="mono">
+                {formatNumber(time, 2)} s / {formatNumber(three.animation.duration, 2)} s
+              </span>
+            </label>
+            <div className="three-settings">
+              <label className="three-setting">
+                <span>{t('three.animation.duration')}</span>
+                <input
+                  className="input input--mono"
+                  type="number"
+                  min="0.5"
+                  max="60"
+                  step="0.5"
+                  value={three.animation.duration}
+                  onFocus={beginTransaction}
+                  onChange={(event) => {
+                    const duration = Math.min(60, Math.max(0.5, Number(event.target.value) || 0.5));
+                    updateThree(
+                      (current) => ({
+                        ...current,
+                        animation: { ...current.animation, duration },
+                      }),
+                      false,
+                    );
+                    if (timeRef.current > duration) setTimeline(duration);
+                  }}
+                />
+              </label>
+              <label className="three-setting">
+                <span>{t('three.animation.speed')}</span>
+                <input
+                  className="input input--mono"
+                  type="number"
+                  min="0.1"
+                  max="10"
+                  step="0.1"
+                  value={three.animation.speed}
+                  onFocus={beginTransaction}
+                  onChange={(event) =>
+                    updateThree(
+                      (current) => ({
+                        ...current,
+                        animation: {
+                          ...current.animation,
+                          speed: Math.min(10, Math.max(0.1, Number(event.target.value) || 0.1)),
+                        },
+                      }),
+                      false,
+                    )
+                  }
+                />
+              </label>
+              <div className="three-toggle-row">
+                <span>{t('three.animation.loop')}</span>
+                <Switch
+                  checked={three.animation.loop}
+                  label={t('three.animation.loop')}
+                  onChange={(loop) =>
+                    updateThree(
+                      (current) => ({
+                        ...current,
+                        animation: { ...current.animation, loop },
+                      }),
+                      false,
+                    )
+                  }
+                />
+              </div>
+            </div>
+            <p className="hint">{t('three.animation.hint')}</p>
+          </section>
+
+          <section className="panel__section">
+            <div className="section-title">
               <h3>{t('three.export')}</h3>
               <span className="eyebrow">STL / OBJ</span>
             </div>
@@ -1234,6 +1387,7 @@ export function ThreeWorkspace() {
         curves={three.curves}
         objects={three.objects}
         transform={three.transform}
+        time={time}
         resolution={three.resolution}
         opacity={three.opacity}
         wireframe={three.wireframe}

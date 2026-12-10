@@ -295,3 +295,22 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.three-animation-scrub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.three-animation-scrub input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.three-animation-scrub .mono {
+  flex: none;
+  font-size: 9px;
+}

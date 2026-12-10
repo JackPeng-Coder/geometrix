@@ -25,6 +25,7 @@ interface ThreeCanvasProps {
   curves: CurveDefinition[];
   objects: ThreeGeometryObject[];
   transform: ThreeTransform;
+  time: number;
   resolution: number;
   opacity: number;
   wireframe: boolean;
@@ -233,7 +234,9 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
         errors[surface.id] = t('three.error');
         continue;
       }
-      const mesh = buildSurface(compiled, { xMin: -7, xMax: 7, yMin: -7, yMax: 7 }, props.resolution, {});
+      const mesh = buildSurface(compiled, { xMin: -7, xMax: 7, yMin: -7, yMax: 7 }, props.resolution, {
+        time: props.time,
+      });
       if (mesh.validCells === 0) {
         errors[surface.id] = t('three.error.empty');
         continue;
@@ -286,6 +289,7 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
         [surface.uMin, surface.uMax],
         [surface.vMin, surface.vMax],
         Math.min(120, props.resolution),
+        { time: props.time },
       );
       if (mesh.validCells === 0) {
         errors[surface.id] = t('three.error.empty');
@@ -341,6 +345,7 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
           zMax: surface.zMax,
         },
         Math.min(48, props.resolution),
+        { time: props.time },
       );
       if (mesh.triangles === 0) {
         errors[surface.id] = t('three.error.noIntersection');
@@ -383,15 +388,25 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
         errors[curve.id] = t('three.error');
         continue;
       }
-      const built = buildCurve(parsed.x, parsed.y, parsed.z, curve.tMin, curve.tMax, 360, {});
-      const positions = new Float32Array(built.positions);
-      for (let index = 1; index < positions.length; index += 3) {
-        positions[index] = (positions[index] ?? 0) * props.zScale;
+      const trailLayers = curve.trace ? 10 : 1;
+      for (let layer = 0; layer < trailLayers; layer += 1) {
+        const layerTime = Math.max(0, props.time - layer * 0.12);
+        const built = buildCurve(parsed.x, parsed.y, parsed.z, curve.tMin, curve.tMax, 360, {
+          time: layerTime,
+        });
+        const positions = new Float32Array(built.positions);
+        for (let index = 1; index < positions.length; index += 3) {
+          positions[index] = (positions[index] ?? 0) * props.zScale;
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const material = new THREE.LineBasicMaterial({
+          color: new THREE.Color(curve.color),
+          transparent: layer > 0,
+          opacity: layer === 0 ? 1 : Math.max(0.08, 0.5 * (1 - layer / trailLayers)),
+        });
+        content.add(new THREE.Line(geometry, material));
       }
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const material = new THREE.LineBasicMaterial({ color: new THREE.Color(curve.color) });
-      content.add(new THREE.Line(geometry, material));
     }
 
     for (const object of props.objects) {
@@ -498,6 +513,7 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
     props.wireframe,
     props.zScale,
     props.zRange,
+    props.time,
     t,
   ]);
 

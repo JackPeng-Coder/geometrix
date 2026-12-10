@@ -278,6 +278,10 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
   category factors plus affine temperature conversion; lists cover summaries, sorting,
   and scalar/entrywise arithmetic. All return text, LaTeX, and steps for the shared CAS
   result panel.
+- 3D expressions compile with a `time` slot in addition to their geometric
+  parameters. `ThreeWorkspace` owns the timeline clock and passes `time` into every mesh
+  builder; curves with `trace` sample previous times into fading line layers. Animation
+  settings persist in `three.animation`, while the clock itself is runtime-only.
 - `renderTheme(mode, options)` accepts `contrast` and `presentation` flags that feed the
   same canvas and SVG renderers. `document/embed.ts` escapes share URLs and titles into
   an iframe snippet; the embed dialog is opened from the command palette.

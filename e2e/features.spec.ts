@@ -520,6 +520,48 @@ test('3D objects and transforms render without errors', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('3D animation timeline drives curves and trails', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="3D"]').click();
+  const panel = page.locator('.three-panel');
+  const clock = panel.locator('.three-animation-scrub .mono');
+  await expect(clock).toContainText('0 s / 6 s');
+
+  await panel.getByRole('button', { name: 'Play animation' }).click();
+  await page.waitForTimeout(450);
+  const running = await clock.textContent();
+  expect(running).not.toContain('0 s / 6 s');
+  await panel.getByRole('button', { name: 'Pause animation' }).click();
+  const paused = await clock.textContent();
+  await page.waitForTimeout(300);
+  await expect(clock).toHaveText(paused ?? '');
+
+  await panel.getByRole('button', { name: 'Reset animation' }).click();
+  await expect(clock).toContainText('0 s / 6 s');
+  await panel.getByLabel('Duration (s)').fill('10');
+  await expect(panel.getByLabel('Duration (s)')).toHaveValue('10');
+  await panel.getByLabel('Speed').fill('2');
+  await expect(panel.getByLabel('Speed')).toHaveValue('2');
+  await panel.getByRole('switch', { name: 'Loop' }).click();
+  await expect(panel.getByRole('switch', { name: 'Loop' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+
+  await panel.getByRole('button', { name: 'Add curve' }).click();
+  const trace = panel.getByRole('button', { name: 'Toggle curve trail' });
+  await expect(trace).toHaveAttribute('aria-pressed', 'false');
+  await trace.click();
+  await expect(trace).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
+});
+
 test('3D workspace exports STL and OBJ meshes', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
