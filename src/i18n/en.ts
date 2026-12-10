@@ -299,6 +299,12 @@ export const en = {
   'geometry.geojson.failed': 'Could not import that GeoJSON file.',
   'geometry.geojson.hint':
     'Exports visible points, lines, circles, conics, loci, and polygons as RFC 7946 features with style properties. Imported points, lines, and polygons are appended to the document.',
+  'geometry.ggb': 'GeoGebra',
+  'geometry.ggb.import': 'Import .ggb',
+  'geometry.ggb.imported': 'Imported {objects} objects and {expressions} expressions ({skipped} skipped).',
+  'geometry.ggb.failed': 'Could not import that GeoGebra file.',
+  'geometry.ggb.hint':
+    'Reads geogebra.xml from the ZIP and imports supported points, lines, circles, polygons, vectors, text, functions, and numeric values. Unsupported elements are skipped.',
   'geometry.background': 'Background image',
   'geometry.background.import': 'Import image',
   'geometry.background.replace': 'Replace',

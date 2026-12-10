@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { strToU8, zipSync } from 'fflate';
 import { expect, test } from '@playwright/test';
 import { mathToLatex } from '../src/render/mathLatex';
 
@@ -1126,6 +1127,51 @@ test('geometry exports a standalone SVG with shapes and background', async ({ pa
   expect(svg).toContain('stroke="#');
   expect(svg).toContain('stroke-width="2"');
   expect(svg.endsWith('</svg>')).toBe(true);
+});
+
+test('geometry imports native GeoGebra .ggb archives', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<geogebra format="5.0">
+  <construction title="Native GGB">
+    <element type="point" label="A"><coords x="1" y="2" z="1"/><objColor r="1" g="0" b="0"/></element>
+    <element type="point" label="B" visible="false"><coords x="4" y="2" z="1"/></element>
+    <element type="segment" label="s"><start-point x="1" y="2" z="1"/><end-point x="4" y="2" z="1"/></element>
+    <element type="circle" label="c"><center-point x="1" y="2" z="1"/><point-on-circle x="4" y="2" z="1"/></element>
+    <element type="polygon" label="poly1"><point x="0" y="0" z="1"/><point x="3" y="0" z="1"/><point x="0" y="3" z="1"/></element>
+    <element type="text" label="t1"><content val="Imported GeoGebra"/><coords x="0" y="4" z="1"/></element>
+    <element type="function" label="f"><expression exp="x^3" type="explicit"/></element>
+    <element type="numeric" label="a"><value val="2"/></element>
+    <element type="image" label="unsupported"><coords x="0" y="0" z="1"/></element>
+  </construction>
+</geogebra>`;
+  const archive = Buffer.from(zipSync({ 'geogebra.xml': strToU8(xml) }));
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const before = await page.locator('.object-row').count();
+  const input = page.locator('input[type="file"][accept*=".ggb"]');
+  await input.setInputFiles({ name: 'sample.ggb', mimeType: 'application/zip', buffer: archive });
+  await expect.poll(() => page.locator('.object-row').count()).toBe(before + 13);
+  await expect(page.locator('.object-name').filter({ hasText: /^A2$/ })).toHaveCount(1);
+  await expect(page.locator('.object-name').filter({ hasText: /^B2$/ })).toHaveCount(1);
+  await expect(page.locator('.toast')).toContainText('Imported 13 objects and 2 expressions');
+  await page.locator('.rail__item[aria-label="Graph"]').click();
+  await expect(page.locator('.expr-row')).toHaveCount(4);
+
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const after = await page.locator('.object-row').count();
+  await input.setInputFiles({
+    name: 'invalid.ggb',
+    mimeType: 'application/zip',
+    buffer: Buffer.from('not a zip'),
+  });
+  await expect(page.locator('.toast')).toContainText('Could not import that GeoGebra file');
+  await expect(page.locator('.object-row')).toHaveCount(after);
+  expect(errors).toEqual([]);
 });
 
 test('geometry exports and imports GeoJSON features', async ({ page }) => {

@@ -72,6 +72,10 @@ All notable changes to Geometrix are documented here. The format follows
 - Geometry background images: import PNG/JPEG/WebP files with downscaling and WebP
   re-encoding, place them in world coordinates with X/Y/width/height controls, opacity,
   fit-to-view, replace/remove actions, canvas rendering, and document persistence.
+- GeoGebra `.ggb` import: read the ZIP's `geogebra.xml` with bounded decompression and
+  XML validation, map points, segments, lines, rays, vectors, circles, polygons, text,
+  functions, and numeric values, preserve labels/colors/visibility, skip unsupported
+  elements, and append unique names plus graph expressions.
 - Sandboxed plugins: JSON manifests with versioned ids, explicit permissions, up to 20
   commands, read-only document conditions, and an allow-list of declarative actions
   (expressions, data, geometry points, title, theme, angle mode, viewport, grid). Commands

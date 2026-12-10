@@ -15,7 +15,7 @@ import {
   recompute,
 } from '../../core/geometry';
 import { instantiateGeometryMacro, recordGeometryMacro } from '../../core/geometry/macros';
-import { createId } from '../../core/document/defaults';
+import { createGraphExpression, createId } from '../../core/document/defaults';
 import {
   mergeGeometryWorkbook,
   parseGeometryWorkbook,
@@ -132,6 +132,7 @@ export function GeometryWorkspace() {
   const backgroundInputRef = useRef<HTMLInputElement>(null);
   const workbookInputRef = useRef<HTMLInputElement>(null);
   const geojsonInputRef = useRef<HTMLInputElement>(null);
+  const ggbInputRef = useRef<HTMLInputElement>(null);
 
   const objects = doc.geometry.objects;
   const displayObjects = replayCount === null ? objects : objects.slice(0, replayCount);
@@ -274,6 +275,56 @@ export function GeometryWorkspace() {
       },
       { history: true },
     );
+  };
+
+  const importGgbFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const { importGgb } = await import('../../core/import/ggb');
+      const result = importGgb(new Uint8Array(await file.arrayBuffer()), objects);
+      if (!result.ok) {
+        showToast(t('geometry.ggb.failed'), 'error');
+        return;
+      }
+      const knownSources = new Set(
+        doc.graph.expressions.map((expression) => expression.source.trim()),
+      );
+      const addedExpressions = result.graphSources.filter(
+        (source) => !knownSources.has(source),
+      ).length;
+      updateDoc(
+        (current) => {
+          const existingSources = new Set(
+            current.graph.expressions.map((expression) => expression.source.trim()),
+          );
+          const additions = result.graphSources
+            .filter((source) => !existingSources.has(source))
+            .map((source, index) => createGraphExpression(source, current.graph.expressions.length + index));
+          return {
+            ...current,
+            graph: {
+              ...current.graph,
+              expressions: [...current.graph.expressions, ...additions].slice(-100),
+            },
+            geometry: {
+              ...current.geometry,
+              objects: [...current.geometry.objects, ...result.objects].slice(0, 500),
+            },
+          };
+        },
+        { history: true },
+      );
+      showToast(
+        t('geometry.ggb.imported', {
+          objects: result.objects.length,
+          expressions: addedExpressions,
+          skipped: result.skipped,
+        }),
+        'success',
+      );
+    } catch {
+      showToast(t('geometry.ggb.failed'), 'error');
+    }
   };
 
   const exportGeoJsonNow = () => {
@@ -1272,6 +1323,28 @@ export function GeometryWorkspace() {
               </Button>
             </div>
             <p className="hint">{t('geometry.geojson.hint')}</p>
+          </section>
+
+          <section className="panel__section">
+            <div className="section-title">
+              <h3>{t('geometry.ggb')}</h3>
+              <span className="eyebrow">.ggb</span>
+            </div>
+            <input
+              ref={ggbInputRef}
+              type="file"
+              accept=".ggb,application/zip"
+              className="sr-only"
+              aria-label={t('geometry.ggb.import')}
+              onChange={(event) => {
+                void importGgbFile(event.target.files?.[0]);
+                event.target.value = '';
+              }}
+            />
+            <Button size="sm" variant="secondary" icon="folder" onClick={() => ggbInputRef.current?.click()}>
+              {t('geometry.ggb.import')}
+            </Button>
+            <p className="hint">{t('geometry.ggb.hint')}</p>
           </section>
 
           <section className="panel__section">

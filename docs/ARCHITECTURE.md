@@ -278,6 +278,11 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
   downscales to at most 1024 px, re-encodes WebP with quality fallbacks, and caps the
   embedded data URL. `geometry.backgroundImage` stores the data URL plus world-space
   center/size/opacity; `geometryScene` draws it between the canvas fill and the grid.
+- `core/import/ggb.ts` reads `.ggb` ZIPs with a filtered, size-bounded `unzipSync`, selects
+  `geogebra.xml`, validates it with `fast-xml-parser`, and maps supported construction
+  elements into geometry additions and validated graph sources. The parser is loaded
+  dynamically from the geometry workspace so ZIP/XML dependencies stay out of the initial
+  bundle.
 - `core/geometry/geojson.ts` exports visible computed geometry as RFC 7946 features,
   clipping infinite lines to the viewport, approximating circles/arcs/conics, and
   attaching style and circle metadata. Import validates every coordinate/feature before

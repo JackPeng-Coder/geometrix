@@ -298,6 +298,12 @@ export const zh: TranslationDictionary = {
   'geometry.geojson.failed': '无法导入该 GeoJSON 文件。',
   'geometry.geojson.hint':
     '将可见点、线、圆、圆锥曲线、轨迹与多边形导出为 RFC 7946 要素，并附带样式属性。导入的点、线与多边形会追加到当前文档。',
+  'geometry.ggb': 'GeoGebra',
+  'geometry.ggb.import': '导入 .ggb',
+  'geometry.ggb.imported': '已导入 {objects} 个对象和 {expressions} 条表达式（跳过 {skipped} 个）。',
+  'geometry.ggb.failed': '无法导入该 GeoGebra 文件。',
+  'geometry.ggb.hint':
+    '从 ZIP 中读取 geogebra.xml，导入支持的点、线、圆、多边形、向量、文本、函数与数值对象；不支持的元素会跳过。',
   'geometry.background': '背景图片',
   'geometry.background.import': '导入图片',
   'geometry.background.replace': '替换',
