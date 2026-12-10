@@ -119,6 +119,25 @@ test('user-defined functions define, display, and evaluate calls', async ({ page
   expect(errors).toEqual([]);
 });
 
+test('statistics panel summarizes data with histogram and box plot', async ({ page }) => {
+  await page.goto('/');
+  await openExample(page, 'Regression Lab');
+  await page.getByRole('tab', { name: /Data/ }).click();
+
+  const panel = page.locator('.stats-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.stats-cell')).toHaveCount(8);
+  await expect(panel.locator('.stats-cell', { hasText: 'Count' }).locator('strong')).toHaveText('6');
+  await expect(panel.locator('.stats-cell', { hasText: 'Median' }).locator('strong')).toHaveText('2.5');
+  await expect(panel.locator('.stats-histogram')).toBeVisible();
+  await expect(panel.locator('.stats-boxplot')).toBeVisible();
+
+  const yAxis = panel.getByRole('button', { name: 'Y values' });
+  await yAxis.click();
+  await expect(yAxis).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.locator('.stats-cell', { hasText: 'Median' }).locator('strong')).toHaveText('5.95');
+});
+
 test('CAS formats approximate transcendental roots as decimals', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="CAS"]').click();

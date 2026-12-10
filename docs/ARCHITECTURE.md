@@ -101,6 +101,9 @@ Sampling:
   polynomial fits; log transforms for exponential, logarithmic, and power models; a
   frequency search plus linear least squares for sinusoidal fits. Results carry an
   expression string, coefficients, `R²`, and a predictor.
+- `statistics.ts` summarizes a data column (sample standard deviation and Tukey
+  quartiles) and builds auto-binned histograms for the statistics panel. The panel
+  renders SVG histogram and box-plot views and can switch between X and Y values.
 
 ## 4. Geometry engine (`src/core/geometry`)
 

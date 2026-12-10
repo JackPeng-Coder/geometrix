@@ -15,6 +15,9 @@ All notable changes to Geometrix are documented here. The format follows
   filled-region hit testing, area in the object description, and persistence.
 - Vector objects from two points with arrow rendering, component/magnitude details, and
   a translate tool that moves any object by a vector.
+- Graph statistics panel: sample count, mean, median, sample standard deviation,
+  Tukey quartiles, min/max, an auto-binned SVG histogram, and a box plot with X/Y
+  column switching.
 - Geometry text annotations: free draggable labels with editable content and font size,
   plus live labels bound to an object that show its current measurement or description.
 - Object style editor for color, line width, fill and label visibility on the selected

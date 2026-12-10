@@ -6,6 +6,7 @@ import { Icon } from '../../components/Icons';
 import { useT } from '../../i18n';
 import StaticFormula from '../../components/StaticFormula';
 import { Button, Switch } from '../../components/ui';
+import { StatisticsPanel } from './StatisticsPanel';
 
 interface DataPanelProps {
   data: DataPoint[];
@@ -140,6 +141,8 @@ export function DataPanel({
           </div>
         )}
       </section>
+
+      <StatisticsPanel data={data} />
 
       <section className="panel__section">
         <div className="section-title">
