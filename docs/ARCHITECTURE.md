@@ -263,6 +263,9 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
   reuses the same computed objects, viewport transform, scroll clipping, conic sampling,
   and theme as the canvas, and writes grid/axes, optional background image, shapes,
   fills, arrowheads, text, and measurement pills.
+- `core/graph/import.ts` normalizes Desmos/LaTeX and GeoGebra expression lines, strips
+  labels/comments, validates each candidate through `detectExpression`, deduplicates, and
+  returns valid sources plus per-line errors for the import dialog.
 - `src/render/graphSvg.ts` — standalone vector SVG serialization of the graph view. It
   samples the same expression/sampler pipeline as the canvas and writes grid lines,
   axes, curves, implicit contours, inequality cells, data points, and regression fits.

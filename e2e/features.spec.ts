@@ -139,6 +139,40 @@ test('graph lists display and send values to the data table', async ({ page }) =
   await expect(page.locator('.data-table__row').nth(2).locator('input').nth(0)).toHaveValue('3');
 });
 
+test('graph imports validated Desmos and GeoGebra expressions', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Import expressions' }).click();
+  const input = page.locator('.expression-import__input');
+  await input.fill(
+    [
+      '# Desmos export',
+      'y = \\cos\\left(x\\right)',
+      'f(x) = x^2',
+      'g: y = \\frac{1}{x}',
+      'sin(',
+      'y = \\cos\\left(x\\right)',
+    ].join('\n'),
+  );
+  await expect(page.locator('.expression-import__status')).toContainText('3 valid');
+  await expect(page.locator('.expression-import__status')).toContainText('1 skipped');
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(input).toBeHidden();
+  await expect(page.locator('.expr-row')).toHaveCount(5);
+  await expect(page.locator('.toast')).toContainText('Imported 3 expressions');
+
+  await page.getByRole('button', { name: 'Import expressions' }).click();
+  await page.locator('.expression-import__input').fill('sin(');
+  await expect(page.locator('.expression-import__errors li')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  expect(errors).toEqual([]);
+});
+
 test('statistics panel summarizes data with histogram and box plot', async ({ page }) => {
   await page.goto('/');
   await openExample(page, 'Regression Lab');

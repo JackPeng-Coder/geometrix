@@ -25,6 +25,7 @@ import { ExpressionRow } from './ExpressionRow';
 import { DataPanel } from './DataPanel';
 import { GraphCanvas } from './GraphCanvas';
 import { AnalysisCard } from './AnalysisCard';
+import { ExpressionImportDialog } from './ExpressionImportDialog';
 
 const DEFAULT_SLIDER = (name: string, value = 1): SliderConfig => {
   const magnitude = Math.max(5, Math.abs(value) * 2);
@@ -87,6 +88,7 @@ export function GraphWorkspace() {
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [analysisPoints, setAnalysisPoints] = useState<ReturnType<typeof analyzeExpression>['roots']>([]);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const deletedParams = useRef(new Set<string>());
 
@@ -506,6 +508,12 @@ export function GraphWorkspace() {
             <span className="eyebrow">{t('workspace.graph.subtitle')}</span>
             <div className="panel__actions">
               <IconButton
+                icon="folder"
+                label={t('graph.import.open')}
+                size={15}
+                onClick={() => setImportOpen(true)}
+              />
+              <IconButton
                 icon="sparkle"
                 label={t('examples.open')}
                 size={15}
@@ -753,6 +761,7 @@ export function GraphWorkspace() {
           onFocus={focusPoint}
         />
       ) : null}
+      <ExpressionImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
     </>
   );
 }

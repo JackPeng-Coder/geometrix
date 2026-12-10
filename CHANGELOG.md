@@ -72,6 +72,9 @@ All notable changes to Geometrix are documented here. The format follows
 - Geometry background images: import PNG/JPEG/WebP files with downscaling and WebP
   re-encoding, place them in world coordinates with X/Y/width/height controls, opacity,
   fit-to-view, replace/remove actions, canvas rendering, and document persistence.
+- Graph expression import: paste Desmos/LaTeX or GeoGebra expressions one per line,
+  normalize `\sin`, `\frac`, `\sqrt`, `\pi`, unicode operators, and `g:` labels, validate
+  each line, deduplicate existing rows, and report skipped lines with line numbers.
 - Geometry GeoJSON: RFC 7946 FeatureCollection export for visible points, lines,
   circles (with radius metadata), arcs, conics, loci/traces, and polygons, including
   style properties; import supports Point, MultiPoint, LineString, MultiLineString,

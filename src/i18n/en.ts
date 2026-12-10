@@ -56,6 +56,18 @@ export const en = {
   'common.more': 'More',
   'graph.expressions': 'Expressions',
   'graph.addExpression': 'Add expression',
+  'graph.import.open': 'Import expressions',
+  'graph.import.title': 'Import Desmos / GeoGebra expressions',
+  'graph.import.subtitle':
+    'Paste one expression per line. LaTeX, GeoGebra labels, and plain syntax are accepted.',
+  'graph.import.input': 'Expressions to import',
+  'graph.import.action': 'Import',
+  'graph.import.hint':
+    'Examples: y = \\sin(x), f(x) = x^2, g: y = 1/x. Comments starting with # are ignored.',
+  'graph.import.valid': '{count} valid',
+  'graph.import.invalid': '{count} skipped',
+  'graph.import.line': 'Line {line}',
+  'graph.import.imported': 'Imported {count} expressions ({skipped} skipped).',
   'graph.placeholder': 'Type an expression…',
   'graph.empty.title': 'Start with a curve',
   'graph.empty.body':
