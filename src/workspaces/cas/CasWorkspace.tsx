@@ -52,6 +52,8 @@ const EXAMPLES = [
   'x^2 - 4 = 0',
   'x^2 < 4',
   'x + y = 3, x - y = 1',
+  'det([[1, 2], [3, 4]])',
+  'inv([[2, 0], [0, 4]])',
 ];
 
 function Latex({ latex, block = true }: { latex: string; block?: boolean }) {

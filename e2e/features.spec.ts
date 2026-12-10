@@ -347,6 +347,29 @@ test('CAS solves systems and inequalities with steps', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('CAS evaluates matrix determinants and inverses', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="CAS"]').click();
+
+  await page.locator('.cas-example').filter({ hasText: 'det' }).click();
+  await page.getByRole('button', { name: 'Evaluate', exact: true }).click();
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-result')).toContainText(/[−-]2/);
+  await expect(page.locator('.cas-output-line')).toContainText('-2');
+  await expect(page.locator('.cas-steps li')).toHaveCount(2);
+
+  await page.locator('.cas-example').filter({ hasText: 'inv' }).click();
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-result .katex')).toBeVisible();
+  await expect(page.locator('.cas-output-line')).toContainText('[[0.5, 0], [0, 0.25]]');
+  expect(errors).toEqual([]);
+});
+
 test('CAS limits and Taylor series work', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="CAS"]').click();

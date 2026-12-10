@@ -1,6 +1,7 @@
 import nerdamer from 'nerdamer';
 import { collectVariables, parse } from '../math';
 import { formatNumber } from '../math/format';
+import { runMatrixCommand } from '../matrix';
 import { solveInequality } from './inequality';
 import type { CasOperation, CasOptions, CasResult } from './types';
 
@@ -190,6 +191,16 @@ export function runCasOperation(
     latex,
     steps,
   });
+
+  if (operation === 'evaluate' || operation === 'simplify') {
+    const matrix = runMatrixCommand(input);
+    if (matrix) {
+      if (!matrix.output) {
+        return fail(operation, input, matrix.steps[0] ?? 'The matrix operation could not be completed.');
+      }
+      return success(matrix.output, matrix.latex, matrix.steps);
+    }
+  }
 
   try {
     if (operation === 'solve') {

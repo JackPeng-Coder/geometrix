@@ -36,6 +36,9 @@ All notable changes to Geometrix are documented here. The format follows
   with copy support, and a Tab focus trap in dialogs.
 - Vector operations: dot product, 2D cross product, magnitude, and scalar multiplication
   with a configurable factor. Scalar results render as measurement labels and persist.
+- CAS matrix operations: `det`, `inv`, `transpose`, and `rref` accept `[[...], [...]]`
+  literals under Evaluate, with LaTeX matrix output, step lists, singular-matrix errors,
+  and a pure matrix core covered by unit tests.
 - CAS equation system solving, polynomial/rational inequality solving with interval
   unions, and persistent step-by-step explanations for every CAS operation.
 - Statistics inference panel: one-sample t and z tests with two-tailed p-values,

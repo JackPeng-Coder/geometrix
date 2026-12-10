@@ -84,6 +84,23 @@ describe('CAS adapter', () => {
     expect(series.output).toContain('x^3');
   });
 
+  it('evaluates matrix commands through the CAS', () => {
+    const det = runCasOperation('evaluate', 'det([[1, 2], [3, 4]])', {});
+    expect(det.ok).toBe(true);
+    expect(det.output).toBe('-2');
+    expect(det.latex).toBe('-2');
+    expect(det.steps).toHaveLength(2);
+
+    const inverse = runCasOperation('evaluate', 'inv([[2, 0], [0, 4]])', {});
+    expect(inverse.ok).toBe(true);
+    expect(inverse.output).toBe('[[0.5, 0], [0, 0.25]]');
+    expect(inverse.latex).toContain('\\begin{bmatrix}');
+
+    const singular = runCasOperation('evaluate', 'inv([[1, 2], [2, 4]])', {});
+    expect(singular.ok).toBe(false);
+    expect(singular.error).toContain('singular');
+  });
+
   it('evaluates numeric expressions', () => {
     const result = runCasOperation('evaluate', 'sqrt(2)', {});
     expect(result.ok).toBe(true);
