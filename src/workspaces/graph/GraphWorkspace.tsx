@@ -15,6 +15,8 @@ import { regress } from '../../core/graph/regression';
 import { evaluateCompiled } from '../../core/graph/sample';
 import { collectFunctionDefinitions } from '../../core/graph/functions';
 import { formatNumber } from '../../core/math';
+import { dataToCsv } from '../../core/export/csv';
+import { downloadText, sanitizeFilename } from '../../core/export/png';
 import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
 import { Button, IconButton } from '../../components/ui';
@@ -631,6 +633,18 @@ export function GraphWorkspace() {
                 )
               }
               onPaste={pasteData}
+              onExport={() => {
+                if (!graph.data.length) {
+                  showToast(t('graph.data.empty'), 'error');
+                  return;
+                }
+                downloadText(
+                  `\uFEFF${dataToCsv(graph.data)}`,
+                  `${sanitizeFilename(doc.title)}-data.csv`,
+                  'text/csv',
+                );
+                showToast(t('toast.csvExported'), 'success');
+              }}
               onClear={() =>
                 updateDoc((current) => ({ ...current, graph: { ...current.graph, data: [] } }), {
                   history: true,

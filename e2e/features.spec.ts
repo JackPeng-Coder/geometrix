@@ -253,6 +253,25 @@ test('graph exports PDF and TikZ and prints the current view', async ({ page }) 
   await page.emulateMedia({ media: 'screen' });
 });
 
+test('data panel exports the current points as CSV', async ({ page }) => {
+  await page.goto('/');
+  await openExample(page, 'Regression Lab');
+  await page.getByRole('tab', { name: 'Data & regression' }).click();
+  await expect(page.locator('.data-table__row')).toHaveCount(6);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/-data\.csv$/);
+  const path = await download.path();
+  expect(path).not.toBeNull();
+  const csv = await readFile(path!, 'utf8');
+  expect(csv.charCodeAt(0)).toBe(0xfeff);
+  expect(csv).toContain('x,y');
+  expect(csv).toContain('0.2,1.1');
+  expect(csv.trim().split(/\r?\n/)).toHaveLength(7);
+});
+
 test('CAS formats approximate transcendental roots as decimals', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="CAS"]').click();

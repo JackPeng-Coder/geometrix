@@ -20,6 +20,7 @@ interface DataPanelProps {
   onDelete: (id: string) => void;
   onPaste: (text: string) => void;
   onClear: () => void;
+  onExport: () => void;
   onModel: (model: RegressionModel) => void;
   onEnabled: (enabled: boolean) => void;
   onResiduals: (show: boolean) => void;
@@ -45,6 +46,7 @@ export function DataPanel({
   onDelete,
   onPaste,
   onClear,
+  onExport,
   onModel,
   onEnabled,
   onResiduals,
@@ -78,9 +80,14 @@ export function DataPanel({
             {t('graph.data.paste')}
           </Button>
           {data.length ? (
-            <Button size="sm" variant="ghost" icon="trash" onClick={onClear}>
-              {t('graph.data.clear')}
-            </Button>
+            <>
+              <Button size="sm" variant="ghost" icon="download" onClick={onExport}>
+                {t('graph.data.exportCsv')}
+              </Button>
+              <Button size="sm" variant="ghost" icon="trash" onClick={onClear}>
+                {t('graph.data.clear')}
+              </Button>
+            </>
           ) : null}
         </div>
 

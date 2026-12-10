@@ -246,6 +246,7 @@ Persistence layers:
   scene; `pdf.ts` and `tikz.ts` convert the scene into a dependency-free vector PDF and
   a standalone TikZ document. Both exporters live in `core/export`, the intentional
   browser-facing exception noted above, and share the SVG as a single source of truth.
+- `csv.ts` writes data-table points as UTF-8 CSV with `x,y` headers and quote escaping.
 - `@media print` in `shell.css` hides the rail, top bar, status bar, panel, and overlays
   so the current canvas fills the printed page.
 - `src/render/mathLatex.ts` — best-effort expression-to-KaTeX conversion for the graph
