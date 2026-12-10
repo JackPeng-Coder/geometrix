@@ -125,7 +125,7 @@ export function createDefaultDocument(language: Language = 'en'): GeometrixDocum
       zRange: null,
     },
     cas: { history: [] },
-    settings: { theme: 'light', angleMode: 'rad', language },
+    settings: { theme: 'light', angleMode: 'rad', language, presentation: false, highContrast: false },
   };
 }
 

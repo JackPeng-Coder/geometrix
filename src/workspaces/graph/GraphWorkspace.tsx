@@ -708,6 +708,8 @@ export function GraphWorkspace() {
         angleMode={angleMode}
         grid={graph.grid}
         theme={doc.settings.theme}
+        contrast={doc.settings.highContrast}
+        presentation={doc.settings.presentation}
         selectedId={selectedId}
         data={graph.data}
         fit={graph.regression.enabled ? fit : null}

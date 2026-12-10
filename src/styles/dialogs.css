@@ -487,3 +487,17 @@
     padding-top: 9vh;
   }
 }
+
+/* Embed */
+.embed-dialog {
+  display: grid;
+  gap: 10px;
+}
+
+.embed-dialog__code {
+  min-height: 128px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  resize: vertical;
+}

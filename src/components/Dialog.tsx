@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { IconButton } from './ui';
+import { useT } from '../i18n';
 
 interface DialogProps {
   open: boolean;
@@ -22,8 +23,10 @@ export function Dialog({
   wide,
   className = '',
 }: DialogProps) {
+  const t = useT();
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -34,6 +37,21 @@ export function Dialog({
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener('keydown', handleKey);
@@ -54,6 +72,7 @@ export function Dialog({
       }}
     >
       <div
+        ref={dialogRef}
         className={`dialog ${wide ? 'dialog--wide' : ''} ${className}`.trim()}
         role="dialog"
         aria-modal="true"
@@ -66,7 +85,7 @@ export function Dialog({
             </h2>
             {subtitle ? <p className="dialog__subtitle">{subtitle}</p> : null}
           </div>
-          <IconButton ref={closeRef} icon="close" label="Close dialog" onClick={onClose} />
+          <IconButton ref={closeRef} icon="close" label={t('a11y.close')} onClick={onClose} />
         </div>
         <div className="dialog__body">{children}</div>
         {footer ? <div className="dialog__footer">{footer}</div> : null}

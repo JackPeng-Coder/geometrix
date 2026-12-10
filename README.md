@@ -25,6 +25,9 @@ no account or server, and keeps working offline after the first visit.
   PWA. No telemetry, no accounts, no runtime third-party requests.
 - **Designed, not templated.** A warm-paper canvas, an ink instrument rail, and a
   vermilion signal color; light “Paper” and dark “Ink night” themes.
+- **Presentation-ready.** A presenter mode enlarges canvas labels and hides the app
+  shell, high contrast strengthens UI and plot colors, and an embed dialog copies a
+  share-link iframe for notes or an LMS.
 
 ## Workspaces
 
@@ -146,8 +149,9 @@ npm run build
 npm run e2e
 ```
 
-- 146 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
-  adapter, export scene/PDF/TikZ/CSV writers, share codec, and viewport math.
+- 152 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
+  adapter, export scene/PDF/TikZ/CSV writers, embed codec, themes, share codec, and
+  viewport math.
 - Playwright smoke, feature, and responsive tests run in Chromium.
 - CI runs lint, typecheck, tests, build, and e2e on every push and pull request.
 - The production build precaches its assets with Workbox for offline use.

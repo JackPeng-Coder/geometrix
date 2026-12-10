@@ -21,6 +21,7 @@ import { HelpDialog } from './components/HelpDialog';
 import { CommandPalette } from './components/CommandPalette';
 import { DocumentLibrary } from './components/DocumentLibrary';
 import { ExamplesDialog } from './components/ExamplesDialog';
+import { EmbedDialog } from './components/EmbedDialog';
 import { Toast } from './components/Toast';
 import { GraphWorkspace } from './workspaces/graph/GraphWorkspace';
 import { GeometryWorkspace } from './workspaces/geometry/GeometryWorkspace';
@@ -135,7 +136,10 @@ export default function App() {
         viewport: doc.graph.viewport,
         width,
         height,
-        theme: renderTheme(doc.settings.theme),
+        theme: renderTheme(doc.settings.theme, {
+          contrast: doc.settings.highContrast,
+          presentation: doc.settings.presentation,
+        }),
         params,
         angleMode,
         grid: doc.graph.grid,
@@ -262,7 +266,11 @@ export default function App() {
   }, [redo, saveNow, setDialog, setWorkspace, shareNow, undo]);
 
   return (
-    <div className="app">
+    <div
+      className={`app${doc.settings.presentation ? ' app--presenter' : ''}${
+        doc.settings.highContrast ? ' app--contrast' : ''
+      }`}
+    >
       <a className="skip-link" href="#workspace">
         {t('workspace.graph')}
       </a>
@@ -302,8 +310,10 @@ export default function App() {
         onExportPdf={exportPdfNow}
         onExportTikz={exportTikzNow}
         onPrint={printNow}
+        onEmbed={() => setDialog('embed', true)}
         onExample={openExample}
       />
+      <EmbedDialog />
       <DocumentLibrary />
       <ExamplesDialog onOpen={openExample} />
       <Toast />

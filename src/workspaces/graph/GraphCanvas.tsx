@@ -26,6 +26,8 @@ interface GraphCanvasProps {
   angleMode: AngleMode;
   grid: GridMode;
   theme: ThemeMode;
+  contrast?: boolean;
+  presentation?: boolean;
   selectedId: string | null;
   data: Array<{ x: number; y: number }>;
   fit: RegressionResult | null;
@@ -96,7 +98,10 @@ export function GraphCanvas(props: GraphCanvasProps) {
     viewportRef.current = props.viewport;
   }, [props.viewport]);
 
-  const theme = renderTheme(props.theme);
+  const theme = renderTheme(props.theme, {
+    contrast: props.contrast,
+    presentation: props.presentation,
+  });
   const { ref, size } = useCanvasSurface(
     (ctx, width, height) => {
       hitsRef.current = drawGraphScene(ctx, {

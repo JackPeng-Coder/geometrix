@@ -348,6 +348,8 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
       theme: rawSettings.theme === 'dark' ? 'dark' : 'light',
       angleMode: rawSettings.angleMode === 'deg' ? 'deg' : 'rad',
       language,
+      presentation: rawSettings.presentation === true,
+      highContrast: rawSettings.highContrast === true,
     },
   };
 }

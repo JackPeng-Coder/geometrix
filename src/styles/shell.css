@@ -790,3 +790,61 @@
     break-inside: avoid;
   }
 }
+
+/* ---------- Presenter mode ---------- */
+.app--presenter {
+  grid-template-columns: 1fr;
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+}
+
+.app--presenter .rail,
+.app--presenter .statusbar,
+.app--presenter .workspace-panel {
+  display: none;
+}
+
+.app--presenter .workspace {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.app--presenter .canvas-hint {
+  font-size: 12px;
+}
+
+/* ---------- High contrast ---------- */
+.app--contrast {
+  --line: #000000;
+  --line-strong: #000000;
+  --text: #000000;
+  --text-2: #1a1a1a;
+  --muted: #333333;
+  --paper: #ffffff;
+  --paper-2: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #ffffff;
+  --panel-3: #f2f2f2;
+  --input-bg: #ffffff;
+  --canvas: #ffffff;
+  --focus: #0044cc;
+}
+
+[data-theme='dark'] .app--contrast {
+  --line: #ffffff;
+  --line-strong: #ffffff;
+  --text: #ffffff;
+  --text-2: #f0f0f0;
+  --muted: #d0d0d0;
+  --paper: #000000;
+  --paper-2: #000000;
+  --panel: #000000;
+  --panel-2: #000000;
+  --panel-3: #161616;
+  --input-bg: #000000;
+  --canvas: #000000;
+  --focus: #66aaff;
+}
+
+.app--contrast :focus-visible {
+  outline-width: 3px;
+}

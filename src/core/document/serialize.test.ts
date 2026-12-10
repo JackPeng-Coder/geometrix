@@ -7,6 +7,8 @@ describe('document serialization', () => {
     const doc = createDefaultDocument('zh');
     doc.title = 'Circles and waves';
     doc.settings.theme = 'dark';
+    doc.settings.presentation = true;
+    doc.settings.highContrast = true;
     doc.graph.expressions.push(createGraphExpression('y = cos(x)', 3));
 
     const restored = deserializeDocument(serializeDocument(doc));
@@ -14,6 +16,8 @@ describe('document serialization', () => {
     expect(restored.title).toBe('Circles and waves');
     expect(restored.settings.theme).toBe('dark');
     expect(restored.settings.language).toBe('zh');
+    expect(restored.settings.presentation).toBe(true);
+    expect(restored.settings.highContrast).toBe(true);
     expect(restored.graph.expressions.map((e) => e.source)).toEqual([
       'y = sin(x)',
       'x^2 + y^2 = 9',

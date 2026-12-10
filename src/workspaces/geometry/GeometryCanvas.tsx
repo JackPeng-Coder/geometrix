@@ -24,6 +24,8 @@ interface GeometryCanvasProps {
   computed: Record<string, GeometryComputed>;
   viewport: ViewportState;
   theme: ThemeMode;
+  contrast?: boolean;
+  presentation?: boolean;
   selectedId: string | null;
   tool: GeometryTool;
   showGrid: boolean;
@@ -65,7 +67,10 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
     viewportRef.current = props.viewport;
   }, [props.viewport]);
 
-  const theme = renderTheme(props.theme);
+  const theme = renderTheme(props.theme, {
+    contrast: props.contrast,
+    presentation: props.presentation,
+  });
 
   const { ref, size } = useCanvasSurface(
     (ctx, width, height) => {

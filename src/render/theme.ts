@@ -60,8 +60,44 @@ const DARK: RenderTheme = {
   fontMono: '11px "JetBrains Mono Variable", ui-monospace, monospace',
 };
 
-export function renderTheme(mode: ThemeMode): RenderTheme {
-  return mode === 'dark' ? DARK : LIGHT;
+export interface ThemeOptions {
+  contrast?: boolean;
+  presentation?: boolean;
+}
+
+export function renderTheme(mode: ThemeMode, options: ThemeOptions = {}): RenderTheme {
+  const base = mode === 'dark' ? DARK : LIGHT;
+  if (!options.contrast && !options.presentation) return base;
+  const contrast = options.contrast
+    ? mode === 'dark'
+      ? {
+          gridMinor: 'rgba(255, 255, 255, 0.18)',
+          gridMajor: 'rgba(255, 255, 255, 0.34)',
+          axis: '#ffffff',
+          label: '#ffffff',
+          text: '#ffffff',
+          muted: '#ded8cb',
+          pointStroke: '#000000',
+          halo: '#121316',
+        }
+      : {
+          gridMinor: 'rgba(0, 0, 0, 0.16)',
+          gridMajor: 'rgba(0, 0, 0, 0.3)',
+          axis: '#000000',
+          label: '#000000',
+          text: '#000000',
+          muted: '#33312d',
+          pointStroke: '#ffffff',
+          halo: '#ffffff',
+        }
+    : {};
+  const presentation = options.presentation
+    ? {
+        fontUi: '13px "Inter Variable", Inter, system-ui, sans-serif',
+        fontMono: '13px "JetBrains Mono Variable", ui-monospace, monospace',
+      }
+    : {};
+  return { ...base, ...contrast, ...presentation };
 }
 
 export function withAlpha(hex: string, alpha: number): string {

@@ -1,7 +1,7 @@
 import { useAppStore } from '../state/store';
 import { useT } from '../i18n';
 import { Dialog } from './Dialog';
-import { Segmented } from './ui';
+import { Segmented, Switch } from './ui';
 import type { GridMode, Language, ThemeMode } from '../core/document/types';
 
 export function SettingsDialog() {
@@ -15,10 +15,7 @@ export function SettingsDialog() {
   const updateDoc = useAppStore((state) => state.updateDoc);
 
   const setGrid = (grid: GridMode) => {
-    updateDoc(
-      (current) => ({ ...current, graph: { ...current.graph, grid } }),
-      { history: true },
-    );
+    updateDoc((current) => ({ ...current, graph: { ...current.graph, grid } }), { history: true });
   };
 
   return (
@@ -53,6 +50,38 @@ export function SettingsDialog() {
                 { value: 'en', label: t('settings.language.en') },
                 { value: 'zh', label: t('settings.language.zh') },
               ]}
+            />
+          </div>
+          <div className="settings-row">
+            <span>{t('settings.presentation')}</span>
+            <Switch
+              checked={doc.settings.presentation}
+              label={t('settings.presentation')}
+              onChange={(presentation) =>
+                updateDoc(
+                  (current) => ({
+                    ...current,
+                    settings: { ...current.settings, presentation },
+                  }),
+                  { history: true },
+                )
+              }
+            />
+          </div>
+          <div className="settings-row">
+            <span>{t('settings.highContrast')}</span>
+            <Switch
+              checked={doc.settings.highContrast}
+              label={t('settings.highContrast')}
+              onChange={(highContrast) =>
+                updateDoc(
+                  (current) => ({
+                    ...current,
+                    settings: { ...current.settings, highContrast },
+                  }),
+                  { history: true },
+                )
+              }
             />
           </div>
         </section>
@@ -122,9 +151,7 @@ export function SettingsDialog() {
           <span className="eyebrow">{t('settings.about')}</span>
           <p>{t('settings.about.body')}</p>
           <div className="settings-about__meta">
-            <span>
-              {t('settings.version')} 1.0.0
-            </span>
+            <span>{t('settings.version')} 1.0.0</span>
             <span>{t('settings.license')}</span>
             <a href="https://github.com/JackPeng-Coder/geometrix" target="_blank" rel="noreferrer">
               GitHub ↗

@@ -129,6 +129,8 @@ export interface DocumentSettings {
   theme: ThemeMode;
   angleMode: AngleMode;
   language: Language;
+  presentation: boolean;
+  highContrast: boolean;
 }
 
 export interface GraphDocument {

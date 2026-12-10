@@ -247,6 +247,9 @@ Persistence layers:
   a standalone TikZ document. Both exporters live in `core/export`, the intentional
   browser-facing exception noted above, and share the SVG as a single source of truth.
 - `csv.ts` writes data-table points as UTF-8 CSV with `x,y` headers and quote escaping.
+- `renderTheme(mode, options)` accepts `contrast` and `presentation` flags that feed the
+  same canvas and SVG renderers. `document/embed.ts` escapes share URLs and titles into
+  an iframe snippet; the embed dialog is opened from the command palette.
 - `@media print` in `shell.css` hides the rail, top bar, status bar, panel, and overlays
   so the current canvas fills the printed page.
 - `src/render/mathLatex.ts` — best-effort expression-to-KaTeX conversion for the graph

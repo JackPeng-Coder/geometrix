@@ -1074,6 +1074,8 @@ export function GeometryWorkspace() {
         computed={computed}
         viewport={doc.geometry.viewport}
         theme={doc.settings.theme}
+        contrast={doc.settings.highContrast}
+        presentation={doc.settings.presentation}
         selectedId={selectedObjectId}
         tool={tool}
         ignoreHitId={tool === 'intersection' && shapeSelection.length === 1 ? shapeSelection[0] : null}

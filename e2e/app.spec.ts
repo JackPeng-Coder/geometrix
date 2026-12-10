@@ -103,17 +103,17 @@ test('graph workspace plots expressions and survives a full workspace tour', asy
   await page.locator('.topbar button[data-action="settings"]').click();
   await page.locator('button[data-value="dark"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Close dialog' }).click();
+  await page.locator('.dialog__header button').click();
   await page.waitForTimeout(300);
 
   await page.locator('.topbar button[data-action="settings"]').click();
   await page.locator('button[data-value="zh"]').click();
-  await page.getByRole('button', { name: 'Close dialog' }).click();
+  await page.locator('.dialog__header button').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
   await page.locator('.topbar button[data-action="settings"]').click();
   await page.locator('button[data-value="en"]').click();
   await page.locator('button[data-value="light"]').click();
-  await page.getByRole('button', { name: 'Close dialog' }).click();
+  await page.locator('.dialog__header button').click();
 
   expect(errors).toEqual([]);
 });

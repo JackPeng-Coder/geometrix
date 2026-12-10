@@ -24,6 +24,7 @@ interface CommandPaletteProps {
   onExportPdf: () => void;
   onExportTikz: () => void;
   onPrint: () => void;
+  onEmbed: () => void;
   onExample: (id: string) => void;
 }
 
@@ -36,6 +37,7 @@ export function CommandPalette({
   onExportPdf,
   onExportTikz,
   onPrint,
+  onEmbed,
   onExample,
 }: CommandPaletteProps) {
   const t = useT();
@@ -149,6 +151,13 @@ export function CommandPalette({
         action: onPrint,
       },
       {
+        id: 'embed',
+        label: t('palette.command.embed'),
+        group: t('palette.actions'),
+        icon: 'external',
+        action: onEmbed,
+      },
+      {
         id: 'settings',
         label: t('palette.command.settings'),
         group: t('palette.actions'),
@@ -182,6 +191,7 @@ export function CommandPalette({
   }, [
     onExample,
     onExport,
+    onEmbed,
     onExportPdf,
     onExportSvg,
     onExportTikz,

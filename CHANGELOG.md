@@ -25,6 +25,9 @@ All notable changes to Geometrix are documented here. The format follows
   All export actions are in the top bar and command palette.
 - Graph data CSV export: UTF-8 with a byte-order mark, `x,y` headers, RFC-style quote
   escaping, and a download action in the data panel.
+- Presentation and embedding: a persisted presenter mode with larger canvas labels and
+  a chrome-free workspace, high-contrast UI and plot palettes, an iframe embed dialog
+  with copy support, and a Tab focus trap in dialogs.
 - Vector operations: dot product, 2D cross product, magnitude, and scalar multiplication
   with a configurable factor. Scalar results render as measurement labels and persist.
 - CAS equation system solving, polynomial/rational inequality solving with interval

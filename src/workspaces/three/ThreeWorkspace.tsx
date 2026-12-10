@@ -737,6 +737,8 @@ export function ThreeWorkspace() {
         zScale={three.zScale}
         zRange={three.zRange}
         theme={doc.settings.theme}
+        contrast={doc.settings.highContrast}
+        presentation={doc.settings.presentation}
         resetSignal={resetSignal}
         onAutoRange={setAutoRange}
         onErrors={setErrors}

@@ -26,6 +26,8 @@ interface ThreeCanvasProps {
   zScale: number;
   zRange: [number, number] | null;
   theme: ThemeMode;
+  contrast?: boolean;
+  presentation?: boolean;
   resetSignal: number;
   onAutoRange: (range: { min: number; max: number }) => void;
   onErrors: (errors: Record<string, string>) => void;
@@ -82,7 +84,10 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
   const controlsRef = useRef<OrbitControls | null>(null);
   const contentRef = useRef<THREE.Group | null>(null);
   const helpersRef = useRef<THREE.Group | null>(null);
-  const theme = renderTheme(props.theme);
+  const theme = renderTheme(props.theme, {
+    contrast: props.contrast,
+    presentation: props.presentation,
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;

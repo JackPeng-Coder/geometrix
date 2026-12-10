@@ -253,6 +253,46 @@ test('graph exports PDF and TikZ and prints the current view', async ({ page }) 
   await page.emulateMedia({ media: 'screen' });
 });
 
+test('presenter mode, high contrast, and embed code work', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  const app = page.locator('.app');
+  const settings = page.locator('.topbar button[aria-label="Settings"]');
+  const dialog = page.locator('.dialog');
+
+  await settings.click();
+  await dialog.getByRole('switch', { name: 'Presenter mode' }).click();
+  await dialog.getByRole('switch', { name: 'High contrast' }).click();
+  await expect(app).toHaveClass(/app--presenter/);
+  await expect(app).toHaveClass(/app--contrast/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.rail')).toBeHidden();
+  await expect(page.locator('.workspace-panel')).toBeHidden();
+  await expect(page.locator('.canvas-area canvas')).toBeVisible();
+
+  await settings.click();
+  await dialog.getByRole('switch', { name: 'Presenter mode' }).click();
+  await dialog.getByRole('switch', { name: 'High contrast' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.rail')).toBeVisible();
+  await expect(app).not.toHaveClass(/app--presenter/);
+
+  await page.keyboard.press('Control+K');
+  await page.locator('.palette__search input').fill('embed');
+  await page.getByRole('button', { name: 'Copy embed code' }).click();
+  const code = page.locator('.embed-dialog__code');
+  await expect(code).toBeVisible();
+  await expect(code).toHaveValue(/<iframe src="http/);
+  await expect(code).toHaveValue(/title="Untitled exploration"/);
+  await page.keyboard.press('Escape');
+  await expect(code).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('data panel exports the current points as CSV', async ({ page }) => {
   await page.goto('/');
   await openExample(page, 'Regression Lab');

@@ -30,6 +30,7 @@ interface AppState {
   helpOpen: boolean;
   libraryOpen: boolean;
   examplesOpen: boolean;
+  embedOpen: boolean;
   panelOpen: boolean;
   toast: ToastMessage | null;
   lastSavedAt: number | null;
@@ -48,7 +49,10 @@ interface AppState {
   setTheme: (theme: ThemeMode) => void;
   setLanguage: (language: 'en' | 'zh') => void;
   setAngleMode: (mode: 'rad' | 'deg') => void;
-  setDialog: (dialog: 'palette' | 'settings' | 'help' | 'library' | 'examples', open: boolean) => void;
+  setDialog: (
+    dialog: 'palette' | 'settings' | 'help' | 'library' | 'examples' | 'embed',
+    open: boolean,
+  ) => void;
   setPanelOpen: (open: boolean) => void;
   showToast: (message: string, kind?: ToastKind) => void;
   dismissToast: () => void;
@@ -77,6 +81,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   helpOpen: false,
   libraryOpen: false,
   examplesOpen: false,
+  embedOpen: false,
   panelOpen: false,
   toast: null,
   lastSavedAt: null,
@@ -172,6 +177,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       help: 'helpOpen',
       library: 'libraryOpen',
       examples: 'examplesOpen',
+      embed: 'embedOpen',
     } as const;
     set({ [mapping[dialog]]: open } as Partial<AppState>);
   },
