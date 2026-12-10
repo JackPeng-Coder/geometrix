@@ -16,6 +16,11 @@ import {
 } from '../../core/geometry';
 import { instantiateGeometryMacro, recordGeometryMacro } from '../../core/geometry/macros';
 import { createId } from '../../core/document/defaults';
+import {
+  mergeGeometryWorkbook,
+  parseGeometryWorkbook,
+  serializeGeometryWorkbook,
+} from '../../core/document/workbook';
 import { copyText } from '../../core/export/png';
 import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
@@ -122,6 +127,7 @@ export function GeometryWorkspace() {
   const [previewCursor, setPreviewCursor] = useState<Vec2 | null>(null);
   const [replayCount, setReplayCount] = useState<number | null>(null);
   const backgroundInputRef = useRef<HTMLInputElement>(null);
+  const workbookInputRef = useRef<HTMLInputElement>(null);
 
   const objects = doc.geometry.objects;
   const displayObjects = replayCount === null ? objects : objects.slice(0, replayCount);
@@ -267,10 +273,46 @@ export function GeometryWorkspace() {
   };
 
   const copyScript = () => {
-    const script = JSON.stringify({ version: 1, objects }, null, 2);
+    const script = serializeGeometryWorkbook(doc);
     void copyText(script).then((ok) =>
       showToast(ok ? t('geometry.script.copied') : t('toast.shareFailed'), ok ? 'success' : 'error'),
     );
+  };
+
+  const importWorkbook = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const result = parseGeometryWorkbook(await file.text());
+      if (!result.ok) {
+        showToast(t('geometry.workbook.failed'), 'error');
+        return;
+      }
+      const merged = mergeGeometryWorkbook(doc, result.workbook, (prefix) => createId(prefix));
+      if (!merged.objects.length && !merged.macros.length) {
+        showToast(t('geometry.workbook.empty'), 'error');
+        return;
+      }
+      updateDoc(
+        (current) => ({
+          ...current,
+          geometry: {
+            ...current.geometry,
+            objects: [...current.geometry.objects, ...merged.objects],
+            macros: [...current.geometry.macros, ...merged.macros],
+          },
+        }),
+        { history: true },
+      );
+      showToast(
+        t('geometry.workbook.imported', {
+          objects: merged.objects.length,
+          macros: merged.macros.length,
+        }),
+        'success',
+      );
+    } catch {
+      showToast(t('geometry.workbook.failed'), 'error');
+    }
   };
 
   const toggleReplay = () => {
@@ -1092,6 +1134,17 @@ export function GeometryWorkspace() {
             </>
           ) : (
             <section className="panel__section">
+              <input
+                ref={workbookInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                aria-label={t('geometry.workbook.import')}
+                onChange={(event) => {
+                  void importWorkbook(event.target.files?.[0]);
+                  event.target.value = '';
+                }}
+              />
               <div className="section-title">
                 <h3>{t('geometry.protocol')}</h3>
                 <div className="protocol-actions">
@@ -1101,6 +1154,12 @@ export function GeometryWorkspace() {
                     label={t('geometry.script.copy')}
                     onClick={copyScript}
                     disabled={!objects.length}
+                  />
+                  <IconButton
+                    icon="folder"
+                    size={14}
+                    label={t('geometry.workbook.import')}
+                    onClick={() => workbookInputRef.current?.click()}
                   />
                   <IconButton
                     icon={replayCount === null ? 'play' : 'pause'}

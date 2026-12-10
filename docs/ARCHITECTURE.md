@@ -266,6 +266,9 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
   downscales to at most 1024 px, re-encodes WebP with quality fallbacks, and caps the
   embedded data URL. `geometry.backgroundImage` stores the data URL plus world-space
   center/size/opacity; `geometryScene` draws it between the canvas fill and the grid.
+- `core/document/workbook.ts` defines the versioned geometry workbook, validates imports
+  through `normalizeDocument`, and merges objects/macros with fresh ids, remapped parents
+  and inputs, unique names, and document limits.
 - `core/geometry/macros.ts` records an object plus its ancestor subgraph, marks free
   points as macro inputs, and stamps copies with fresh ids, remapped parents, unique
   names, and a translation offset. Macros persist inside `geometry.macros`.

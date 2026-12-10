@@ -548,10 +548,7 @@ test('3D animation timeline drives curves and trails', async ({ page }) => {
   await panel.getByLabel('Speed').fill('2');
   await expect(panel.getByLabel('Speed')).toHaveValue('2');
   await panel.getByRole('switch', { name: 'Loop' }).click();
-  await expect(panel.getByRole('switch', { name: 'Loop' })).toHaveAttribute(
-    'aria-checked',
-    'false',
-  );
+  await expect(panel.getByRole('switch', { name: 'Loop' })).toHaveAttribute('aria-checked', 'false');
 
   await panel.getByRole('button', { name: 'Add curve' }).click();
   const trace = panel.getByRole('button', { name: 'Toggle curve trail' });
@@ -1016,7 +1013,7 @@ test('geometry copies and replays the construction protocol', async ({ page }) =
   const count = await page.locator('.protocol-list li').count();
   expect(count).toBeGreaterThan(2);
 
-  await page.getByRole('button', { name: 'Copy construction script' }).click();
+  await page.getByRole('button', { name: 'Copy geometry workbook' }).click();
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain('"objects"');
   expect(clipboard).toContain('"type": "point"');
@@ -1027,6 +1024,57 @@ test('geometry copies and replays the construction protocol', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Stop replay' })).toBeVisible();
   await page.getByRole('button', { name: 'Stop replay' }).click();
   await expect(page.getByRole('button', { name: 'Replay construction' })).toBeVisible();
+});
+
+test('geometry workbook imports into a new document with remapped ids', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  await page.locator('.object-row').filter({ hasText: 'M' }).first().click();
+  await page.getByRole('button', { name: 'Record tool' }).click();
+  await expect(page.locator('.macro-row')).toHaveCount(1);
+  await page.getByRole('tab', { name: 'Construction protocol' }).click();
+
+  await page.getByRole('button', { name: 'Copy geometry workbook' }).click();
+  let workbook = '';
+  await expect
+    .poll(async () => {
+      workbook = await page.evaluate(() => navigator.clipboard.readText());
+      return workbook;
+    })
+    .toContain('"macros"');
+
+  await page.keyboard.press('Control+K');
+  await page.locator('.palette__search input').fill('new');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const before = await page.locator('.object-row').count();
+  const importFile = () =>
+    page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles({
+      name: 'workbook.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(workbook, 'utf8'),
+    });
+  await page.getByRole('tab', { name: 'Construction protocol' }).click();
+  await importFile();
+  await page.getByRole('tab', { name: 'Objects', exact: true }).click();
+  await expect.poll(() => page.locator('.object-row').count()).toBe(before + 8);
+  await expect(page.locator('.object-name').filter({ hasText: /^A2$/ })).toHaveCount(1);
+  await expect(page.locator('.macro-row')).toHaveCount(1);
+  await expect(page.locator('.macro-row')).toContainText('Tool 1');
+
+  await page.getByRole('tab', { name: 'Construction protocol' }).click();
+  await importFile();
+  await page.getByRole('tab', { name: 'Objects', exact: true }).click();
+  await expect.poll(() => page.locator('.object-row').count()).toBe(before + 16);
+  await expect(page.locator('.macro-row')).toHaveCount(2);
+  expect(errors).toEqual([]);
 });
 
 test('geometry records and inserts a custom construction tool', async ({ page }) => {
