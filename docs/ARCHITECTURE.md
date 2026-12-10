@@ -188,6 +188,10 @@ polygon meshes from the transformed points.
 `buildParametricSurface` samples three `u`/`v` expressions over their ranges into the
 same `SurfaceMesh` shape, skipping quads with any non-finite sample. It shares the
 z-range, z-scale, resolution, opacity, and wireframe controls with explicit surfaces.
+`export.ts` serializes indexed triangle meshes as ASCII STL (with computed facet
+normals) or Wavefront OBJ (named groups and 1-based vertex offsets). The workspace
+rebuilds only visible explicit, parametric, and implicit meshes plus filled polygons, so
+curves and point markers are intentionally excluded from printable output.
 `implicit.ts` uses marching tetrahedra over a sampled `F(x,y,z)` lattice: six
 tetrahedra per cell, sign-change triangles or quads, vertex deduplication by rounded
 position, and indexed normals. The resolution is capped lower than explicit surfaces

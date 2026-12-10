@@ -10,7 +10,12 @@ import type {
 } from '../../core/document/types';
 import { PALETTE } from '../../core/document/types';
 import { createId } from '../../core/document/defaults';
-import { nextThreeName } from '../../core/three/objects';
+import { applyThreeTransform, nextThreeName, triangleIndices } from '../../core/three/objects';
+import { buildImplicitSurface } from '../../core/three/implicit';
+import { buildParametricSurface, buildSurface } from '../../core/three/surface';
+import { countTriangles, meshesToObj, meshesToStl } from '../../core/three/export';
+import type { ExportMesh } from '../../core/three/export';
+import { downloadText, sanitizeFilename } from '../../core/export/png';
 import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
 import { Button, IconButton, Switch } from '../../components/ui';
@@ -37,6 +42,7 @@ export function ThreeWorkspace() {
   const updateDoc = useAppStore((state) => state.updateDoc);
   const beginTransaction = useAppStore((state) => state.beginTransaction);
   const setDialog = useAppStore((state) => state.setDialog);
+  const showToast = useAppStore((state) => state.showToast);
   const panelOpen = useAppStore((state) => state.panelOpen);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [autoRange, setAutoRange] = useState({ min: -1, max: 1 });
@@ -311,6 +317,109 @@ export function ThreeWorkspace() {
       next[axis] = Number.isFinite(value) ? value : 0;
       return { ...current, transform: { ...current.transform, [kind]: next } };
     }, false);
+  };
+
+  const mapHeights = (positions: Float32Array, zMin: number, zMax: number): Float32Array => {
+    const mapped = new Float32Array(positions);
+    for (let index = 0; index < mapped.length; index += 3) {
+      const z = mapped[index + 1] ?? 0;
+      let value = z;
+      if (three.zRange) {
+        const span = zMax - zMin;
+        const ratio = span < 1e-9 ? 0.5 : (z - zMin) / span;
+        value = three.zRange[0] + ratio * (three.zRange[1] - three.zRange[0]);
+      }
+      mapped[index + 1] = value * three.zScale;
+    }
+    return mapped;
+  };
+
+  const buildExportMeshes = (): ExportMesh[] => {
+    const meshes: ExportMesh[] = [];
+    three.surfaces.forEach((surface, index) => {
+      if (surface.hidden) return;
+      const compiled = compileSurface(surface.source);
+      if (!compiled) return;
+      const mesh = buildSurface(compiled, { xMin: -7, xMax: 7, yMin: -7, yMax: 7 }, three.resolution);
+      if (!mesh.validCells) return;
+      meshes.push({
+        name: `${surface.source || `surface_${index + 1}`}`,
+        positions: mapHeights(mesh.positions, mesh.zMin, mesh.zMax),
+        indices: mesh.indices,
+      });
+    });
+    three.parametricSurfaces.forEach((surface, index) => {
+      if (surface.hidden) return;
+      const parsed = parseParametricSurface(surface.source);
+      if (!parsed) return;
+      const mesh = buildParametricSurface(
+        parsed.x,
+        parsed.y,
+        parsed.z,
+        [surface.uMin, surface.uMax],
+        [surface.vMin, surface.vMax],
+        Math.min(120, three.resolution),
+      );
+      if (!mesh.validCells) return;
+      meshes.push({
+        name: `parametric_${index + 1}`,
+        positions: mapHeights(mesh.positions, mesh.zMin, mesh.zMax),
+        indices: mesh.indices,
+      });
+    });
+    three.implicitSurfaces.forEach((surface, index) => {
+      if (surface.hidden) return;
+      const compiled = compileImplicitSurface(surface.source);
+      if (!compiled) return;
+      const mesh = buildImplicitSurface(
+        compiled,
+        {
+          xMin: surface.xMin,
+          xMax: surface.xMax,
+          yMin: surface.yMin,
+          yMax: surface.yMax,
+          zMin: surface.zMin,
+          zMax: surface.zMax,
+        },
+        Math.min(48, three.resolution),
+      );
+      if (!mesh.triangles) return;
+      meshes.push({
+        name: `implicit_${index + 1}`,
+        positions: mapHeights(mesh.positions, surface.zMin, surface.zMax),
+        indices: mesh.indices,
+      });
+    });
+    three.objects.forEach((object) => {
+      if (object.hidden || object.type !== 'polygon') return;
+      const points = object.points.map((point) => applyThreeTransform(point, three.transform));
+      const positions = new Float32Array(points.length * 3);
+      points.forEach((point, index) => {
+        positions[index * 3] = point[0];
+        positions[index * 3 + 1] = point[1];
+        positions[index * 3 + 2] = point[2];
+      });
+      meshes.push({ name: object.name, positions, indices: triangleIndices(points.length) });
+    });
+    return meshes;
+  };
+
+  const exportThree = (format: 'stl' | 'obj') => {
+    const meshes = buildExportMeshes();
+    if (!meshes.length) {
+      showToast(t('three.export.empty'), 'error');
+      return;
+    }
+    const text = format === 'stl' ? meshesToStl(meshes, doc.title) : meshesToObj(meshes, doc.title);
+    downloadText(
+      text,
+      `${sanitizeFilename(doc.title)}.${format}`,
+      format === 'stl' ? 'model/stl' : 'text/plain',
+    );
+    showToast(
+      t('toast.threeExported', { format: format.toUpperCase(), triangles: countTriangles(meshes) }),
+      'success',
+    );
   };
 
   const selectedObject = three.objects.find((object) => object.id === selectedObjectId);
@@ -975,6 +1084,22 @@ export function ThreeWorkspace() {
               </label>
             </div>
             <p className="hint">{t('three.transformHint')}</p>
+          </section>
+
+          <section className="panel__section">
+            <div className="section-title">
+              <h3>{t('three.export')}</h3>
+              <span className="eyebrow">STL / OBJ</span>
+            </div>
+            <div className="three-export-actions">
+              <Button size="sm" variant="secondary" icon="download" onClick={() => exportThree('stl')}>
+                {t('three.export.stl')}
+              </Button>
+              <Button size="sm" variant="secondary" icon="download" onClick={() => exportThree('obj')}>
+                {t('three.export.obj')}
+              </Button>
+            </div>
+            <p className="hint">{t('three.export.hint')}</p>
           </section>
 
           <section className="panel__section">

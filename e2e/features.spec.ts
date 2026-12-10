@@ -520,6 +520,42 @@ test('3D objects and transforms render without errors', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('3D workspace exports STL and OBJ meshes', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="3D"]').click();
+  const panel = page.locator('.three-panel');
+  await panel.getByRole('button', { name: 'Polygon', exact: true }).click();
+
+  const stlPromise = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Export STL', exact: true }).click();
+  const stlDownload = await stlPromise;
+  expect(stlDownload.suggestedFilename()).toMatch(/\.stl$/);
+  const stlPath = await stlDownload.path();
+  const stl = await readFile(stlPath!, 'utf8');
+  expect(stl).toContain('solid Untitled_exploration');
+  expect(stl).toContain('facet normal');
+  expect(stl).toContain('vertex');
+  expect(stl.trim().endsWith('endsolid Untitled_exploration')).toBe(true);
+  expect(stl.length).toBeGreaterThan(10000);
+
+  const objPromise = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Export OBJ', exact: true }).click();
+  const objDownload = await objPromise;
+  expect(objDownload.suggestedFilename()).toMatch(/\.obj$/);
+  const objPath = await objDownload.path();
+  const obj = await readFile(objPath!, 'utf8');
+  expect(obj).toContain('o Untitled_exploration');
+  expect(obj).toMatch(/^g /m);
+  expect(obj).toMatch(/^v /m);
+  expect(obj).toMatch(/^f /m);
+  expect(errors).toEqual([]);
+});
+
 test('geometry segment construction uses existing points', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();

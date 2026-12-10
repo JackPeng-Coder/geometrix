@@ -289,3 +289,9 @@
   padding: 1px 4px;
   font-size: 9.5px;
 }
+
+.three-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
