@@ -319,6 +319,12 @@ export const en = {
   'geometry.ggb.failed': 'Could not import that GeoGebra file.',
   'geometry.ggb.hint':
     'Reads geogebra.xml from the ZIP and imports supported points, lines, circles, polygons, vectors, text, functions, and numeric values. Unsupported elements are skipped.',
+  'geometry.gsp': "Geometer's Sketchpad",
+  'geometry.gsp.import': 'Import .gsp',
+  'geometry.gsp.imported': 'Imported {objects} objects ({skipped} skipped).',
+  'geometry.gsp.failed': 'Could not import that Geometer\u2019s Sketchpad file.',
+  'geometry.gsp.hint':
+    'Reads GSP4 object groups and imports supported points, segments, lines, rays, circles, polygons, arcs, angles, text, labels, colors, and hidden state. Unsupported constructions are skipped.',
   'geometry.background': 'Background image',
   'geometry.background.import': 'Import image',
   'geometry.background.replace': 'Replace',

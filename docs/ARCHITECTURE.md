@@ -287,6 +287,11 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
   elements into geometry additions and validated graph sources. The parser is loaded
   dynamically from the geometry workspace so ZIP/XML dependencies stay out of the initial
   bundle.
+- `core/import/gsp.ts` parses the native GSP4 record stream without executing code,
+  bounds record/group/object counts, validates indexed paths, maps object-group headers,
+  styles, labels, rich text, and supported geometry, then fits the imported screen
+  coordinates into a world viewport. The parser is dynamically imported from the geometry
+  workspace and reports unsupported constructions as skipped objects.
 - `core/geometry/geojson.ts` exports visible computed geometry as RFC 7946 features,
   clipping infinite lines to the viewport, approximating circles/arcs/conics, and
   attaching style and circle metadata. Import validates every coordinate/feature before

@@ -32,6 +32,66 @@ async function addGraphExpression(
   return row;
 }
 
+function gspFile(): Buffer {
+  const record = (type: number, payload = Buffer.alloc(0)) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32LE(payload.length, 0);
+    head.writeUInt32LE(type, 4);
+    const body = Buffer.concat([head, payload]);
+    return body.length % 2 ? Buffer.concat([body, Buffer.from([0])]) : body;
+  };
+  const color = (red: number, green: number, blue: number) => (red | (green << 8) | (blue << 16)) >>> 0;
+  const header = (kind: number, hidden = false, rgb: [number, number, number] = [0, 0, 0]) => {
+    const payload = Buffer.alloc(28);
+    payload.writeUInt32LE((kind | (hidden ? 0x10000 : 0)) >>> 0, 0);
+    payload.writeUInt32LE(0x02210004, 8);
+    payload.writeUInt32LE(color(...rgb), 12);
+    payload.writeUInt32LE(0x2039ffff, 16);
+    return payload;
+  };
+  const group = (kind: number, records: Buffer[], hidden = false, rgb?: [number, number, number]) =>
+    Buffer.concat([record(0x07d0, header(kind, hidden, rgb)), ...records, record(0x07d7)]);
+  const point = (x: number, y: number) => {
+    const payload = Buffer.alloc(16);
+    payload.writeDoubleLE(x, 0);
+    payload.writeDoubleLE(y, 8);
+    return payload;
+  };
+  const label = (name: string) => {
+    const bytes = Buffer.from(name, 'utf8');
+    const payload = Buffer.alloc(24 + bytes.length);
+    payload.writeUInt16LE(bytes.length, 22);
+    bytes.copy(payload, 24);
+    return payload;
+  };
+  const refs = (...ids: number[]) => {
+    const payload = Buffer.alloc(4 + ids.length * 4);
+    payload.writeUInt32LE(ids.length, 0);
+    ids.forEach((id, index) => payload.writeUInt32LE(id, 4 + index * 4));
+    return payload;
+  };
+  const text = (content: string, x: number, y: number) => {
+    const prefix = Buffer.alloc(16);
+    prefix.writeUInt32LE(0x08fc, 0);
+    prefix.writeUInt32LE(32, 4);
+    prefix.writeUInt32LE(4, 8);
+    prefix.writeInt16LE(x, 12);
+    prefix.writeInt16LE(y, 14);
+    return Buffer.concat([prefix, Buffer.from(`<VL<T4x${content}>>`, 'utf8')]);
+  };
+  return Buffer.concat([
+    Buffer.from('GSP4'),
+    group(0, [record(0x0899, point(100, 100)), record(0x07d5, label('A'))], false, [255, 0, 0]),
+    group(0, [record(0x0899, point(300, 100)), record(0x07d5, label('B'))], true, [45, 93, 168]),
+    group(0, [record(0x0899, point(100, 300)), record(0x07d5, label('C'))], false, [0, 170, 0]),
+    group(2, [record(0x07d2, refs(1, 2)), record(0x07d5, label('s'))], false, [128, 0, 0]),
+    group(3, [record(0x07d2, refs(1, 3)), record(0x07d5, label('c'))], false, [0, 128, 128]),
+    group(8, [record(0x07d2, refs(1, 2, 3))]),
+    group(0, [record(0x08fc, text('Sketchpad', 50, 50)), record(0x07d5, label('note'))]),
+    group(999, [record(0x07d2, refs(1))]),
+  ]);
+}
+
 async function setCasInput(
   page: import('@playwright/test').Page,
   source: string,
@@ -1217,6 +1277,39 @@ test('geometry imports native GeoGebra .ggb archives', async ({ page }) => {
     buffer: Buffer.from('not a zip'),
   });
   await expect(page.locator('.toast')).toContainText('Could not import that GeoGebra file');
+  await expect(page.locator('.object-row')).toHaveCount(after);
+  expect(errors).toEqual([]);
+});
+
+test('geometry imports native Geometer\u2019s Sketchpad .gsp files', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const before = await page.locator('.object-row').count();
+  const input = page.locator('input[type="file"][accept*=".gsp"]');
+  await input.setInputFiles({
+    name: 'sketch.gsp',
+    mimeType: 'application/octet-stream',
+    buffer: gspFile(),
+  });
+  await expect.poll(() => page.locator('.object-row').count()).toBe(before + 7);
+  await expect(page.locator('.object-name').filter({ hasText: /^A2$/ })).toHaveCount(1);
+  await expect(page.locator('.object-name').filter({ hasText: /^B2$/ })).toHaveCount(1);
+  await expect(page.locator('.object-name').filter({ hasText: /^C2$/ })).toHaveCount(1);
+  await expect(page.locator('.object-name').filter({ hasText: /^note$/ })).toHaveCount(1);
+  await expect(page.locator('.toast')).toContainText('Imported 7 objects (1 skipped)');
+
+  const after = await page.locator('.object-row').count();
+  await input.setInputFiles({
+    name: 'invalid.gsp',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('not a sketchpad file'),
+  });
+  await expect(page.locator('.toast')).toContainText('Could not import that Geometer');
   await expect(page.locator('.object-row')).toHaveCount(after);
   expect(errors).toEqual([]);
 });

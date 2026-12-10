@@ -133,6 +133,7 @@ export function GeometryWorkspace() {
   const workbookInputRef = useRef<HTMLInputElement>(null);
   const geojsonInputRef = useRef<HTMLInputElement>(null);
   const ggbInputRef = useRef<HTMLInputElement>(null);
+  const gspInputRef = useRef<HTMLInputElement>(null);
 
   const objects = doc.geometry.objects;
   const displayObjects = replayCount === null ? objects : objects.slice(0, replayCount);
@@ -324,6 +325,35 @@ export function GeometryWorkspace() {
       );
     } catch {
       showToast(t('geometry.ggb.failed'), 'error');
+    }
+  };
+
+  const importGspFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const { importGsp } = await import('../../core/import/gsp');
+      const result = importGsp(new Uint8Array(await file.arrayBuffer()), objects);
+      if (!result.ok) {
+        showToast(t('geometry.gsp.failed'), 'error');
+        return;
+      }
+      updateDoc(
+        (current) => ({
+          ...current,
+          geometry: {
+            ...current.geometry,
+            objects: [...current.geometry.objects, ...result.objects].slice(0, 500),
+            ...(result.viewport ? { viewport: result.viewport } : {}),
+          },
+        }),
+        { history: true },
+      );
+      showToast(
+        t('geometry.gsp.imported', { objects: result.objects.length, skipped: result.skipped }),
+        'success',
+      );
+    } catch {
+      showToast(t('geometry.gsp.failed'), 'error');
     }
   };
 
@@ -1345,6 +1375,28 @@ export function GeometryWorkspace() {
               {t('geometry.ggb.import')}
             </Button>
             <p className="hint">{t('geometry.ggb.hint')}</p>
+          </section>
+
+          <section className="panel__section">
+            <div className="section-title">
+              <h3>{t('geometry.gsp')}</h3>
+              <span className="eyebrow">.gsp</span>
+            </div>
+            <input
+              ref={gspInputRef}
+              type="file"
+              accept=".gsp,application/octet-stream"
+              className="sr-only"
+              aria-label={t('geometry.gsp.import')}
+              onChange={(event) => {
+                void importGspFile(event.target.files?.[0]);
+                event.target.value = '';
+              }}
+            />
+            <Button size="sm" variant="secondary" icon="folder" onClick={() => gspInputRef.current?.click()}>
+              {t('geometry.gsp.import')}
+            </Button>
+            <p className="hint">{t('geometry.gsp.hint')}</p>
           </section>
 
           <section className="panel__section">

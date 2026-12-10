@@ -80,6 +80,12 @@ All notable changes to Geometrix are documented here. The format follows
   XML validation, map points, segments, lines, rays, vectors, circles, polygons, text,
   functions, and numeric values, preserve labels/colors/visibility, skip unsupported
   elements, and append unique names plus graph expressions.
+- Geometer's Sketchpad `.gsp` import: parse the native GSP4 record stream with bounded
+  record/group/object counts, map object-group kinds, indexed paths, labels, rich text,
+  colors, hidden state, and supported points, segments, lines, rays, circles, polygons,
+  arcs, angles, midpoints, perpendiculars, parallels, and angle bisectors. Screen
+  coordinates are fitted to a world viewport, names are deduplicated, and unsupported
+  constructions are reported as skipped.
 - Sandboxed plugins: JSON manifests with versioned ids, explicit permissions, up to 20
   commands, read-only document conditions, and an allow-list of declarative actions
   (expressions, data, geometry points, title, theme, angle mode, viewport, grid). Commands

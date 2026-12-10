@@ -318,6 +318,12 @@ export const zh: TranslationDictionary = {
   'geometry.ggb.failed': '无法导入该 GeoGebra 文件。',
   'geometry.ggb.hint':
     '从 ZIP 中读取 geogebra.xml，导入支持的点、线、圆、多边形、向量、文本、函数与数值对象；不支持的元素会跳过。',
+  'geometry.gsp': '几何画板',
+  'geometry.gsp.import': '导入 .gsp',
+  'geometry.gsp.imported': '已导入 {objects} 个对象（跳过 {skipped} 个）。',
+  'geometry.gsp.failed': '无法导入该几何画板文件。',
+  'geometry.gsp.hint':
+    '读取 GSP4 对象组，导入支持的点、线段、直线、射线、圆、多边形、弧、角、文本、标签、颜色与隐藏状态；不支持的构造会跳过。',
   'geometry.background': '背景图片',
   'geometry.background.import': '导入图片',
   'geometry.background.replace': '替换',
