@@ -26,6 +26,12 @@ export interface ObjectParameter {
   angle?: number;
 }
 
+export interface ComputedVector {
+  start: Vec2;
+  end: Vec2;
+  delta: Vec2;
+}
+
 export type ConicKind = 'ellipse' | 'parabola' | 'hyperbola';
 
 /**
@@ -49,6 +55,7 @@ export interface GeometryComputed {
   points?: Vec2[];
   line?: ComputedLine;
   circle?: { center: Vec2; radius: number };
+  vector?: ComputedVector;
   arc?: {
     center: Vec2;
     radius: number;

@@ -13,6 +13,8 @@ All notable changes to Geometrix are documented here. The format follows
   object descriptions, persistence, keyboard-free tools, and bilingual hints.
 - Circular segment construction from three arc points, including chord closure,
   filled-region hit testing, area in the object description, and persistence.
+- Vector objects from two points with arrow rendering, component/magnitude details, and
+  a translate-point tool that adds a vector to any point-like object.
 - User-defined graph functions: `f(x) = ...` definitions can be called from other rows
   (`f(2)`, `y = f(x)`), composed and recursed, and may close over slider parameters.
   Function calls render as proper KaTeX rather than implicit multiplication.

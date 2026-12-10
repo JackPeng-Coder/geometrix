@@ -510,6 +510,25 @@ export function recompute(
           points: [vertex, focus],
         };
       }
+      case 'vector': {
+        const pair = points();
+        if (!pair || pair.length < 2) return invalid(object, 'A vector needs a start and an end point.');
+        const delta = subtract(pair[1]!, pair[0]!);
+        if (length(delta) < EPSILON) return invalid(object, 'The vector has zero length.');
+        return {
+          object,
+          valid: true,
+          vector: { start: pair[0]!, end: pair[1]!, delta },
+          points: pair.slice(0, 2),
+        };
+      }
+      case 'translation': {
+        const source = parents[0]?.point;
+        const vector = parents[1]?.vector;
+        if (!source || !vector) return invalid(object, 'A translation needs a point and a vector.');
+        const point = add(source, vector.delta);
+        return { object, valid: true, point, points: [point] };
+      }
       case 'polygon': {
         const vertices = points();
         if (!vertices || vertices.length < 3) return invalid(object, 'A polygon needs three points.');
@@ -689,8 +708,13 @@ export function describeObject(computed: GeometryComputed): string {
     case 'intersection':
     case 'glider':
     case 'reflection':
+    case 'translation':
       return computed.point
         ? `(${formatNumber(computed.point.x, 4)}, ${formatNumber(computed.point.y, 4)})`
+        : 'Undefined';
+    case 'vector':
+      return computed.vector
+        ? `⟨${formatNumber(computed.vector.delta.x, 4)}, ${formatNumber(computed.vector.delta.y, 4)}⟩ · |v| = ${formatNumber(length(computed.vector.delta), 4)}`
         : 'Undefined';
     case 'segment':
     case 'distance':
@@ -786,7 +810,7 @@ export function hitTest(
   options: HitTestOptions = {},
 ): string | null {
   const ordered = [...objects].reverse();
-  const pointLike = new Set(['point', 'midpoint', 'intersection', 'glider', 'reflection']);
+  const pointLike = new Set(['point', 'midpoint', 'intersection', 'glider', 'reflection', 'translation']);
 
   if (!options.ignorePoints) {
     for (const object of ordered) {
@@ -810,6 +834,8 @@ export function hitTest(
       }
     } else if ((object.type === 'arc' || object.type === 'sector') && item.arc) {
       if (distanceToArc(point, item.arc) <= tolerance) return object.id;
+    } else if (object.type === 'vector' && item.vector) {
+      if (distanceToSegment(point, item.vector.start, item.vector.end) <= tolerance) return object.id;
     } else if (object.type === 'circularSegment' && item.arc) {
       if (distanceToArc(point, item.arc) <= tolerance) return object.id;
       const start = add(item.arc.center, {
@@ -866,7 +892,8 @@ export function nextName(objects: GeometryObject[], type: GeometryObject['type']
     type === 'midpoint' ||
     type === 'intersection' ||
     type === 'glider' ||
-    type === 'reflection';
+    type === 'reflection' ||
+    type === 'translation';
   if (type === 'polygon') {
     let index = 1;
     while (existing.has(`poly${index}`)) index += 1;

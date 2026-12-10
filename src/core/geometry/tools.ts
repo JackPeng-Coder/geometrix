@@ -24,8 +24,10 @@ export type GeometryTool =
   | 'parabola'
   | 'hyperbola'
   | 'circularSegment'
+  | 'vector'
   | 'glider'
   | 'reflection'
+  | 'translation'
   | 'angle'
   | 'distance'
   | 'area'
@@ -36,7 +38,7 @@ export interface ToolSpec {
   label: string;
   short: string;
   parents: number;
-  accepts: Array<'point' | 'line' | 'circle' | 'polygon'>;
+  accepts: Array<'point' | 'line' | 'circle' | 'polygon' | 'vector'>;
 }
 
 export const GEOMETRY_TOOLS: ToolSpec[] = [
@@ -66,8 +68,16 @@ export const GEOMETRY_TOOLS: ToolSpec[] = [
     parents: 3,
     accepts: ['point'],
   },
+  { id: 'vector', label: 'Vector', short: '→', parents: 2, accepts: ['point'] },
   { id: 'glider', label: 'Point on object', short: '↔', parents: 1, accepts: ['line', 'circle'] },
   { id: 'reflection', label: 'Reflect point', short: '⇄', parents: 2, accepts: ['point', 'line'] },
+  {
+    id: 'translation',
+    label: 'Translate point',
+    short: '⇢',
+    parents: 2,
+    accepts: ['point', 'vector'],
+  },
   { id: 'angle', label: 'Angle', short: '∠', parents: 3, accepts: ['point'] },
   { id: 'distance', label: 'Distance', short: 'D', parents: 2, accepts: ['point'] },
   { id: 'area', label: 'Area', short: 'A', parents: 1, accepts: ['polygon'] },

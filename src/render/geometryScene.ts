@@ -227,6 +227,13 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
     } else if (computed.conic && object.style.label) {
       const center = transform.toScreen(computed.conic.center);
       drawPill(ctx, object.name, center.x, center.y - 16, theme);
+    } else if (object.type === 'vector' && computed.vector && object.style.label) {
+      const midpoint = {
+        x: (computed.vector.start.x + computed.vector.end.x) / 2,
+        y: (computed.vector.start.y + computed.vector.end.y) / 2,
+      };
+      const screen = transform.toScreen(midpoint);
+      drawPill(ctx, object.name, screen.x, screen.y - 16, theme);
     }
 
     if (active && !computed.point) {
@@ -262,12 +269,32 @@ function drawObjectShape(
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  if (object.type === 'vector' && computed.vector) {
+    const { start, end } = computed.vector;
+    const a = transform.toScreen(start);
+    const b = transform.toScreen(end);
+    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    const head = halo ? 16 : 11;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - Math.cos(angle - 0.45) * head, b.y - Math.sin(angle - 0.45) * head);
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - Math.cos(angle + 0.45) * head, b.y - Math.sin(angle + 0.45) * head);
+    ctx.stroke();
+    return;
+  }
+
   if (
     object.type === 'point' ||
     object.type === 'midpoint' ||
     object.type === 'intersection' ||
     object.type === 'glider' ||
-    object.type === 'reflection'
+    object.type === 'reflection' ||
+    object.type === 'translation'
   ) {
     if (!computed.point) return;
     const screen = transform.toScreen(computed.point);
@@ -451,6 +478,7 @@ function drawPreview(
       preview.tool === 'ray' ||
       preview.tool === 'midpoint' ||
       preview.tool === 'distance' ||
+      preview.tool === 'vector' ||
       preview.tool === 'perpendicular' ||
       preview.tool === 'parallel') &&
     screen.length >= 2

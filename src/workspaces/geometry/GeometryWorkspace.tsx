@@ -32,7 +32,7 @@ const LINE_LIKE = new Set([
   'angleBisector',
 ]);
 const CIRCLE_LIKE = new Set(['circle', 'circumcircle']);
-const POINT_LIKE = new Set(['point', 'midpoint', 'intersection', 'glider', 'reflection']);
+const POINT_LIKE = new Set(['point', 'midpoint', 'intersection', 'glider', 'reflection', 'translation']);
 
 const TOOL_ICONS: Record<GeometryTool, IconName> = {
   move: 'move',
@@ -55,8 +55,10 @@ const TOOL_ICONS: Record<GeometryTool, IconName> = {
   parabola: 'compass',
   hyperbola: 'line',
   circularSegment: 'compass',
+  vector: 'arrowRight',
   glider: 'target',
   reflection: 'rotate',
+  translation: 'move',
   angle: 'angle',
   distance: 'ruler',
   area: 'square',
@@ -96,6 +98,7 @@ export function GeometryWorkspace() {
   const [selectedPoints, setSelectedPoints] = useState<string[]>([]);
   const [constructionLine, setConstructionLine] = useState<string | null>(null);
   const [constructionPoint, setConstructionPoint] = useState<string | null>(null);
+  const [constructionVector, setConstructionVector] = useState<string | null>(null);
   const [shapeSelection, setShapeSelection] = useState<string[]>([]);
   const [previewCursor, setPreviewCursor] = useState<Vec2 | null>(null);
 
@@ -161,6 +164,7 @@ export function GeometryWorkspace() {
     setSelectedPoints([]);
     setConstructionLine(null);
     setConstructionPoint(null);
+    setConstructionVector(null);
     setShapeSelection([]);
     setPreviewCursor(null);
     setTool(next);
@@ -172,6 +176,7 @@ export function GeometryWorkspace() {
         setSelectedPoints([]);
         setConstructionLine(null);
         setConstructionPoint(null);
+        setConstructionVector(null);
         setShapeSelection([]);
       }
       if (event.key === 'Enter' && tool === 'polygon' && selectedPoints.length >= 3) {
@@ -257,6 +262,41 @@ export function GeometryWorkspace() {
           setConstructionPoint(null);
         } else {
           setConstructionLine(hitObject.id);
+          selectObject(hitObject.id);
+        }
+      }
+      return;
+    }
+
+    if (tool === 'translation') {
+      if (!hitObject) return;
+      if (POINT_LIKE.has(hitObject.type)) {
+        if (constructionVector) {
+          const vector = objects.find(
+            (object) => object.id === constructionVector && object.type === 'vector',
+          );
+          if (!vector) {
+            setConstructionVector(null);
+            return;
+          }
+          const derived = createDerivedObject('translation', [hitObject.id, vector.id], objects);
+          addObjects([derived], derived.id);
+          setConstructionVector(null);
+          setConstructionPoint(null);
+        } else {
+          setConstructionPoint(hitObject.id);
+          selectObject(hitObject.id);
+        }
+        return;
+      }
+      if (hitObject.type === 'vector') {
+        if (constructionPoint) {
+          const derived = createDerivedObject('translation', [constructionPoint, hitObject.id], objects);
+          addObjects([derived], derived.id);
+          setConstructionPoint(null);
+          setConstructionVector(null);
+        } else {
+          setConstructionVector(hitObject.id);
           selectObject(hitObject.id);
         }
       }
@@ -393,16 +433,12 @@ export function GeometryWorkspace() {
           | 'ellipse'
           | 'parabola'
           | 'hyperbola'
-          | 'circularSegment',
+          | 'circularSegment'
+          | 'vector',
         selection,
         [...objects, ...additions],
       );
-      if (
-        tool === 'circle' ||
-        tool === 'sector' ||
-        tool === 'ellipse' ||
-        tool === 'circularSegment'
-      ) {
+      if (tool === 'circle' || tool === 'sector' || tool === 'ellipse' || tool === 'circularSegment') {
         derived.style.fill = true;
       }
       additions.push(derived);
@@ -454,6 +490,7 @@ export function GeometryWorkspace() {
       tool === 'parallel' ||
       tool === 'glider' ||
       tool === 'reflection' ||
+      tool === 'translation' ||
       tool === 'area'
     ) {
       return null;

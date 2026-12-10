@@ -212,6 +212,22 @@ describe('geometry dependency engine', () => {
     ).toBe('parabola');
   });
 
+  it('builds vectors and translates points through them', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 3, y: 4 });
+    const c = object('c', 'point', 'C', [], { x: 1, y: 1 });
+    const vector = object('v', 'vector', 'v', ['a', 'b']);
+    const translation = object('t', 'translation', 'D', ['c', 'v']);
+    const result = recompute([a, b, c, vector, translation]);
+
+    expect(result.v?.vector?.delta).toEqual({ x: 3, y: 4 });
+    expect(describeObject(result.v!)).toContain('|v| = 5');
+    expect(result.t?.point).toEqual({ x: 4, y: 5 });
+    expect(describeObject(result.t!)).toBe('(4, 5)');
+    expect(hitTest([a, b, c, vector], result, { x: 1.5, y: 2 }, 0.08, { ignorePoints: true })).toBe('v');
+    expect(hitTest([a, b, c, vector, translation], result, { x: 4, y: 5 }, 0.08)).toBe('t');
+  });
+
   it('builds circular segments with arc and chord hit regions', () => {
     const a = object('a', 'point', 'A', [], { x: 1, y: 0 });
     const b = object('b', 'point', 'B', [], { x: 0, y: 1 });
@@ -221,12 +237,8 @@ describe('geometry dependency engine', () => {
 
     expect(result.seg?.arc?.radius).toBeCloseTo(1);
     expect(describeObject(result.seg!)).toContain('area = 1.5708');
-    expect(
-      hitTest([a, b, c, segment], result, { x: 0, y: 0.5 }, 0.05, { ignorePoints: true }),
-    ).toBe('seg');
-    expect(
-      hitTest([a, b, c, segment], result, { x: 0, y: -0.5 }, 0.05, { ignorePoints: true }),
-    ).toBeNull();
+    expect(hitTest([a, b, c, segment], result, { x: 0, y: 0.5 }, 0.05, { ignorePoints: true })).toBe('seg');
+    expect(hitTest([a, b, c, segment], result, { x: 0, y: -0.5 }, 0.05, { ignorePoints: true })).toBeNull();
   });
 
   it('rejects degenerate conics', () => {

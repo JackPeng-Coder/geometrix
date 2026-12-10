@@ -86,6 +86,8 @@ describe('document serialization', () => {
           { id: 'pa', type: 'parabola', name: 'p', parents: ['a', 'b'], attrs: {} },
           { id: 'hy', type: 'hyperbola', name: 'h', parents: ['a', 'b', 'a'], attrs: {} },
           { id: 'cs', type: 'circularSegment', name: 'q', parents: ['a', 'b', 'a'], attrs: {} },
+          { id: 'v', type: 'vector', name: 'v', parents: ['a', 'b'], attrs: {} },
+          { id: 'tr', type: 'translation', name: 'Q', parents: ['a', 'v'], attrs: {} },
           { id: 'r', type: 'reflection', name: 'P', parents: ['g', 's'], attrs: {} },
         ],
       },
@@ -104,6 +106,8 @@ describe('document serialization', () => {
       'parabola',
       'hyperbola',
       'circularSegment',
+      'vector',
+      'translation',
       'reflection',
     ]);
     expect(restored.geometry.objects.find((object) => object.id === 'g')?.attrs.t).toBe(0.5);

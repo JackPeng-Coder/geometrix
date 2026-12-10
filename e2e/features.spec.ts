@@ -276,6 +276,35 @@ test('geometry conic tools create ellipses, parabolas, and hyperbolas', async ({
   await expect(page.locator('.object-row')).toHaveCount(before + 3);
 });
 
+test('geometry vectors translate points', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const a = { x: box.x + 280, y: box.y + 300 };
+  const b = { x: box.x + 460, y: box.y + 240 };
+  const c = { x: box.x + 280, y: box.y + 430 };
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  for (const point of [a, b, c]) await page.mouse.click(point.x, point.y);
+
+  const rows = page.locator('.object-row');
+  const before = await rows.count();
+  await page.getByRole('button', { name: 'Vector', exact: true }).click();
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(b.x, b.y);
+  await expect(rows).toHaveCount(before + 1);
+  await expect(rows.last()).toContainText('|v|');
+
+  await page.getByRole('button', { name: 'Translate point', exact: true }).click();
+  await page.mouse.click(c.x, c.y);
+  await page.mouse.click((a.x + b.x) / 2, (a.y + b.y) / 2);
+  await expect(rows).toHaveCount(before + 2);
+  await expect(rows.last()).toContainText('G(');
+});
+
 test('geometry intersection stays linked when a parent moves', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();

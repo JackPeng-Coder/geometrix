@@ -109,13 +109,18 @@ resolves each object recursively, memoizes results, and uses a visiting set to r
 cycles. Supported types:
 
 `point`, `segment`, `line`, `ray`, `circle`, `circumcircle`, `arc`, `sector`,
-`circularSegment`, `ellipse`, `parabola`, `hyperbola`, `polygon`, `midpoint`,
-`intersection`, `glider`, `reflection`, `perpendicular`, `parallel`,
+`circularSegment`, `ellipse`, `parabola`, `hyperbola`, `vector`, `polygon`, `midpoint`,
+`intersection`, `glider`, `reflection`, `translation`, `perpendicular`, `parallel`,
 `perpendicularBisector`, `angleBisector`, `angle`, `distance`, `area`.
 
 Gliders store a parameter (`t` on line-like parents, `angle` on circles) and are
 reprojected while dragging, so they stay constrained without adding a new solver.
 Reflections mirror a point across the infinite line supporting a segment, ray, or line.
+
+Vectors are defined by a start and end point and expose their delta and magnitude;
+translation objects are point-like results of adding a vector to a source point.
+The renderer draws the shaft plus an arrowhead, and vector hit testing uses the same
+segment distance as a segment.
 
 Conics are stored in a local frame (`src/core/geometry/conic.ts`): ellipses and
 hyperbolas keep a center, semi-axes, and rotation angle, while parabolas keep a vertex,
