@@ -259,6 +259,10 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
 - `src/render/graphScene.ts` — grid, curves, implicit fills, points, regression fit and
   residuals, analysis markers, inspection badges, crosshair; returns screen-space hit
   polylines.
+- `src/render/geometrySvg.ts` — standalone SVG serialization of the geometry scene. It
+  reuses the same computed objects, viewport transform, scroll clipping, conic sampling,
+  and theme as the canvas, and writes grid/axes, optional background image, shapes,
+  fills, arrowheads, text, and measurement pills.
 - `src/render/graphSvg.ts` — standalone vector SVG serialization of the graph view. It
   samples the same expression/sampler pipeline as the canvas and writes grid lines,
   axes, curves, implicit contours, inequality cells, data points, and regression fits.

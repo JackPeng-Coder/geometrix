@@ -65,6 +65,10 @@ All notable changes to Geometrix are documented here. The format follows
   plus live labels bound to an object that show its current measurement or description.
 - Geometry custom tools: record a selected object and its ancestor construction into a
   persisted macro, then insert remapped, translated copies with use counts and deletion.
+- Geometry SVG export: standalone vector output with the cartesian grid, axis labels,
+  background image, points, lines, vectors, circles, arcs/sectors, polygons, conics,
+  loci/traces, text, fills, and measurement pills. Available from the top bar export
+  action in the geometry workspace.
 - Geometry background images: import PNG/JPEG/WebP files with downscaling and WebP
   re-encoding, place them in world coordinates with X/Y/width/height controls, opacity,
   fit-to-view, replace/remove actions, canvas rendering, and document persistence.

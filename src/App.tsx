@@ -10,6 +10,8 @@ import { collectFunctionDefinitions } from './core/graph/functions';
 import { regress } from './core/graph/regression';
 import { renderTheme } from './render/theme';
 import { renderGraphSvg } from './render/graphSvg';
+import { renderGeometrySvg } from './render/geometrySvg';
+import { recompute } from './core/geometry';
 import { saveCurrentDocument } from './state/persistence';
 import { useAppStore } from './state/store';
 import { useT } from './i18n';
@@ -154,17 +156,49 @@ export default function App() {
     }
   }, [showToast, t]);
 
+  const buildGeometrySvg = useCallback((): string | null => {
+    const state = useAppStore.getState();
+    if (state.activeWorkspace !== 'geometry') {
+      showToast(t('toast.exportVectorUnavailable'), 'error');
+      return null;
+    }
+    try {
+      const doc = state.doc;
+      const computed = recompute(doc.geometry.objects, { angleMode: doc.settings.angleMode });
+      const canvas = document.querySelector<HTMLCanvasElement>('.workspace .canvas-area canvas');
+      const rect = canvas?.getBoundingClientRect();
+      return renderGeometrySvg({
+        objects: doc.geometry.objects,
+        computed,
+        viewport: doc.geometry.viewport,
+        width: Math.max(360, Math.round(rect?.width ?? 1200)),
+        height: Math.max(280, Math.round(rect?.height ?? 800)),
+        theme: renderTheme(doc.settings.theme, {
+          contrast: doc.settings.highContrast,
+          presentation: doc.settings.presentation,
+        }),
+        showGrid: doc.geometry.showGrid,
+        background: doc.geometry.backgroundImage,
+        title: doc.title,
+      });
+    } catch {
+      showToast(t('toast.exportFailed'), 'error');
+      return null;
+    }
+  }, [showToast, t]);
+
   const exportSvgNow = useCallback(() => {
-    const svg = buildGraphSvg();
+    const state = useAppStore.getState();
+    const svg = state.activeWorkspace === 'geometry' ? buildGeometrySvg() : buildGraphSvg();
     if (!svg) return;
     try {
-      const doc = useAppStore.getState().doc;
+      const doc = state.doc;
       downloadText(svg, `${sanitizeFilename(doc.title)}.svg`, 'image/svg+xml');
       showToast(t('toast.svgExported'), 'success');
     } catch {
       showToast(t('toast.exportFailed'), 'error');
     }
-  }, [buildGraphSvg, showToast, t]);
+  }, [buildGeometrySvg, buildGraphSvg, showToast, t]);
 
   const exportPdfNow = useCallback(() => {
     const svg = buildGraphSvg();

@@ -1005,6 +1005,43 @@ test('geometry imports and persists a background image', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('geometry exports a standalone SVG with shapes and background', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 32;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#2d5da8';
+    context.fillRect(0, 0, 32, 32);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page.locator('input[type="file"][accept*="image"]').setInputFiles({
+    name: 'blue.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(base64, 'base64'),
+  });
+  await expect(page.getByRole('img', { name: 'Background preview' })).toBeVisible();
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('.topbar button[aria-label="Export SVG"]').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.svg$/);
+  const path = await download.path();
+  const svg = await readFile(path!, 'utf8');
+  expect(svg).toContain('<svg');
+  expect(svg).toContain('<title>Untitled exploration</title>');
+  expect(svg).toContain('<polygon');
+  expect(svg).toContain('<circle');
+  expect(svg).toContain('<line');
+  expect(svg).toContain('<text');
+  expect(svg).toContain('<image href="data:image/');
+  expect(svg).toContain('stroke="#');
+  expect(svg).toContain('stroke-width="2"');
+  expect(svg.endsWith('</svg>')).toBe(true);
+});
+
 test('geometry copies and replays the construction protocol', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
