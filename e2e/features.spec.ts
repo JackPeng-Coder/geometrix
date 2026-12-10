@@ -298,11 +298,71 @@ test('geometry vectors translate points', async ({ page }) => {
   await expect(rows).toHaveCount(before + 1);
   await expect(rows.last()).toContainText('|v|');
 
-  await page.getByRole('button', { name: 'Translate point', exact: true }).click();
+  await page.getByRole('button', { name: 'Translate', exact: true }).click();
   await page.mouse.click(c.x, c.y);
   await page.mouse.click((a.x + b.x) / 2, (a.y + b.y) / 2);
   await expect(rows).toHaveCount(before + 2);
   await expect(rows.last()).toContainText('G(');
+});
+
+test('geometry reflects, translates, rotates, and dilates whole objects', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const p1 = { x: box.x + 260, y: box.y + 240 };
+  const p2 = { x: box.x + 440, y: box.y + 240 };
+  const m1 = { x: box.x + 260, y: box.y + 420 };
+  const m2 = { x: box.x + 440, y: box.y + 420 };
+  const v1 = { x: box.x + 560, y: box.y + 300 };
+  const v2 = { x: box.x + 700, y: box.y + 300 };
+  const center = { x: box.x + 260, y: box.y + 600 };
+  const points = [p1, p2, m1, m2, v1, v2, center];
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  for (const point of points) await page.mouse.click(point.x, point.y);
+
+  const rows = page.locator('.object-row');
+  await page.getByRole('button', { name: 'Segment', exact: true }).click();
+  await page.mouse.click(p1.x, p1.y);
+  await page.mouse.click(p2.x, p2.y);
+  await page.getByRole('button', { name: 'Line', exact: true }).click();
+  await page.mouse.click(m1.x, m1.y);
+  await page.mouse.click(m2.x, m2.y);
+  await page.getByRole('button', { name: 'Vector', exact: true }).click();
+  await page.mouse.click(v1.x, v1.y);
+  await page.mouse.click(v2.x, v2.y);
+
+  const before = await rows.count();
+  const source = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+  const mirror = { x: (m1.x + m2.x) / 2, y: (m1.y + m2.y) / 2 };
+  const vector = { x: (v1.x + v2.x) / 2, y: (v1.y + v2.y) / 2 };
+
+  await page.getByRole('button', { name: 'Reflect', exact: true }).click();
+  await page.mouse.click(source.x, source.y);
+  await page.mouse.click(mirror.x, mirror.y);
+  await expect(rows).toHaveCount(before + 1);
+
+  await page.getByRole('button', { name: 'Translate', exact: true }).click();
+  await page.mouse.click(source.x, source.y);
+  await page.mouse.click(vector.x, vector.y);
+  await expect(rows).toHaveCount(before + 2);
+
+  await page.getByRole('button', { name: 'Rotate', exact: true }).click();
+  await expect(page.getByLabel('Angle (°)')).toHaveValue('90');
+  await page.getByLabel('Angle (°)').fill('45');
+  await page.mouse.click(source.x, source.y);
+  await page.mouse.click(center.x, center.y);
+  await expect(rows).toHaveCount(before + 3);
+
+  await page.getByRole('button', { name: 'Dilate', exact: true }).click();
+  await page.getByLabel('Factor').fill('1.5');
+  await page.mouse.click(source.x, source.y);
+  await page.mouse.click(center.x, center.y);
+  await expect(rows).toHaveCount(before + 4);
+  await expect(rows.last()).toContainText('length');
 });
 
 test('geometry intersection stays linked when a parent moves', async ({ page }) => {
@@ -407,7 +467,7 @@ test('geometry sketchpad constructions stay linked', async ({ page }) => {
   await page.mouse.up();
   await expect(glider.locator('.object-detail')).not.toHaveText(beforeDrag ?? '');
 
-  await page.getByRole('button', { name: 'Reflect point', exact: true }).click();
+  await page.getByRole('button', { name: 'Reflect', exact: true }).click();
   await page.mouse.click(first.x, first.y);
   await page.mouse.click(threeQuarters.x, threeQuarters.y);
   await expect(page.locator('.object-row')).toHaveCount(before + 3);

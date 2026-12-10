@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GeometryObject, ViewportState } from '../../core/document/types';
 import type { Vec2 } from '../../core/geometry/types';
 import type { GeometryTool } from '../../core/geometry/tools';
@@ -9,6 +9,7 @@ import {
   describeObject,
   findShapeIntersections,
   GEOMETRY_TOOLS,
+  nextName,
   projectToObject,
   recompute,
 } from '../../core/geometry';
@@ -59,6 +60,8 @@ const TOOL_ICONS: Record<GeometryTool, IconName> = {
   glider: 'target',
   reflection: 'rotate',
   translation: 'move',
+  rotation: 'rotate',
+  dilation: 'zoomIn',
   angle: 'angle',
   distance: 'ruler',
   area: 'square',
@@ -98,7 +101,8 @@ export function GeometryWorkspace() {
   const [selectedPoints, setSelectedPoints] = useState<string[]>([]);
   const [constructionLine, setConstructionLine] = useState<string | null>(null);
   const [constructionPoint, setConstructionPoint] = useState<string | null>(null);
-  const [constructionVector, setConstructionVector] = useState<string | null>(null);
+  const [rotationAngle, setRotationAngle] = useState(90);
+  const [dilationFactor, setDilationFactor] = useState(2);
   const [shapeSelection, setShapeSelection] = useState<string[]>([]);
   const [previewCursor, setPreviewCursor] = useState<Vec2 | null>(null);
 
@@ -107,6 +111,12 @@ export function GeometryWorkspace() {
     () => recompute(objects, { angleMode: doc.settings.angleMode }),
     [objects, doc.settings.angleMode],
   );
+  const shapeTypeOf = (object: GeometryObject): GeometryObject['type'] =>
+    computed[object.id]?.shapeType ?? object.type;
+  const isPointLike = (object: GeometryObject): boolean => POINT_LIKE.has(shapeTypeOf(object));
+  const isLineLike = (object: GeometryObject): boolean => LINE_LIKE.has(shapeTypeOf(object));
+  const isCircleLike = (object: GeometryObject): boolean => CIRCLE_LIKE.has(shapeTypeOf(object));
+  const isVectorLike = (object: GeometryObject): boolean => shapeTypeOf(object) === 'vector';
 
   const setViewport = useCallback(
     (viewport: ViewportState) => {
@@ -146,11 +156,23 @@ export function GeometryWorkspace() {
   ): string | null => {
     if (hitId) {
       const object = pool.find((item) => item.id === hitId);
-      return object && POINT_LIKE.has(object.type) ? hitId : null;
+      return object && isPointLike(object) ? hitId : null;
     }
     const point = createPointAt(world.x, world.y, [...pool, ...additions]);
     additions.push(point);
     return point.id;
+  };
+
+  const createTransformed = (
+    type: 'reflection' | 'translation' | 'rotation' | 'dilation',
+    source: GeometryObject,
+    parameterId: string,
+    attrs: GeometryObject['attrs'] = {},
+  ): GeometryObject => {
+    const derived = createDerivedObject(type, [source.id, parameterId], objects, attrs);
+    derived.name = nextName(objects, POINT_LIKE.has(shapeTypeOf(source)) ? 'point' : 'circle');
+    derived.style = { ...source.style };
+    return derived;
   };
 
   const finishPolygon = () => {
@@ -164,7 +186,6 @@ export function GeometryWorkspace() {
     setSelectedPoints([]);
     setConstructionLine(null);
     setConstructionPoint(null);
-    setConstructionVector(null);
     setShapeSelection([]);
     setPreviewCursor(null);
     setTool(next);
@@ -176,7 +197,6 @@ export function GeometryWorkspace() {
         setSelectedPoints([]);
         setConstructionLine(null);
         setConstructionPoint(null);
-        setConstructionVector(null);
         setShapeSelection([]);
       }
       if (event.key === 'Enter' && tool === 'polygon' && selectedPoints.length >= 3) {
@@ -214,7 +234,7 @@ export function GeometryWorkspace() {
     }
 
     if (tool === 'point') {
-      if (hitObject && POINT_LIKE.has(hitObject.type)) {
+      if (hitObject && isPointLike(hitObject)) {
         selectObject(hitObject.id);
         return;
       }
@@ -225,7 +245,7 @@ export function GeometryWorkspace() {
 
     if (tool === 'glider') {
       if (!hitObject) return;
-      if (!LINE_LIKE.has(hitObject.type) && !CIRCLE_LIKE.has(hitObject.type)) return;
+      if (!isLineLike(hitObject) && !isCircleLike(hitObject)) return;
       const parent = computed[hitObject.id];
       const parameter = parent ? projectToObject(parent, world) : null;
       if (!parameter) {
@@ -242,69 +262,72 @@ export function GeometryWorkspace() {
 
     if (tool === 'reflection') {
       if (!hitObject) return;
-      if (POINT_LIKE.has(hitObject.type)) {
-        if (constructionLine) {
-          const derived = createDerivedObject('reflection', [hitObject.id, constructionLine], objects);
-          addObjects([derived], derived.id);
-          setConstructionLine(null);
-          setConstructionPoint(null);
-        } else {
-          setConstructionPoint(hitObject.id);
-          selectObject(hitObject.id);
-        }
+      if (!constructionPoint) {
+        setConstructionPoint(hitObject.id);
+        selectObject(hitObject.id);
         return;
       }
-      if (LINE_LIKE.has(hitObject.type)) {
-        if (constructionPoint) {
-          const derived = createDerivedObject('reflection', [constructionPoint, hitObject.id], objects);
-          addObjects([derived], derived.id);
-          setConstructionLine(null);
-          setConstructionPoint(null);
-        } else {
-          setConstructionLine(hitObject.id);
-          selectObject(hitObject.id);
-        }
+      if (hitObject.id === constructionPoint || !isLineLike(hitObject)) return;
+      const source = objects.find((object) => object.id === constructionPoint);
+      if (!source) {
+        setConstructionPoint(null);
+        return;
       }
+      const derived = createTransformed('reflection', source, hitObject.id);
+      addObjects([derived], derived.id);
+      setConstructionPoint(null);
       return;
     }
 
     if (tool === 'translation') {
       if (!hitObject) return;
-      if (POINT_LIKE.has(hitObject.type)) {
-        if (constructionVector) {
-          const vector = objects.find(
-            (object) => object.id === constructionVector && object.type === 'vector',
-          );
-          if (!vector) {
-            setConstructionVector(null);
-            return;
-          }
-          const derived = createDerivedObject('translation', [hitObject.id, vector.id], objects);
-          addObjects([derived], derived.id);
-          setConstructionVector(null);
-          setConstructionPoint(null);
-        } else {
-          setConstructionPoint(hitObject.id);
-          selectObject(hitObject.id);
-        }
+      if (!constructionPoint) {
+        setConstructionPoint(hitObject.id);
+        selectObject(hitObject.id);
         return;
       }
-      if (hitObject.type === 'vector') {
-        if (constructionPoint) {
-          const derived = createDerivedObject('translation', [constructionPoint, hitObject.id], objects);
-          addObjects([derived], derived.id);
-          setConstructionPoint(null);
-          setConstructionVector(null);
-        } else {
-          setConstructionVector(hitObject.id);
-          selectObject(hitObject.id);
-        }
+      if (hitObject.id === constructionPoint || !isVectorLike(hitObject)) return;
+      const source = objects.find((object) => object.id === constructionPoint);
+      if (!source) {
+        setConstructionPoint(null);
+        return;
       }
+      const derived = createTransformed('translation', source, hitObject.id);
+      addObjects([derived], derived.id);
+      setConstructionPoint(null);
+      return;
+    }
+
+    if (tool === 'rotation' || tool === 'dilation') {
+      if (!constructionPoint) {
+        if (!hitObject) return;
+        setConstructionPoint(hitObject.id);
+        selectObject(hitObject.id);
+        return;
+      }
+      const additions: GeometryObject[] = [];
+      const center = resolvePoint(hitId, world, objects, additions);
+      if (additions.length) addObjects(additions);
+      if (!center) return;
+      const source = objects.find((object) => object.id === constructionPoint);
+      if (!source) {
+        setConstructionPoint(null);
+        return;
+      }
+      const attrs: GeometryObject['attrs'] =
+        tool === 'rotation'
+          ? { angle: ((Number.isFinite(rotationAngle) ? rotationAngle : 90) * Math.PI) / 180 }
+          : {
+              factor: Number.isFinite(dilationFactor) && Math.abs(dilationFactor) > 1e-9 ? dilationFactor : 2,
+            };
+      const derived = createTransformed(tool, source, center, attrs);
+      addObjects([derived], derived.id);
+      setConstructionPoint(null);
       return;
     }
 
     if (tool === 'polygon') {
-      if (hitObject && POINT_LIKE.has(hitObject.type)) {
+      if (hitObject && isPointLike(hitObject)) {
         if (hitObject.id === selectedPoints[0] && selectedPoints.length >= 3) {
           finishPolygon();
           return;
@@ -323,7 +346,7 @@ export function GeometryWorkspace() {
 
     if (tool === 'intersection') {
       if (!hitObject) return;
-      const valid = LINE_LIKE.has(hitObject.type) || CIRCLE_LIKE.has(hitObject.type);
+      const valid = isLineLike(hitObject) || isCircleLike(hitObject);
       if (!valid) return;
       const next = [...shapeSelection, hitObject.id].slice(-2);
       if (next.length < 2) {
@@ -349,7 +372,7 @@ export function GeometryWorkspace() {
     }
 
     if (tool === 'area') {
-      if (hitObject?.type !== 'polygon') return;
+      if (!hitObject || shapeTypeOf(hitObject) !== 'polygon') return;
       const area = createDerivedObject('area', [hitObject.id], objects);
       addObjects([area], area.id);
       return;
@@ -369,7 +392,7 @@ export function GeometryWorkspace() {
         }
         return;
       }
-      if (LINE_LIKE.has(hitObject.type)) {
+      if (isLineLike(hitObject)) {
         if (constructionPoint) {
           const derived = createDerivedObject(tool, [hitObject.id, constructionPoint], objects);
           addObjects([derived], derived.id);
@@ -380,7 +403,7 @@ export function GeometryWorkspace() {
         }
         return;
       }
-      if (POINT_LIKE.has(hitObject.type)) {
+      if (isPointLike(hitObject)) {
         if (constructionLine) {
           const derived = createDerivedObject(tool, [constructionLine, hitObject.id], objects);
           addObjects([derived], derived.id);
@@ -491,6 +514,8 @@ export function GeometryWorkspace() {
       tool === 'glider' ||
       tool === 'reflection' ||
       tool === 'translation' ||
+      tool === 'rotation' ||
+      tool === 'dilation' ||
       tool === 'area'
     ) {
       return null;
@@ -572,7 +597,7 @@ export function GeometryWorkspace() {
                   className={`tool-button ${tool === spec.id ? 'is-active' : ''}`}
                   aria-pressed={tool === spec.id}
                   onClick={() => chooseTool(spec.id)}
-                  title={`${t(`geometry.tool.${spec.id}` as TranslationKey)} 路 ${spec.short}`}
+                  title={`${t(`geometry.tool.${spec.id}` as TranslationKey)} · ${spec.short}`}
                 >
                   <Icon name={TOOL_ICONS[spec.id]} size={17} />
                   <span>{t(`geometry.tool.${spec.id}` as TranslationKey)}</span>
@@ -731,8 +756,34 @@ export function GeometryWorkspace() {
       <div className="geometry-hint canvas-badge canvas-hint">
         <span className="canvas-hint__dot" />
         <span>
-          <strong>{t(`geometry.tool.${tool}` as TranslationKey)}</strong> 路 {t(hintKey)}
+          <strong>{t(`geometry.tool.${tool}` as TranslationKey)}</strong> · {t(hintKey)}
         </span>
+        {tool === 'rotation' ? (
+          <label className="geometry-hint__field">
+            <span>{t('geometry.rotation.angle')}</span>
+            <input
+              className="input input--mono"
+              type="number"
+              step="15"
+              value={rotationAngle}
+              onChange={(event) => setRotationAngle(Number(event.target.value))}
+              aria-label={t('geometry.rotation.angle')}
+            />
+          </label>
+        ) : null}
+        {tool === 'dilation' ? (
+          <label className="geometry-hint__field">
+            <span>{t('geometry.dilation.factor')}</span>
+            <input
+              className="input input--mono"
+              type="number"
+              step="0.1"
+              value={dilationFactor}
+              onChange={(event) => setDilationFactor(Number(event.target.value))}
+              aria-label={t('geometry.dilation.factor')}
+            />
+          </label>
+        ) : null}
         {selectedPoints.length ? (
           <span className="geometry-hint__count mono">{selectedPoints.length}</span>
         ) : null}

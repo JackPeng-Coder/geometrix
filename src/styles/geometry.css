@@ -232,6 +232,22 @@
   pointer-events: auto;
 }
 
+.geometry-hint__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.geometry-hint__field .input {
+  width: 64px;
+  min-height: 24px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
 .geometry-hint__count {
   display: inline-flex;
   align-items: center;

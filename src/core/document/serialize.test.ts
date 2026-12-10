@@ -88,6 +88,8 @@ describe('document serialization', () => {
           { id: 'cs', type: 'circularSegment', name: 'q', parents: ['a', 'b', 'a'], attrs: {} },
           { id: 'v', type: 'vector', name: 'v', parents: ['a', 'b'], attrs: {} },
           { id: 'tr', type: 'translation', name: 'Q', parents: ['a', 'v'], attrs: {} },
+          { id: 'rot', type: 'rotation', name: 'R', parents: ['a', 'b'], attrs: { angle: 1.5 } },
+          { id: 'dil', type: 'dilation', name: 'D', parents: ['a', 'b'], attrs: { factor: 2.5 } },
           { id: 'r', type: 'reflection', name: 'P', parents: ['g', 's'], attrs: {} },
         ],
       },
@@ -108,8 +110,12 @@ describe('document serialization', () => {
       'circularSegment',
       'vector',
       'translation',
+      'rotation',
+      'dilation',
       'reflection',
     ]);
     expect(restored.geometry.objects.find((object) => object.id === 'g')?.attrs.t).toBe(0.5);
+    expect(restored.geometry.objects.find((object) => object.id === 'rot')?.attrs.angle).toBe(1.5);
+    expect(restored.geometry.objects.find((object) => object.id === 'dil')?.attrs.factor).toBe(2.5);
   });
 });

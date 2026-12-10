@@ -32,6 +32,16 @@ export interface ComputedVector {
   delta: Vec2;
 }
 
+/** Affine matrix: x' = a x + c y + e, y' = b x + d y + f. */
+export interface AffineMatrix {
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  e: number;
+  f: number;
+}
+
 export type ConicKind = 'ellipse' | 'parabola' | 'hyperbola';
 
 /**
@@ -51,6 +61,8 @@ export interface Conic {
 export interface GeometryComputed {
   object: GeometryObject;
   valid: boolean;
+  /** Shape type after a whole-object transformation. */
+  shapeType?: GeometryObject['type'];
   point?: Vec2;
   points?: Vec2[];
   line?: ComputedLine;

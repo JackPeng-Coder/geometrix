@@ -14,7 +14,11 @@ All notable changes to Geometrix are documented here. The format follows
 - Circular segment construction from three arc points, including chord closure,
   filled-region hit testing, area in the object description, and persistence.
 - Vector objects from two points with arrow rendering, component/magnitude details, and
-  a translate-point tool that adds a vector to any point-like object.
+  a translate tool that moves any object by a vector.
+- Whole-object transformations: reflection across a line, translation by a vector,
+  rotation by an entered angle, and dilation by an entered factor. Transforms compose,
+  map measurements and conic parameters, and reuse the source shape for rendering and
+  hit testing.
 - User-defined graph functions: `f(x) = ...` definitions can be called from other rows
   (`f(2)`, `y = f(x)`), composed and recursed, and may close over slider parameters.
   Function calls render as proper KaTeX rather than implicit multiplication.

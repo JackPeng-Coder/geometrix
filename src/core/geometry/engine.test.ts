@@ -228,6 +228,99 @@ describe('geometry dependency engine', () => {
     expect(hitTest([a, b, c, vector, translation], result, { x: 4, y: 5 }, 0.08)).toBe('t');
   });
 
+  it('reflects and translates whole objects', () => {
+    const a = object('a', 'point', 'A', [], { x: 0, y: 1 });
+    const b = object('b', 'point', 'B', [], { x: 2, y: 3 });
+    const mirrorA = object('ma', 'point', 'M', [], { x: 0, y: 0 });
+    const mirrorB = object('mb', 'point', 'N', [], { x: 1, y: 0 });
+    const mirror = object('l', 'line', 'l', ['ma', 'mb']);
+    const segment = object('s', 'segment', 's', ['a', 'b']);
+    const reflection = object('r', 'reflection', 'r', ['s', 'l']);
+
+    const center = object('c', 'point', 'C', [], { x: 0, y: 0 });
+    const edge = object('e', 'point', 'E', [], { x: 2, y: 0 });
+    const circle = object('circle', 'circle', 'c1', ['c', 'e']);
+    const v1 = object('v1', 'point', 'V1', [], { x: 0, y: 0 });
+    const v2 = object('v2', 'point', 'V2', [], { x: 3, y: 4 });
+    const vector = object('v', 'vector', 'v', ['v1', 'v2']);
+    const translation = object('t', 'translation', 't1', ['circle', 'v']);
+
+    const result = recompute([
+      a,
+      b,
+      mirrorA,
+      mirrorB,
+      mirror,
+      segment,
+      reflection,
+      center,
+      edge,
+      circle,
+      v1,
+      v2,
+      vector,
+      translation,
+    ]);
+
+    expect(result.r?.shapeType).toBe('segment');
+    expect(result.r?.points).toEqual([
+      { x: 0, y: -1 },
+      { x: 2, y: -3 },
+    ]);
+    expect(result.r?.measurement?.value).toBeCloseTo(Math.hypot(2, 2));
+    expect(
+      hitTest([a, b, mirrorA, mirrorB, mirror, segment, reflection], result, { x: 1, y: -2 }, 0.08, {
+        ignorePoints: true,
+      }),
+    ).toBe('r');
+
+    expect(result.t?.shapeType).toBe('circle');
+    expect(result.t?.circle?.center).toEqual({ x: 3, y: 4 });
+    expect(result.t?.circle?.radius).toBeCloseTo(2);
+  });
+
+  it('rotates, dilates, and composes object transformations', () => {
+    const origin = object('o', 'point', 'O', [], { x: 0, y: 0 });
+    const p = object('p', 'point', 'P', [], { x: 1, y: 0 });
+    const q = object('q', 'point', 'Q', [], { x: 2, y: 3 });
+    const segment = object('s', 'segment', 's', ['p', 'q']);
+    const rotation = object('r', 'rotation', 'r', ['s', 'o'], { angle: Math.PI / 2 });
+    const dilation = object('d', 'dilation', 'd', ['s', 'o'], { factor: 2 });
+    const v1 = object('v1', 'point', 'V1', [], { x: 0, y: 0 });
+    const v2 = object('v2', 'point', 'V2', [], { x: 0, y: 2 });
+    const vector = object('v', 'vector', 'v', ['v1', 'v2']);
+    const nested = object('n', 'translation', 'n', ['r', 'v']);
+    const result = recompute([origin, p, q, segment, rotation, dilation, v1, v2, vector, nested]);
+
+    expect(result.r?.shapeType).toBe('segment');
+    expect(result.r?.points?.[0]?.x).toBeCloseTo(0);
+    expect(result.r?.points?.[0]?.y).toBeCloseTo(1);
+    expect(result.r?.points?.[1]?.x).toBeCloseTo(-3);
+    expect(result.r?.points?.[1]?.y).toBeCloseTo(2);
+    expect(result.d?.points?.[0]?.x).toBeCloseTo(2);
+    expect(result.d?.points?.[0]?.y).toBeCloseTo(0);
+    expect(result.d?.points?.[1]?.x).toBeCloseTo(4);
+    expect(result.d?.points?.[1]?.y).toBeCloseTo(6);
+    expect(result.d?.measurement?.value).toBeCloseTo(2 * Math.hypot(1, 3));
+    expect(result.n?.shapeType).toBe('segment');
+    expect(result.n?.points?.[0]?.x).toBeCloseTo(0);
+    expect(result.n?.points?.[0]?.y).toBeCloseTo(3);
+    expect(result.n?.points?.[1]?.x).toBeCloseTo(-3);
+    expect(result.n?.points?.[1]?.y).toBeCloseTo(4);
+  });
+
+  it('dilates conic axes', () => {
+    const center = object('c', 'point', 'C', [], { x: 0, y: 0 });
+    const a = object('a', 'point', 'A', [], { x: 2, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 0, y: 1 });
+    const ellipse = object('e', 'ellipse', 'e', ['c', 'a', 'b']);
+    const dilation = object('d', 'dilation', 'd', ['e', 'c'], { factor: 2 });
+    const result = recompute([center, a, b, ellipse, dilation]);
+
+    expect(result.d?.shapeType).toBe('ellipse');
+    expect(result.d?.conic).toMatchObject({ a: 4, b: 2 });
+  });
+
   it('builds circular segments with arc and chord hit regions', () => {
     const a = object('a', 'point', 'A', [], { x: 1, y: 0 });
     const b = object('b', 'point', 'B', [], { x: 0, y: 1 });

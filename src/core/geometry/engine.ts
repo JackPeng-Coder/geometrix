@@ -2,7 +2,9 @@ import type { AngleMode } from '../math/ast';
 import { formatNumber } from '../math/format';
 import type { GeometryObject } from '../document/types';
 import { distanceToConic, pointInEllipse } from './conic';
+import { mapComputed } from './transform';
 import type {
+  AffineMatrix,
   ComputedLine,
   ConstructionStep,
   GeometryComputed,
@@ -72,6 +74,49 @@ function arcSweep(arc: NonNullable<GeometryComputed['arc']>): number {
   return arc.anticlockwise
     ? positiveAngle(arc.endAngle - arc.startAngle)
     : positiveAngle(arc.startAngle - arc.endAngle);
+}
+
+function reflectionMatrix(line: ComputedLine): AffineMatrix {
+  const direction = normalize(line.direction);
+  const a = 2 * direction.x * direction.x - 1;
+  const b = 2 * direction.x * direction.y;
+  const d = 2 * direction.y * direction.y - 1;
+  return {
+    a,
+    b,
+    c: b,
+    d,
+    e: line.point.x - (a * line.point.x + b * line.point.y),
+    f: line.point.y - (b * line.point.x + d * line.point.y),
+  };
+}
+
+function translationMatrix(delta: Vec2): AffineMatrix {
+  return { a: 1, b: 0, c: 0, d: 1, e: delta.x, f: delta.y };
+}
+
+function rotationMatrix(center: Vec2, angle: number): AffineMatrix {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return {
+    a: cos,
+    b: sin,
+    c: -sin,
+    d: cos,
+    e: center.x - (cos * center.x - sin * center.y),
+    f: center.y - (sin * center.x + cos * center.y),
+  };
+}
+
+function dilationMatrix(center: Vec2, factor: number): AffineMatrix {
+  return {
+    a: factor,
+    b: 0,
+    c: 0,
+    d: factor,
+    e: center.x * (1 - factor),
+    f: center.y * (1 - factor),
+  };
 }
 
 function pointInCircularSegment(point: Vec2, arc: NonNullable<GeometryComputed['arc']>): boolean {
@@ -523,11 +568,31 @@ export function recompute(
         };
       }
       case 'translation': {
-        const source = parents[0]?.point;
+        const source = parents[0];
         const vector = parents[1]?.vector;
-        if (!source || !vector) return invalid(object, 'A translation needs a point and a vector.');
-        const point = add(source, vector.delta);
-        return { object, valid: true, point, points: [point] };
+        if (!source || !vector) return invalid(object, 'A translation needs an object and a vector.');
+        return mapComputed(source, translationMatrix(vector.delta), object);
+      }
+      case 'rotation':
+      case 'dilation': {
+        const source = parents[0];
+        const center = parents[1]?.point;
+        if (!source || !center) {
+          return invalid(object, 'A transformation needs an object and a center point.');
+        }
+        if (object.type === 'rotation') {
+          const angle =
+            typeof object.attrs.angle === 'number' && Number.isFinite(object.attrs.angle)
+              ? object.attrs.angle
+              : Math.PI / 2;
+          return mapComputed(source, rotationMatrix(center, angle), object);
+        }
+        const factor =
+          typeof object.attrs.factor === 'number' && Number.isFinite(object.attrs.factor)
+            ? object.attrs.factor
+            : 2;
+        if (Math.abs(factor) < EPSILON) return invalid(object, 'The scale factor is zero.');
+        return mapComputed(source, dilationMatrix(center, factor), object);
       }
       case 'polygon': {
         const vertices = points();
@@ -567,15 +632,11 @@ export function recompute(
       case 'reflection': {
         const source = parents[0];
         const mirror = parents[1];
-        if (!source?.point || !mirror) return invalid(object, 'A reflection needs a point and a line.');
+        if (!source || !mirror) return invalid(object, 'A reflection needs an object and a line.');
         const line = lineFromComputed(mirror);
         if (!line) return invalid(object, 'The mirror object is not a line.');
-        const denominator = dot(line.direction, line.direction);
-        if (denominator < EPSILON) return invalid(object, 'The mirror line is degenerate.');
-        const t = dot(subtract(source.point, line.point), line.direction) / denominator;
-        const foot = add(line.point, scale(line.direction, t));
-        const point = subtract(scale(foot, 2), source.point);
-        return { object, valid: true, point, points: [point] };
+        if (length(line.direction) < EPSILON) return invalid(object, 'The mirror line is degenerate.');
+        return mapComputed(source, reflectionMatrix(line), object);
       }
       case 'perpendicular':
       case 'parallel': {
@@ -700,15 +761,17 @@ function centerTerm(value: number): string {
 }
 
 export function describeObject(computed: GeometryComputed): string {
-  const { object } = computed;
   if (!computed.valid) return computed.error ?? 'Undefined';
-  switch (object.type) {
+  const type = computed.shapeType ?? computed.object.type;
+  switch (type) {
     case 'point':
     case 'midpoint':
     case 'intersection':
     case 'glider':
     case 'reflection':
     case 'translation':
+    case 'rotation':
+    case 'dilation':
       return computed.point
         ? `(${formatNumber(computed.point.x, 4)}, ${formatNumber(computed.point.y, 4)})`
         : 'Undefined';
@@ -816,7 +879,8 @@ export function hitTest(
     for (const object of ordered) {
       if (object.style.hidden) continue;
       const item = computed[object.id];
-      if (!item?.valid || !item.point || !pointLike.has(object.type)) continue;
+      const type = item?.shapeType ?? object.type;
+      if (!item?.valid || !item.point || !pointLike.has(type)) continue;
       if (distance(point, item.point) <= tolerance * 1.6) return object.id;
     }
   }
@@ -825,18 +889,19 @@ export function hitTest(
     if (object.style.hidden) continue;
     const item = computed[object.id];
     if (!item?.valid) continue;
-    if (object.type === 'segment' && item.points && item.points.length >= 2) {
+    const type = item.shapeType ?? object.type;
+    if (type === 'segment' && item.points && item.points.length >= 2) {
       if (distanceToSegment(point, item.points[0]!, item.points[1]!) <= tolerance) return object.id;
-    } else if (object.type === 'circle' || object.type === 'circumcircle') {
+    } else if (type === 'circle' || type === 'circumcircle') {
       if (item.circle) {
         if (Math.abs(distance(point, item.circle.center) - item.circle.radius) <= tolerance) return object.id;
         if (object.style.fill && distance(point, item.circle.center) < item.circle.radius) return object.id;
       }
-    } else if ((object.type === 'arc' || object.type === 'sector') && item.arc) {
+    } else if ((type === 'arc' || type === 'sector') && item.arc) {
       if (distanceToArc(point, item.arc) <= tolerance) return object.id;
-    } else if (object.type === 'vector' && item.vector) {
+    } else if (type === 'vector' && item.vector) {
       if (distanceToSegment(point, item.vector.start, item.vector.end) <= tolerance) return object.id;
-    } else if (object.type === 'circularSegment' && item.arc) {
+    } else if (type === 'circularSegment' && item.arc) {
       if (distanceToArc(point, item.arc) <= tolerance) return object.id;
       const start = add(item.arc.center, {
         x: Math.cos(item.arc.startAngle) * item.arc.radius,
@@ -848,25 +913,22 @@ export function hitTest(
       });
       if (distanceToSegment(point, start, end) <= tolerance) return object.id;
       if (object.style.fill && pointInCircularSegment(point, item.arc)) return object.id;
-    } else if (
-      (object.type === 'ellipse' || object.type === 'parabola' || object.type === 'hyperbola') &&
-      item.conic
-    ) {
+    } else if ((type === 'ellipse' || type === 'parabola' || type === 'hyperbola') && item.conic) {
       if (distanceToConic(point, item.conic) <= tolerance) return object.id;
-      if (object.type === 'ellipse' && object.style.fill && pointInEllipse(point, item.conic)) {
+      if (type === 'ellipse' && object.style.fill && pointInEllipse(point, item.conic)) {
         return object.id;
       }
     } else if (
-      (object.type === 'line' ||
-        object.type === 'ray' ||
-        object.type === 'perpendicular' ||
-        object.type === 'parallel' ||
-        object.type === 'perpendicularBisector' ||
-        object.type === 'angleBisector') &&
+      (type === 'line' ||
+        type === 'ray' ||
+        type === 'perpendicular' ||
+        type === 'parallel' ||
+        type === 'perpendicularBisector' ||
+        type === 'angleBisector') &&
       item.line
     ) {
       if (distanceToLine(point, item.line) <= tolerance) return object.id;
-    } else if (object.type === 'polygon' && item.points) {
+    } else if (type === 'polygon' && item.points) {
       if (object.style.fill && pointInPolygon(point, item.points)) return object.id;
       for (let index = 0; index < item.points.length; index += 1) {
         if (
@@ -876,9 +938,9 @@ export function hitTest(
           return object.id;
         }
       }
-    } else if ((object.type === 'angle' || object.type === 'distance') && item.measurement) {
+    } else if ((type === 'angle' || type === 'distance') && item.measurement) {
       if (distance(point, item.measurement.anchor) <= tolerance * 2) return object.id;
-    } else if (object.type === 'area' && item.measurement) {
+    } else if (type === 'area' && item.measurement) {
       if (distance(point, item.measurement.anchor) <= tolerance * 2) return object.id;
     }
   }

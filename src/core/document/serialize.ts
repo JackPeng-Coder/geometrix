@@ -44,6 +44,8 @@ const GEOMETRY_TYPES = new Set([
   'glider',
   'reflection',
   'translation',
+  'rotation',
+  'dilation',
   'perpendicular',
   'parallel',
   'perpendicularBisector',

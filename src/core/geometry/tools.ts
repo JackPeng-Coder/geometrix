@@ -28,6 +28,8 @@ export type GeometryTool =
   | 'glider'
   | 'reflection'
   | 'translation'
+  | 'rotation'
+  | 'dilation'
   | 'angle'
   | 'distance'
   | 'area'
@@ -70,14 +72,16 @@ export const GEOMETRY_TOOLS: ToolSpec[] = [
   },
   { id: 'vector', label: 'Vector', short: '→', parents: 2, accepts: ['point'] },
   { id: 'glider', label: 'Point on object', short: '↔', parents: 1, accepts: ['line', 'circle'] },
-  { id: 'reflection', label: 'Reflect point', short: '⇄', parents: 2, accepts: ['point', 'line'] },
+  { id: 'reflection', label: 'Reflect', short: '⇄', parents: 2, accepts: ['point', 'line'] },
   {
     id: 'translation',
-    label: 'Translate point',
+    label: 'Translate',
     short: '⇢',
     parents: 2,
     accepts: ['point', 'vector'],
   },
+  { id: 'rotation', label: 'Rotate', short: '↻', parents: 2, accepts: ['point'] },
+  { id: 'dilation', label: 'Dilate', short: '⤢', parents: 2, accepts: ['point'] },
   { id: 'angle', label: 'Angle', short: '∠', parents: 3, accepts: ['point'] },
   { id: 'distance', label: 'Distance', short: 'D', parents: 2, accepts: ['point'] },
   { id: 'area', label: 'Area', short: 'A', parents: 1, accepts: ['polygon'] },

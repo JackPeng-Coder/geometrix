@@ -66,6 +66,8 @@ export type GeometryType =
   | 'glider'
   | 'reflection'
   | 'translation'
+  | 'rotation'
+  | 'dilation'
   | 'perpendicular'
   | 'parallel'
   | 'perpendicularBisector'

@@ -110,17 +110,25 @@ cycles. Supported types:
 
 `point`, `segment`, `line`, `ray`, `circle`, `circumcircle`, `arc`, `sector`,
 `circularSegment`, `ellipse`, `parabola`, `hyperbola`, `vector`, `polygon`, `midpoint`,
-`intersection`, `glider`, `reflection`, `translation`, `perpendicular`, `parallel`,
-`perpendicularBisector`, `angleBisector`, `angle`, `distance`, `area`.
+`intersection`, `glider`, `reflection`, `translation`, `rotation`, `dilation`,
+`perpendicular`, `parallel`, `perpendicularBisector`, `angleBisector`, `angle`,
+`distance`, `area`.
 
 Gliders store a parameter (`t` on line-like parents, `angle` on circles) and are
 reprojected while dragging, so they stay constrained without adding a new solver.
 Reflections mirror a point across the infinite line supporting a segment, ray, or line.
 
-Vectors are defined by a start and end point and expose their delta and magnitude;
-translation objects are point-like results of adding a vector to a source point.
+Vectors are defined by a start and end point and expose their delta and magnitude.
 The renderer draws the shaft plus an arrowhead, and vector hit testing uses the same
 segment distance as a segment.
+
+Whole-object transforms (`reflection`, `translation`, `rotation`, `dilation`) store an
+affine matrix and map the source computation through `mapComputed` in
+`src/core/geometry/transform.ts`. Points, lines, circles, vectors, conics, arcs, polygon
+vertices, and measurements are all mapped, so transforms compose and the renderer and
+hit tester can reuse the source shape type through `GeometryComputed.shapeType`.
+Rotation angles and dilation factors live in object `attrs`; the geometry hint bar
+provides numeric inputs for both.
 
 Conics are stored in a local frame (`src/core/geometry/conic.ts`): ellipses and
 hyperbolas keep a center, semi-axes, and rotation angle, while parabolas keep a vertex,

@@ -143,6 +143,9 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
     const hovered = object.id === input.hoveredId;
     const color = object.style.color;
     const lineWidth = object.style.width + (active ? 1 : 0);
+    const shapeType = computed.shapeType ?? object.type;
+    const shapeObject =
+      shapeType === object.type ? object : ({ ...object, type: shapeType } as GeometryObject);
 
     if (active || hovered) {
       ctx.save();
@@ -150,13 +153,13 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
       ctx.lineWidth = lineWidth + 7;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      drawObjectShape(ctx, transform, object, computed, input.theme, true);
+      drawObjectShape(ctx, transform, shapeObject, computed, input.theme, true);
       ctx.restore();
     }
 
-    drawObjectShape(ctx, transform, object, computed, theme, false, lineWidth, color);
+    drawObjectShape(ctx, transform, shapeObject, computed, theme, false, lineWidth, color);
 
-    if (object.type === 'angle' && computed.points && computed.points.length >= 3 && computed.measurement) {
+    if (shapeType === 'angle' && computed.points && computed.points.length >= 3 && computed.measurement) {
       const [p1, vertex, p2] = computed.points;
       const v = transform.toScreen(vertex!);
       const a = transform.toScreen(p1!);
@@ -173,12 +176,7 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
       drawPill(ctx, computed.measurement.text, v.x + Math.cos(mid) * 48, v.y + Math.sin(mid) * 48, theme);
     }
 
-    if (
-      object.type === 'distance' &&
-      computed.points &&
-      computed.points.length >= 2 &&
-      computed.measurement
-    ) {
+    if (shapeType === 'distance' && computed.points && computed.points.length >= 2 && computed.measurement) {
       const a = transform.toScreen(computed.points[0]!);
       const b = transform.toScreen(computed.points[1]!);
       ctx.save();
@@ -194,12 +192,12 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
       drawPill(ctx, computed.measurement.text, anchor.x, anchor.y - 18, theme);
     }
 
-    if (object.type === 'area' && computed.measurement) {
+    if (shapeType === 'area' && computed.measurement) {
       const anchor = transform.toScreen(computed.measurement.anchor);
       drawPill(ctx, `S = ${computed.measurement.text}`, anchor.x, anchor.y, theme);
     }
 
-    if (object.type === 'polygon' && computed.measurement && object.style.label) {
+    if (shapeType === 'polygon' && computed.measurement && object.style.label) {
       const anchor = transform.toScreen(computed.measurement.anchor);
       drawPill(ctx, computed.measurement.text, anchor.x, anchor.y, theme);
     }
@@ -208,10 +206,10 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
       const screen = transform.toScreen(computed.point);
       drawLabel(ctx, object.name, screen.x + 10, screen.y - 12, theme);
     } else if (
-      (object.type === 'segment' ||
-        object.type === 'line' ||
-        object.type === 'circle' ||
-        object.type === 'circumcircle') &&
+      (shapeType === 'segment' ||
+        shapeType === 'line' ||
+        shapeType === 'circle' ||
+        shapeType === 'circumcircle') &&
       object.style.label
     ) {
       if (computed.measurement) {
@@ -227,7 +225,7 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
     } else if (computed.conic && object.style.label) {
       const center = transform.toScreen(computed.conic.center);
       drawPill(ctx, object.name, center.x, center.y - 16, theme);
-    } else if (object.type === 'vector' && computed.vector && object.style.label) {
+    } else if (shapeType === 'vector' && computed.vector && object.style.label) {
       const midpoint = {
         x: (computed.vector.start.x + computed.vector.end.x) / 2,
         y: (computed.vector.start.y + computed.vector.end.y) / 2,
