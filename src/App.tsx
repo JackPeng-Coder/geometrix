@@ -2,7 +2,12 @@ import { lazy, Suspense, useCallback, useEffect } from 'react';
 import { createDefaultDocument } from './core/document/defaults';
 import { findExample } from './core/document/examples';
 import { shareUrl } from './core/document/share';
-import { downloadCanvasPng, copyText, sanitizeFilename } from './core/export/png';
+import { downloadCanvasPng, copyText, downloadText, sanitizeFilename } from './core/export/png';
+import { detectExpression } from './core/graph/detect';
+import { collectFunctionDefinitions } from './core/graph/functions';
+import { regress } from './core/graph/regression';
+import { renderTheme } from './render/theme';
+import { renderGraphSvg } from './render/graphSvg';
 import { saveCurrentDocument } from './state/persistence';
 import { useAppStore } from './state/store';
 import { useT } from './i18n';
@@ -90,6 +95,60 @@ export default function App() {
     }
   }, [showToast, t]);
 
+  const exportSvgNow = useCallback(() => {
+    const state = useAppStore.getState();
+    if (state.activeWorkspace !== 'graph') {
+      showToast(t('toast.exportSvgUnavailable'), 'error');
+      return;
+    }
+    try {
+      const doc = state.doc;
+      const angleMode = doc.settings.angleMode;
+      const functions = collectFunctionDefinitions(doc.graph.expressions);
+      const detected = Object.fromEntries(
+        doc.graph.expressions.map((expression) => [
+          expression.id,
+          detectExpression(expression.source, { angleMode, functions }),
+        ]),
+      );
+      const params: Record<string, number> = {};
+      for (const expression of doc.graph.expressions) {
+        if (expression.slider) params[expression.slider.name] = expression.slider.value;
+        const detection = detected[expression.id];
+        if (detection?.kind === 'slider' && detection.slider) {
+          params[detection.slider.name] = detection.slider.value;
+        }
+      }
+      const canvas = document.querySelector<HTMLCanvasElement>('.workspace .canvas-area canvas');
+      const rect = canvas?.getBoundingClientRect();
+      const width = Math.max(360, Math.round(rect?.width ?? 1200));
+      const height = Math.max(280, Math.round(rect?.height ?? 800));
+      const fit =
+        doc.graph.regression.enabled && doc.graph.data.length >= 2
+          ? regress(doc.graph.data, doc.graph.regression.model)
+          : null;
+      const svg = renderGraphSvg({
+        expressions: doc.graph.expressions,
+        detected,
+        viewport: doc.graph.viewport,
+        width,
+        height,
+        theme: renderTheme(doc.settings.theme),
+        params,
+        angleMode,
+        grid: doc.graph.grid,
+        data: doc.graph.data,
+        fit,
+        showResiduals: doc.graph.regression.showResiduals,
+        title: doc.title,
+      });
+      downloadText(svg, `${sanitizeFilename(doc.title)}.svg`, 'image/svg+xml');
+      showToast(t('toast.svgExported'), 'success');
+    } catch {
+      showToast(t('toast.exportFailed'), 'error');
+    }
+  }, [showToast, t]);
+
   const newDocument = useCallback(() => {
     const current = useAppStore.getState().doc;
     resetDocument(createDefaultDocument(current.settings.language));
@@ -118,9 +177,7 @@ export default function App() {
     const handler = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing =
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.isContentEditable === true;
+        target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable === true;
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
 
@@ -167,7 +224,12 @@ export default function App() {
         {t('workspace.graph')}
       </a>
       <Rail />
-      <TopBar onSave={saveNow} onShare={() => void shareNow()} onExport={() => void exportNow()} />
+      <TopBar
+        onSave={saveNow}
+        onShare={() => void shareNow()}
+        onExport={() => void exportNow()}
+        onExportSvg={exportSvgNow}
+      />
       <main className="workspace" id="workspace">
         {active === 'graph' ? <GraphWorkspace key={doc.id} /> : null}
         {active === 'geometry' ? <GeometryWorkspace key={doc.id} /> : null}
@@ -190,6 +252,7 @@ export default function App() {
         onSave={saveNow}
         onShare={() => void shareNow()}
         onExport={() => void exportNow()}
+        onExportSvg={exportSvgNow}
         onExample={openExample}
       />
       <DocumentLibrary />

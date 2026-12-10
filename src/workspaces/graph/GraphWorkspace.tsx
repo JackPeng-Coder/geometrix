@@ -13,8 +13,8 @@ import type { DetectedExpression } from '../../core/graph/types';
 import { analyzeExpression, findIntersections } from '../../core/graph/analysis';
 import { regress } from '../../core/graph/regression';
 import { evaluateCompiled } from '../../core/graph/sample';
-import type { CustomFunctionDefinition } from '../../core/math/ast';
-import { FUNCTION_NAMES, formatNumber } from '../../core/math';
+import { collectFunctionDefinitions } from '../../core/graph/functions';
+import { formatNumber } from '../../core/math';
 import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
 import { Button, IconButton } from '../../components/ui';
@@ -50,37 +50,6 @@ function sliderFromValue(name: string, value: number): SliderConfig {
     speed: 1,
     loop: true,
   };
-}
-
-function collectFunctionDefinitions(
-  expressions: GraphExpression[],
-): Record<string, CustomFunctionDefinition> {
-  const definitions: Record<string, CustomFunctionDefinition> = {};
-  for (const expression of expressions) {
-    const source = expression.source
-      .trim()
-      .replace(/\{[^{}]*\}\s*$/, '')
-      .trim();
-    const match = /^([a-zA-Z][a-zA-Z0-9_]*)\s*\(([^)]*)\)\s*=\s*(.+)$/s.exec(source);
-    if (!match) continue;
-    const name = match[1]!;
-    const lower = name.toLowerCase();
-    const parameters = (match[2] ?? '')
-      .split(',')
-      .map((parameter) => parameter.trim())
-      .filter(Boolean);
-    if (
-      parameters.length === 0 ||
-      parameters.some((parameter) => !/^[a-zA-Z][a-zA-Z0-9_]*$/.test(parameter)) ||
-      new Set(parameters).size !== parameters.length ||
-      ['x', 'y', 't', 'theta', 'r'].includes(lower) ||
-      FUNCTION_NAMES.some((builtin) => builtin.toLowerCase() === lower)
-    ) {
-      continue;
-    }
-    definitions[lower] = { name, parameters, body: (match[3] ?? '').trim() };
-  }
-  return definitions;
 }
 
 function parseDataText(text: string): DataPoint[] {

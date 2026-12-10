@@ -233,6 +233,9 @@ Persistence layers:
 - `src/render/graphScene.ts` — grid, curves, implicit fills, points, regression fit and
   residuals, analysis markers, inspection badges, crosshair; returns screen-space hit
   polylines.
+- `src/render/graphSvg.ts` — standalone vector SVG serialization of the graph view. It
+  samples the same expression/sampler pipeline as the canvas and writes grid lines,
+  axes, curves, implicit contours, inequality cells, data points, and regression fits.
 - `src/render/mathLatex.ts` — best-effort expression-to-KaTeX conversion for the graph
   row previews; accepts the graph's function arities so `f(x)` renders as a call rather
   than implicit multiplication. KaTeX itself is lazy-loaded by

@@ -20,10 +20,18 @@ interface CommandPaletteProps {
   onSave: () => void;
   onShare: () => void;
   onExport: () => void;
+  onExportSvg: () => void;
   onExample: (id: string) => void;
 }
 
-export function CommandPalette({ onNew, onSave, onShare, onExport, onExample }: CommandPaletteProps) {
+export function CommandPalette({
+  onNew,
+  onSave,
+  onShare,
+  onExport,
+  onExportSvg,
+  onExample,
+}: CommandPaletteProps) {
   const t = useT();
   const open = useAppStore((state) => state.paletteOpen);
   const setDialog = useAppStore((state) => state.setDialog);
@@ -48,18 +56,85 @@ export function CommandPalette({ onNew, onSave, onShare, onExport, onExample }: 
 
   const commands = useMemo<Command[]>(() => {
     const workspaces: Command[] = [
-      { id: 'graph', label: t('palette.command.graph'), group: t('palette.workspaces'), icon: 'graph', action: () => setWorkspace('graph') },
-      { id: 'geometry', label: t('palette.command.geometry'), group: t('palette.workspaces'), icon: 'geometry', action: () => setWorkspace('geometry') },
-      { id: 'three', label: t('palette.command.three'), group: t('palette.workspaces'), icon: 'cube', action: () => setWorkspace('three') },
-      { id: 'cas', label: t('palette.command.cas'), group: t('palette.workspaces'), icon: 'sigma', action: () => setWorkspace('cas') },
+      {
+        id: 'graph',
+        label: t('palette.command.graph'),
+        group: t('palette.workspaces'),
+        icon: 'graph',
+        action: () => setWorkspace('graph'),
+      },
+      {
+        id: 'geometry',
+        label: t('palette.command.geometry'),
+        group: t('palette.workspaces'),
+        icon: 'geometry',
+        action: () => setWorkspace('geometry'),
+      },
+      {
+        id: 'three',
+        label: t('palette.command.three'),
+        group: t('palette.workspaces'),
+        icon: 'cube',
+        action: () => setWorkspace('three'),
+      },
+      {
+        id: 'cas',
+        label: t('palette.command.cas'),
+        group: t('palette.workspaces'),
+        icon: 'sigma',
+        action: () => setWorkspace('cas'),
+      },
     ];
     const actions: Command[] = [
-      { id: 'new', label: t('palette.command.new'), group: t('palette.actions'), icon: 'file', action: onNew },
-      { id: 'save', label: t('palette.command.save'), group: t('palette.actions'), icon: 'save', action: onSave },
-      { id: 'share', label: t('palette.command.share'), group: t('palette.actions'), icon: 'share', action: onShare },
-      { id: 'export', label: t('palette.command.export'), group: t('palette.actions'), icon: 'download', action: onExport },
-      { id: 'settings', label: t('palette.command.settings'), group: t('palette.actions'), icon: 'settings', action: () => setDialog('settings', true) },
-      { id: 'help', label: t('palette.command.help'), group: t('palette.actions'), icon: 'help', action: () => setDialog('help', true) },
+      {
+        id: 'new',
+        label: t('palette.command.new'),
+        group: t('palette.actions'),
+        icon: 'file',
+        action: onNew,
+      },
+      {
+        id: 'save',
+        label: t('palette.command.save'),
+        group: t('palette.actions'),
+        icon: 'save',
+        action: onSave,
+      },
+      {
+        id: 'share',
+        label: t('palette.command.share'),
+        group: t('palette.actions'),
+        icon: 'share',
+        action: onShare,
+      },
+      {
+        id: 'export',
+        label: t('palette.command.export'),
+        group: t('palette.actions'),
+        icon: 'download',
+        action: onExport,
+      },
+      {
+        id: 'export-svg',
+        label: t('palette.command.exportSvg'),
+        group: t('palette.actions'),
+        icon: 'file',
+        action: onExportSvg,
+      },
+      {
+        id: 'settings',
+        label: t('palette.command.settings'),
+        group: t('palette.actions'),
+        icon: 'settings',
+        action: () => setDialog('settings', true),
+      },
+      {
+        id: 'help',
+        label: t('palette.command.help'),
+        group: t('palette.actions'),
+        icon: 'help',
+        action: () => setDialog('help', true),
+      },
       {
         id: 'theme',
         label: t('palette.command.theme'),
@@ -77,7 +152,7 @@ export function CommandPalette({ onNew, onSave, onShare, onExport, onExample }: 
       action: () => onExample(example.id),
     }));
     return [...workspaces, ...actions, ...examples];
-  }, [onExample, onExport, onNew, onSave, onShare, setDialog, setTheme, setWorkspace, t, theme]);
+  }, [onExample, onExport, onExportSvg, onNew, onSave, onShare, setDialog, setTheme, setWorkspace, t, theme]);
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -157,7 +232,9 @@ export function CommandPalette({ onNew, onSave, onShare, onExport, onExample }: 
                       >
                         <Icon name={command.icon} size={16} />
                         <span>{command.label}</span>
-                        {command.keywords ? <span className="palette__keywords">{command.keywords}</span> : null}
+                        {command.keywords ? (
+                          <span className="palette__keywords">{command.keywords}</span>
+                        ) : null}
                       </button>
                     );
                   })}

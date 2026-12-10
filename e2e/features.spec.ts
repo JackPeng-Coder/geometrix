@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { mathToLatex } from '../src/render/mathLatex';
 
@@ -191,6 +192,22 @@ test('inference panel runs t and z tests with confidence intervals', async ({ pa
   await expect(decision).toContainText('Reject');
   await panel.getByLabel('Confidence').selectOption('0.99');
   await expect(panel.locator('.inference-interval')).toContainText('[');
+});
+
+test('graph exports a standalone vector SVG', async ({ page }) => {
+  await page.goto('/');
+  await openExample(page, 'Polar rose');
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('.topbar button[aria-label="Export SVG"]').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.svg$/);
+  const path = await download.path();
+  expect(path).not.toBeNull();
+  const svg = await readFile(path!, 'utf8');
+  expect(svg).toContain('<svg');
+  expect(svg).toContain('<title>Polar rose</title>');
+  expect(svg).toContain('<path');
+  expect(svg).toContain('<line');
 });
 
 test('CAS formats approximate transcendental roots as decimals', async ({ page }) => {
