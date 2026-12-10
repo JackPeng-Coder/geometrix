@@ -92,6 +92,8 @@ export const en = {
   'graph.data.count': '{count} points',
   'graph.data.empty': 'No data yet.',
   'graph.stats.title': 'Statistics',
+  'graph.stats.chart': 'Chart type',
+  'graph.stats.chart.both': 'Both',
   'graph.stats.axis': 'Series',
   'graph.stats.x': 'X values',
   'graph.stats.y': 'Y values',

@@ -144,6 +144,14 @@ test('statistics panel summarizes data with histogram and box plot', async ({ pa
   await expect(panel.locator('.stats-histogram')).toBeVisible();
   await expect(panel.locator('.stats-boxplot')).toBeVisible();
 
+  await panel.getByRole('button', { name: 'Box plot', exact: true }).click();
+  await expect(panel.locator('.stats-histogram')).toBeHidden();
+  await expect(panel.locator('.stats-boxplot')).toBeVisible();
+  await panel.getByRole('button', { name: 'Histogram', exact: true }).click();
+  await expect(panel.locator('.stats-histogram')).toBeVisible();
+  await expect(panel.locator('.stats-boxplot')).toBeHidden();
+  await panel.getByRole('button', { name: 'Both', exact: true }).click();
+
   const yAxis = panel.getByRole('button', { name: 'Y values' });
   await yAxis.click();
   await expect(yAxis).toHaveAttribute('aria-pressed', 'true');

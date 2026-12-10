@@ -93,6 +93,8 @@ export const zh: TranslationDictionary = {
   'graph.data.count': '{count} 个数据点',
   'graph.data.empty': '还没有数据。',
   'graph.stats.title': '统计',
+  'graph.stats.chart': '图表类型',
+  'graph.stats.chart.both': '全部',
   'graph.stats.axis': '数据列',
   'graph.stats.x': 'X 值',
   'graph.stats.y': 'Y 值',
