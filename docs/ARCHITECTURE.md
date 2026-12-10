@@ -171,6 +171,12 @@ consistent at any zoom. Snapping uses the minor grid step when the grid is visib
 
 ## 5. 3D engine (`src/core/three` + `src/workspaces/three`)
 
+`ThreeDocument` also stores declarative `objects` (point, segment, line, vector, polygon)
+and a shared `transform` (translate, XYZ rotation in degrees, uniform scale).
+`core/three/objects.ts` owns normalization, naming, fan triangulation, and point
+transform math; `ThreeCanvas` builds Three.js spheres, lines, arrow helpers, and
+polygon meshes from the transformed points.
+
 `buildSurface` samples `z = f(x, y)` on a square grid and produces:
 
 - positions in Three.js coordinates (`x`, `z`, `y`) so Y is up,

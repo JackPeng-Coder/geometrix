@@ -49,6 +49,51 @@ describe('document serialization', () => {
     expect(doc.graph.grid).toBe('cartesian');
   });
 
+  it('round-trips 3D geometry objects and transforms', () => {
+    const doc = normalizeDocument({
+      version: 1,
+      three: {
+        objects: [
+          {
+            id: 'p1',
+            type: 'point',
+            name: 'P1',
+            color: '#2D5DA8',
+            hidden: false,
+            points: [[1, 2, 3]],
+          },
+          {
+            id: 'poly1',
+            type: 'polygon',
+            name: 'poly1',
+            color: '#6F7F3F',
+            hidden: false,
+            points: [
+              [0, 0, 0],
+              [2, 0, 0],
+              [0, 0, 2],
+            ],
+          },
+          {
+            id: 'bad',
+            type: 'segment',
+            name: 's',
+            points: [[0, 0, 0]],
+          },
+        ],
+        transform: { translate: [1, 2, 3], rotate: [0, 45, 90], scale: 2 },
+      },
+    });
+
+    expect(doc.three.objects.map((object) => object.type)).toEqual(['point', 'polygon']);
+    expect(doc.three.objects[1]?.points).toHaveLength(3);
+    expect(doc.three.transform).toEqual({
+      translate: [1, 2, 3],
+      rotate: [0, 45, 90],
+      scale: 2,
+    });
+  });
+
   it('round-trips CAS history steps', () => {
     const doc = normalizeDocument({
       version: 1,

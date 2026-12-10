@@ -145,9 +145,29 @@ export interface GeometryDocument {
   showGrid: boolean;
 }
 
+export type ThreeGeometryType = 'point' | 'segment' | 'line' | 'vector' | 'polygon';
+export type ThreePoint = [number, number, number];
+
+export interface ThreeGeometryObject {
+  id: string;
+  type: ThreeGeometryType;
+  name: string;
+  color: string;
+  hidden: boolean;
+  points: ThreePoint[];
+}
+
+export interface ThreeTransform {
+  translate: ThreePoint;
+  rotate: ThreePoint;
+  scale: number;
+}
+
 export interface ThreeDocument {
   surfaces: SurfaceDefinition[];
   curves: CurveDefinition[];
+  objects: ThreeGeometryObject[];
+  transform: ThreeTransform;
   resolution: number;
   opacity: number;
   wireframe: boolean;

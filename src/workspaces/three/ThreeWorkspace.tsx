@@ -1,7 +1,14 @@
 import { useState } from 'react';
-import type { CurveDefinition, SurfaceDefinition } from '../../core/document/types';
+import type {
+  CurveDefinition,
+  SurfaceDefinition,
+  ThreeGeometryObject,
+  ThreeGeometryType,
+  ThreePoint,
+} from '../../core/document/types';
 import { PALETTE } from '../../core/document/types';
 import { createId } from '../../core/document/defaults';
+import { nextThreeName } from '../../core/three/objects';
 import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
 import { Button, IconButton, Switch } from '../../components/ui';
@@ -25,6 +32,7 @@ export function ThreeWorkspace() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [autoRange, setAutoRange] = useState({ min: -1, max: 1 });
   const [resetSignal, setResetSignal] = useState(0);
+  const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
 
   const three = doc.three;
 
@@ -97,6 +105,79 @@ export function ThreeWorkspace() {
     });
   };
 
+  const addGeometryObject = (type: ThreeGeometryType) => {
+    const points: ThreePoint[] =
+      type === 'point'
+        ? [[0, 1, 0]]
+        : type === 'segment'
+          ? [
+              [-2, 0.5, 0],
+              [2, 0.5, 0],
+            ]
+          : type === 'line'
+            ? [
+                [-3, 0, -2],
+                [3, 0, 2],
+              ]
+            : type === 'vector'
+              ? [
+                  [0, 0, 0],
+                  [2, 2, 1],
+                ]
+              : [
+                  [0, 0, 0],
+                  [3, 0, 0],
+                  [0, 0, 3],
+                ];
+    const object: ThreeGeometryObject = {
+      id: createId('three'),
+      type,
+      name: nextThreeName(three.objects, type),
+      color:
+        PALETTE[(three.surfaces.length + three.curves.length + three.objects.length) % PALETTE.length] ??
+        PALETTE[0],
+      hidden: false,
+      points,
+    };
+    updateThree((current) => ({ ...current, objects: [...current.objects, object] }));
+    setSelectedObjectId(object.id);
+  };
+
+  const updateGeometryObject = (
+    id: string,
+    updater: (object: ThreeGeometryObject) => ThreeGeometryObject,
+  ) => {
+    updateThree(
+      (current) => ({
+        ...current,
+        objects: current.objects.map((object) => (object.id === id ? updater(object) : object)),
+      }),
+      false,
+    );
+  };
+
+  const updateGeometryPoint = (id: string, pointIndex: number, axis: 0 | 1 | 2, value: number) => {
+    updateGeometryObject(id, (object) => ({
+      ...object,
+      points: object.points.map((point, index) => {
+        if (index !== pointIndex) return point;
+        const next: ThreePoint = [...point];
+        next[axis] = Number.isFinite(value) ? value : 0;
+        return next;
+      }),
+    }));
+  };
+
+  const updateTransform = (kind: 'translate' | 'rotate', axis: 0 | 1 | 2, value: number) => {
+    updateThree((current) => {
+      const next: ThreePoint = [...current.transform[kind]];
+      next[axis] = Number.isFinite(value) ? value : 0;
+      return { ...current, transform: { ...current.transform, [kind]: next } };
+    }, false);
+  };
+
+  const selectedObject = three.objects.find((object) => object.id === selectedObjectId);
+
   const surfaceError = (surface: SurfaceDefinition) => {
     if (errors[surface.id]) return errors[surface.id];
     if (!compileSurface(surface.source)) return t('three.error');
@@ -123,7 +204,9 @@ export function ThreeWorkspace() {
           </div>
           <div className="panel__title-row">
             <h2 className="panel__title">{t('workspace.three')}</h2>
-            <span className="panel__count mono">{three.surfaces.length + three.curves.length} objects</span>
+            <span className="panel__count mono">
+              {three.surfaces.length + three.curves.length + three.objects.length} objects
+            </span>
           </div>
           <div className="panel__tabs">
             <span className="panel__tab" aria-selected="true">
@@ -287,6 +370,239 @@ export function ThreeWorkspace() {
 
           <section className="panel__section">
             <div className="section-title">
+              <h3>{t('three.objects')}</h3>
+              <span className="eyebrow">{three.objects.length}</span>
+            </div>
+            <div className="three-object-actions">
+              {(['point', 'segment', 'line', 'vector', 'polygon'] as const).map((type) => (
+                <Button
+                  key={type}
+                  size="sm"
+                  variant="ghost"
+                  icon={
+                    type === 'point'
+                      ? 'point'
+                      : type === 'vector'
+                        ? 'arrowRight'
+                        : type === 'polygon'
+                          ? 'geometry'
+                          : 'line'
+                  }
+                  onClick={() => addGeometryObject(type)}
+                >
+                  {t(
+                    type === 'point'
+                      ? 'three.addPoint'
+                      : type === 'segment'
+                        ? 'three.addSegment'
+                        : type === 'line'
+                          ? 'three.addLine'
+                          : type === 'vector'
+                            ? 'three.addVector'
+                            : 'three.addPolygon',
+                  )}
+                </Button>
+              ))}
+            </div>
+            {three.objects.length ? (
+              <div className="surface-list">
+                {three.objects.map((object) => (
+                  <div
+                    key={object.id}
+                    className={`surface-row three-object-row ${
+                      object.hidden ? 'is-hidden' : ''
+                    } ${selectedObjectId === object.id ? 'is-selected' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="color-dot"
+                      style={{ background: object.color }}
+                      aria-label={t('common.color')}
+                      onClick={() => {
+                        const index = PALETTE.findIndex((color) => color === object.color);
+                        updateGeometryObject(object.id, (current) => ({
+                          ...current,
+                          color: PALETTE[(index + 1) % PALETTE.length] ?? PALETTE[0],
+                        }));
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="three-object-row__name"
+                      onClick={() => setSelectedObjectId(object.id)}
+                    >
+                      <span className="mono">{object.name}</span>
+                      <span>{t(`three.object.${object.type}`)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="expr-action"
+                      aria-label={object.hidden ? t('common.show') : t('common.hide')}
+                      onClick={() =>
+                        updateGeometryObject(object.id, (current) => ({
+                          ...current,
+                          hidden: !current.hidden,
+                        }))
+                      }
+                    >
+                      <Icon name={object.hidden ? 'eyeOff' : 'eye'} size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="expr-action expr-action--danger"
+                      aria-label={t('common.delete')}
+                      onClick={() => {
+                        updateThree((current) => ({
+                          ...current,
+                          objects: current.objects.filter((candidate) => candidate.id !== object.id),
+                        }));
+                        if (selectedObjectId === object.id) setSelectedObjectId(null);
+                      }}
+                    >
+                      <Icon name="trash" size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="hint">{t('three.objects.empty')}</p>
+            )}
+
+            {selectedObject ? (
+              <div className="three-object-editor">
+                <div className="section-title">
+                  <h4>{t('three.coordinates')}</h4>
+                  <span className="mono">{selectedObject.name}</span>
+                </div>
+                {selectedObject.points.map((point, index) => {
+                  const label =
+                    selectedObject.type === 'polygon'
+                      ? `P${index + 1}`
+                      : selectedObject.type === 'point'
+                        ? t('three.point')
+                        : index === 0
+                          ? t('three.start')
+                          : t('three.end');
+                  return (
+                    <div className="three-point-row" key={`${selectedObject.id}-${index}`}>
+                      <span>{label}</span>
+                      {([0, 1, 2] as const).map((axis) => (
+                        <input
+                          key={axis}
+                          className="input input--mono"
+                          type="number"
+                          step="0.1"
+                          value={point[axis]}
+                          onFocus={beginTransaction}
+                          onChange={(event) =>
+                            updateGeometryPoint(selectedObject.id, index, axis, Number(event.target.value))
+                          }
+                          aria-label={`${label} ${axis === 0 ? 'X' : axis === 1 ? 'Y' : 'Z'}`}
+                        />
+                      ))}
+                    </div>
+                  );
+                })}
+                {selectedObject.type === 'polygon' ? (
+                  <div className="three-object-editor__actions">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon="plus"
+                      onClick={() =>
+                        updateGeometryObject(selectedObject.id, (current) => {
+                          const last = current.points[current.points.length - 1] ?? [0, 0, 0];
+                          return {
+                            ...current,
+                            points: [...current.points, [last[0] + 1, last[1], last[2]] as ThreePoint],
+                          };
+                        })
+                      }
+                    >
+                      {t('three.addVertex')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon="minus"
+                      disabled={selectedObject.points.length <= 3}
+                      onClick={() =>
+                        updateGeometryObject(selectedObject.id, (current) => ({
+                          ...current,
+                          points: current.points.slice(0, -1),
+                        }))
+                      }
+                    >
+                      {t('three.removeVertex')}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
+
+          <section className="panel__section">
+            <div className="section-title">
+              <h3>{t('three.transform')}</h3>
+              <span className="eyebrow">XYZ</span>
+            </div>
+            <div className="three-transform">
+              <div className="three-axis-row three-axis-row--head">
+                <span />
+                <span>X</span>
+                <span>Y</span>
+                <span>Z</span>
+              </div>
+              {(['translate', 'rotate'] as const).map((kind) => (
+                <div className="three-axis-row" key={kind}>
+                  <span>{kind === 'translate' ? t('three.translate') : t('three.rotate')}</span>
+                  {([0, 1, 2] as const).map((axis) => (
+                    <input
+                      key={axis}
+                      className="input input--mono"
+                      type="number"
+                      step={kind === 'rotate' ? 15 : 0.1}
+                      value={three.transform[kind][axis]}
+                      onFocus={beginTransaction}
+                      onChange={(event) => updateTransform(kind, axis, Number(event.target.value))}
+                      aria-label={`${kind === 'translate' ? t('three.translate') : t('three.rotate')} ${
+                        axis === 0 ? 'X' : axis === 1 ? 'Y' : 'Z'
+                      }`}
+                    />
+                  ))}
+                </div>
+              ))}
+              <label className="three-scale-row">
+                <span>{t('three.scale')}</span>
+                <input
+                  className="input input--mono"
+                  type="number"
+                  min="0.05"
+                  max="10"
+                  step="0.1"
+                  value={three.transform.scale}
+                  onFocus={beginTransaction}
+                  onChange={(event) =>
+                    updateThree(
+                      (current) => ({
+                        ...current,
+                        transform: {
+                          ...current.transform,
+                          scale: Math.min(10, Math.max(0.05, Number(event.target.value) || 1)),
+                        },
+                      }),
+                      false,
+                    )
+                  }
+                  aria-label={t('three.scale')}
+                />
+              </label>
+            </div>
+            <p className="hint">{t('three.transformHint')}</p>
+          </section>
+
+          <section className="panel__section">
+            <div className="section-title">
               <h3>{t('three.view')}</h3>
               <Button
                 size="sm"
@@ -413,6 +729,8 @@ export function ThreeWorkspace() {
       <ThreeCanvas
         surfaces={three.surfaces}
         curves={three.curves}
+        objects={three.objects}
+        transform={three.transform}
         resolution={three.resolution}
         opacity={three.opacity}
         wireframe={three.wireframe}

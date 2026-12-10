@@ -1,7 +1,14 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import type { CurveDefinition, SurfaceDefinition, ThemeMode } from '../../core/document/types';
+import type {
+  CurveDefinition,
+  SurfaceDefinition,
+  ThemeMode,
+  ThreeGeometryObject,
+  ThreeTransform,
+} from '../../core/document/types';
+import { applyThreeTransform, triangleIndices } from '../../core/three/objects';
 import { buildCurve, buildSurface } from '../../core/three/surface';
 import { renderTheme } from '../../render/theme';
 import { compileSurface, parseCurve3D } from './threeUtils';
@@ -11,6 +18,8 @@ import { Icon } from '../../components/Icons';
 interface ThreeCanvasProps {
   surfaces: SurfaceDefinition[];
   curves: CurveDefinition[];
+  objects: ThreeGeometryObject[];
+  transform: ThreeTransform;
   resolution: number;
   opacity: number;
   wireframe: boolean;
@@ -214,12 +223,7 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
         errors[surface.id] = 'Check the surface expression.';
         continue;
       }
-      const mesh = buildSurface(
-        compiled,
-        { xMin: -7, xMax: 7, yMin: -7, yMax: 7 },
-        props.resolution,
-        {},
-      );
+      const mesh = buildSurface(compiled, { xMin: -7, xMax: 7, yMin: -7, yMax: 7 }, props.resolution, {});
       if (mesh.validCells === 0) {
         errors[surface.id] = 'No finite values in the view.';
         continue;
@@ -273,6 +277,91 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
       content.add(new THREE.Line(geometry, material));
     }
 
+    for (const object of props.objects) {
+      if (object.hidden || !object.points.length) continue;
+      const points = object.points.map((point) => {
+        const [x, y, z] = applyThreeTransform(point, props.transform);
+        return new THREE.Vector3(x, y, z);
+      });
+      const color = new THREE.Color(object.color);
+      const first = points[0]!;
+
+      if (object.type === 'point') {
+        const geometry = new THREE.SphereGeometry(0.16, 18, 14);
+        const material = new THREE.MeshStandardMaterial({
+          color,
+          roughness: 0.45,
+          metalness: 0.1,
+        });
+        const sphere = new THREE.Mesh(geometry, material);
+        sphere.position.copy(first);
+        sphere.name = object.id;
+        content.add(sphere);
+        const label = makeLabel(object.name, object.color);
+        label.position.copy(first).add(new THREE.Vector3(0, 0.42, 0));
+        content.add(label);
+        continue;
+      }
+
+      if ((object.type === 'segment' || object.type === 'line') && points[1]) {
+        let start = first;
+        let end = points[1];
+        if (object.type === 'line') {
+          const direction = end.clone().sub(start);
+          if (direction.lengthSq() < 1e-9) continue;
+          direction.normalize();
+          start = start.clone().sub(direction.clone().multiplyScalar(20));
+          end = end.clone().add(direction.clone().multiplyScalar(20));
+        }
+        const geometry = new THREE.BufferGeometry().setFromPoints([start, end]);
+        const material = new THREE.LineBasicMaterial({ color });
+        content.add(new THREE.Line(geometry, material));
+        continue;
+      }
+
+      if (object.type === 'vector' && points[1]) {
+        const direction = points[1].clone().sub(first);
+        const length = direction.length();
+        if (length < 1e-9) continue;
+        direction.normalize();
+        const arrow = new THREE.ArrowHelper(direction, first, length, color, 0.34, 0.18);
+        arrow.name = object.id;
+        content.add(arrow);
+        const label = makeLabel(object.name, object.color);
+        label.position.copy(points[1]).add(new THREE.Vector3(0, 0.35, 0));
+        content.add(label);
+        continue;
+      }
+
+      if (object.type === 'polygon' && points.length >= 3) {
+        const positions = new Float32Array(points.length * 3);
+        points.forEach((point, index) => {
+          positions[index * 3] = point.x;
+          positions[index * 3 + 1] = point.y;
+          positions[index * 3 + 2] = point.z;
+        });
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setIndex(triangleIndices(points.length));
+        geometry.computeVertexNormals();
+        const material = new THREE.MeshStandardMaterial({
+          color,
+          transparent: true,
+          opacity: 0.22,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          roughness: 0.7,
+        });
+        content.add(new THREE.Mesh(geometry, material));
+        content.add(
+          new THREE.LineLoop(
+            new THREE.BufferGeometry().setFromPoints(points),
+            new THREE.LineBasicMaterial({ color }),
+          ),
+        );
+      }
+    }
+
     if (Number.isFinite(autoMin) && Number.isFinite(autoMax)) {
       props.onAutoRange({ min: autoMin, max: autoMax });
     } else {
@@ -283,6 +372,8 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
   }, [
     props.surfaces,
     props.curves,
+    props.objects,
+    props.transform,
     props.resolution,
     props.opacity,
     props.wireframe,

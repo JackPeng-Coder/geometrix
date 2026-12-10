@@ -15,6 +15,8 @@ All notable changes to Geometrix are documented here. The format follows
   filled-region hit testing, area in the object description, and persistence.
 - Vector objects from two points with arrow rendering, component/magnitude details, and
   a translate tool that moves any object by a vector.
+- 3D geometry objects: editable points, segments, lines, vectors, and polygons with
+  labels, colors, visibility, deletion, and a shared translate/rotate/scale transform.
 - Graph SVG export: standalone vector output with grid, axes, curves, implicit contours,
   inequality fills, data points, and regression fits. Available from the top bar and
   command palette.

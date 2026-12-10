@@ -1,11 +1,6 @@
-import type {
-  GeometrixDocument,
-  GeometryObject,
-  GraphExpression,
-  Language,
-  ViewportState,
-} from './types';
+import type { GeometrixDocument, GeometryObject, GraphExpression, Language, ViewportState } from './types';
 import { PALETTE } from './types';
+import { defaultThreeTransform } from '../three/objects';
 
 let fallbackCounter = 0;
 
@@ -100,10 +95,7 @@ export function createDefaultDocument(language: Language = 'en'): GeometrixDocum
     createdAt: now,
     updatedAt: now,
     graph: {
-      expressions: [
-        createGraphExpression('y = sin(x)', 0),
-        createGraphExpression('x^2 + y^2 = 9', 1),
-      ],
+      expressions: [createGraphExpression('y = sin(x)', 0), createGraphExpression('x^2 + y^2 = 9', 1)],
       viewport: { ...DEFAULT_GRAPH_VIEWPORT },
       grid: 'cartesian',
       data: [],
@@ -124,6 +116,8 @@ export function createDefaultDocument(language: Language = 'en'): GeometrixDocum
         },
       ],
       curves: [],
+      objects: [],
+      transform: defaultThreeTransform(),
       resolution: 64,
       opacity: 1,
       wireframe: false,

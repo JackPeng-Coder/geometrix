@@ -273,6 +273,36 @@ test('3D surface sources render and edit as formulas', async ({ page }) => {
   await expect(surface.locator('.expr-math__preview .katex')).toBeVisible();
 });
 
+test('3D objects and transforms render without errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="3D"]').click();
+  const panel = page.locator('.three-panel');
+  for (const name of ['Point', 'Segment', 'Line', 'Vector', 'Polygon']) {
+    await panel.getByRole('button', { name, exact: true }).click();
+  }
+  await expect(page.locator('.three-object-row')).toHaveCount(5);
+  await expect(page.locator('.panel__count')).toContainText('6 objects');
+
+  const editor = page.locator('.three-object-editor');
+  await expect(editor).toBeVisible();
+  await editor.locator('input').first().fill('1.5');
+
+  const transform = page.locator('.three-transform');
+  await transform.getByLabel('Translate X').fill('2');
+  await transform.getByLabel(/Rotate.*Y/).fill('45');
+  await transform.getByLabel('Scale').fill('1.5');
+  await expect(transform.getByLabel('Translate X')).toHaveValue('2');
+  await expect(transform.getByLabel(/Rotate.*Y/)).toHaveValue('45');
+  await expect(transform.getByLabel('Scale')).toHaveValue('1.5');
+  await page.waitForTimeout(400);
+  expect(errors).toEqual([]);
+});
+
 test('geometry segment construction uses existing points', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();

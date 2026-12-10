@@ -12,6 +12,7 @@ import type {
   SurfaceDefinition,
   ViewportState,
 } from './types';
+import { normalizeThreeObject, normalizeThreeTransform } from '../three/objects';
 
 const COLORS = new Set([
   '#D24A2B',
@@ -281,6 +282,14 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
         .filter((c): c is CurveDefinition => c !== null)
         .slice(0, 20)
     : [];
+  const threeObjects = Array.isArray(rawThree.objects)
+    ? rawThree.objects
+        .map((object, index) => normalizeThreeObject(object, index))
+        .filter((object): object is NonNullable<typeof object> => object !== null)
+        .slice(0, 200)
+    : [];
+  const threeTransform = normalizeThreeTransform(rawThree.transform);
+
   const zRangeRaw = rawThree.zRange;
   const zRange =
     Array.isArray(zRangeRaw) &&
@@ -326,6 +335,8 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
     three: {
       surfaces: surfaced,
       curves,
+      objects: threeObjects,
+      transform: threeTransform,
       resolution: Math.round(Math.min(160, Math.max(12, finite(rawThree.resolution, 64)))),
       opacity: Math.min(1, Math.max(0.05, finite(rawThree.opacity, 0.9))),
       wireframe: bool(rawThree.wireframe, false),
