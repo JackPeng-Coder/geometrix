@@ -38,6 +38,7 @@ const GEOMETRY_TYPES = new Set([
   'hyperbola',
   'circularSegment',
   'vector',
+  'vectorOperation',
   'locus',
   'trace',
   'text',

@@ -197,6 +197,17 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
       drawPill(ctx, `S = ${computed.measurement.text}`, anchor.x, anchor.y, theme);
     }
 
+    if (shapeType === 'vectorOperation' && computed.measurement) {
+      const anchor = transform.toScreen(computed.measurement.anchor);
+      drawPill(
+        ctx,
+        `${String(object.attrs.operation ?? 'value')} = ${computed.measurement.text}`,
+        anchor.x,
+        anchor.y - 16,
+        theme,
+      );
+    }
+
     if (shapeType === 'polygon' && computed.measurement && object.style.label) {
       const anchor = transform.toScreen(computed.measurement.anchor);
       drawPill(ctx, computed.measurement.text, anchor.x, anchor.y, theme);

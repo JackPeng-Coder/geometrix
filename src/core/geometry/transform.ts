@@ -35,12 +35,24 @@ function mapLine(line: ComputedLine, matrix: AffineMatrix): ComputedLine {
   };
 }
 
-function mapMeasurement(measurement: Measurement, matrix: AffineMatrix, scale: number): Measurement {
+function mapMeasurement(
+  measurement: Measurement,
+  matrix: AffineMatrix,
+  scale: number,
+  operation: unknown,
+): Measurement {
   const anchor = applyMatrix(matrix, measurement.anchor);
   if (measurement.kind === 'angle') {
     return { ...measurement, anchor };
   }
-  const factor = measurement.kind === 'area' ? scale * scale : scale;
+  const factor =
+    measurement.kind === 'area'
+      ? scale * scale
+      : measurement.kind === 'scalar'
+        ? operation === 'magnitude'
+          ? scale
+          : scale * scale
+        : scale;
   const value = measurement.value * factor;
   return {
     ...measurement,
@@ -135,7 +147,7 @@ export function mapComputed(
   }
 
   if (source.measurement) {
-    mapped.measurement = mapMeasurement(source.measurement, matrix, scale);
+    mapped.measurement = mapMeasurement(source.measurement, matrix, scale, source.object.attrs.operation);
   }
 
   if (source.error) mapped.error = source.error;

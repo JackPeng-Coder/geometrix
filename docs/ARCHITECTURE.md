@@ -130,7 +130,9 @@ Reflections mirror a point across the infinite line supporting a segment, ray, o
 
 Vectors are defined by a start and end point and expose their delta and magnitude.
 The renderer draws the shaft plus an arrowhead, and vector hit testing uses the same
-segment distance as a segment.
+segment distance as a segment. `vectorOperation` objects cover dot and cross products
+(scalar measurements), magnitude labels, and scalar multiplication (a rendered vector
+with a configurable factor).
 
 Text objects are either free labels (`attrs.x`, `attrs.y`, `attrs.text`, `attrs.size`) or
 live labels with a parent and `attrs.dynamic`. Live labels resolve their position from the

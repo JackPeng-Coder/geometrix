@@ -60,6 +60,7 @@ export type GeometryType =
   | 'hyperbola'
   | 'circularSegment'
   | 'vector'
+  | 'vectorOperation'
   | 'locus'
   | 'trace'
   | 'text'

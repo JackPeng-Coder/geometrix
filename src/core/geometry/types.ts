@@ -14,7 +14,7 @@ export interface ComputedLine {
 }
 
 export interface Measurement {
-  kind: 'length' | 'angle' | 'area' | 'distance';
+  kind: 'length' | 'angle' | 'area' | 'distance' | 'scalar';
   value: number;
   text: string;
   anchor: Vec2;

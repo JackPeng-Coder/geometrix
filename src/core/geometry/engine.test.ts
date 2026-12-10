@@ -391,6 +391,41 @@ describe('geometry dependency engine', () => {
     expect(after.dt?.text?.content).toBe('s = 10');
   });
 
+  it('computes vector dot products, cross products, magnitudes, and scaling', () => {
+    const origin = object('o', 'point', 'O', [], { x: 0, y: 0 });
+    const p = object('p', 'point', 'P', [], { x: 3, y: 4 });
+    const q = object('q', 'point', 'Q', [], { x: 1, y: 0 });
+    const v1 = object('v1', 'vector', 'v', ['o', 'p']);
+    const v2 = object('v2', 'vector', 'w', ['o', 'q']);
+    const dot = object('dot', 'vectorOperation', 'dot', ['v1', 'v2'], { operation: 'dot' });
+    const cross = object('cross', 'vectorOperation', 'cross', ['v1', 'v2'], {
+      operation: 'cross',
+    });
+    const magnitude = object('mag', 'vectorOperation', 'mag', ['v1'], {
+      operation: 'magnitude',
+    });
+    const scale = object('scale', 'vectorOperation', 'scale', ['v1'], {
+      operation: 'scale',
+      factor: 2,
+    });
+    const result = recompute([origin, p, q, v1, v2, dot, cross, magnitude, scale]);
+
+    expect(result.dot?.measurement?.value).toBeCloseTo(3);
+    expect(result.cross?.measurement?.value).toBeCloseTo(-4);
+    expect(result.mag?.measurement?.value).toBeCloseTo(5);
+    expect(result.scale?.shapeType).toBe('vector');
+    expect(result.scale?.vector?.delta).toEqual({ x: 6, y: 8 });
+    expect(describeObject(result.dot!)).toContain('dot = 3');
+    expect(describeObject(result.cross!)).toContain('cross = -4');
+    const dotAnchor = result.dot?.measurement?.anchor;
+    expect(dotAnchor).toBeDefined();
+    expect(
+      hitTest([origin, p, q, v1, v2, dot], result, dotAnchor!, 0.08, {
+        ignorePoints: true,
+      }),
+    ).toBe('dot');
+  });
+
   it('builds circular segments with arc and chord hit regions', () => {
     const a = object('a', 'point', 'A', [], { x: 1, y: 0 });
     const b = object('b', 'point', 'B', [], { x: 0, y: 1 });

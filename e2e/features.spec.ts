@@ -403,6 +403,55 @@ test('geometry vectors translate points', async ({ page }) => {
   await expect(rows.last()).toContainText('G(');
 });
 
+test('geometry vector products, magnitude, and scaling work', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const a = { x: box.x + 280, y: box.y + 300 };
+  const b = { x: box.x + 400, y: box.y + 300 };
+  const c = { x: box.x + 280, y: box.y + 390 };
+  const d = { x: box.x + 360, y: box.y + 450 };
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  for (const point of [a, b, c, d]) await page.mouse.click(point.x, point.y);
+  await page.getByRole('button', { name: 'Vector', exact: true }).click();
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(b.x, b.y);
+  await page.mouse.click(c.x, c.y);
+  await page.mouse.click(d.x, d.y);
+
+  const rows = page.locator('.object-row');
+  const before = await rows.count();
+  const firstVector = { x: a.x + (b.x - a.x) * 0.25, y: a.y };
+  const firstMidpoint = { x: (a.x + b.x) / 2, y: a.y };
+  const secondMidpoint = { x: (c.x + d.x) / 2, y: (c.y + d.y) / 2 };
+
+  await page.getByRole('button', { name: 'Dot product', exact: true }).click();
+  await page.mouse.click(firstVector.x, firstVector.y);
+  await page.mouse.click(secondMidpoint.x, secondMidpoint.y);
+  await expect(rows).toHaveCount(before + 1);
+  await expect(rows.last()).toContainText('dot');
+
+  await page.getByRole('button', { name: 'Cross product', exact: true }).click();
+  await page.mouse.click(firstVector.x, firstVector.y);
+  await page.mouse.click(secondMidpoint.x, secondMidpoint.y);
+  await expect(rows).toHaveCount(before + 2);
+  await expect(rows.last()).toContainText('cross');
+
+  await page.getByRole('button', { name: 'Magnitude', exact: true }).click();
+  await page.mouse.click(firstMidpoint.x, firstMidpoint.y);
+  await expect(rows).toHaveCount(before + 3);
+  await expect(rows.last()).toContainText('magnitude');
+
+  await page.getByRole('button', { name: 'Scale vector', exact: true }).click();
+  await page.mouse.click(firstVector.x, firstVector.y);
+  await expect(rows).toHaveCount(before + 4);
+  await expect(rows.last()).toContainText('|v|');
+});
+
 test('geometry reflects, translates, rotates, and dilates whole objects', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();

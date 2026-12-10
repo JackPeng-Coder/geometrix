@@ -586,6 +586,54 @@ export function recompute(
           points: pair.slice(0, 2),
         };
       }
+      case 'vectorOperation': {
+        const operation = object.attrs.operation;
+        const first = parents[0]?.vector;
+        const second = parents[1]?.vector;
+        if (!first) return invalid(object, 'A vector operation needs a vector.');
+        if (operation === 'scale') {
+          const factor =
+            typeof object.attrs.factor === 'number' && Number.isFinite(object.attrs.factor)
+              ? object.attrs.factor
+              : 2;
+          const delta = scale(first.delta, factor);
+          const end = add(first.start, delta);
+          return {
+            object,
+            valid: true,
+            shapeType: 'vector',
+            vector: { start: first.start, end, delta },
+            points: [first.start, end],
+          };
+        }
+        if (operation === 'magnitude') {
+          const value = length(first.delta);
+          const center = midpoint(first.start, first.end);
+          const anchor = { x: center.x, y: center.y + 0.4 };
+          return {
+            object,
+            valid: true,
+            measurement: { kind: 'scalar', value, text: formatNumber(value, 4), anchor },
+            points: [anchor],
+          };
+        }
+        if ((operation === 'dot' || operation === 'cross') && second) {
+          const value =
+            operation === 'dot' ? dot(first.delta, second.delta) : cross(first.delta, second.delta);
+          const center = midpoint(midpoint(first.start, first.end), midpoint(second.start, second.end));
+          const anchor = {
+            x: center.x,
+            y: center.y + (operation === 'dot' ? 0.45 : -0.45),
+          };
+          return {
+            object,
+            valid: true,
+            measurement: { kind: 'scalar', value, text: formatNumber(value, 4), anchor },
+            points: [anchor],
+          };
+        }
+        return invalid(object, 'Pick two vectors for this operation.');
+      }
       case 'translation': {
         const source = parents[0];
         const vector = parents[1]?.vector;
@@ -955,6 +1003,10 @@ export function describeObject(computed: GeometryComputed): string {
     }
     case 'text':
       return computed.text?.content ?? 'Text';
+    case 'vectorOperation':
+      return computed.measurement
+        ? `${String(computed.object.attrs.operation ?? 'value')} = ${computed.measurement.text}`
+        : 'Undefined';
     case 'circularSegment': {
       if (!computed.arc) return 'Undefined';
       const sweep = arcSweep(computed.arc);
@@ -1102,7 +1154,7 @@ export function hitTest(
           return object.id;
         }
       }
-    } else if ((type === 'angle' || type === 'distance') && item.measurement) {
+    } else if ((type === 'angle' || type === 'distance' || type === 'vectorOperation') && item.measurement) {
       if (distance(point, item.measurement.anchor) <= tolerance * 2) return object.id;
     } else if (type === 'area' && item.measurement) {
       if (distance(point, item.measurement.anchor) <= tolerance * 2) return object.id;

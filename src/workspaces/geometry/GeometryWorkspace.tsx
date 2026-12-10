@@ -58,6 +58,10 @@ const TOOL_ICONS: Record<GeometryTool, IconName> = {
   hyperbola: 'line',
   circularSegment: 'compass',
   vector: 'arrowRight',
+  dotProduct: 'target',
+  crossProduct: 'rotate',
+  vectorMagnitude: 'ruler',
+  vectorScale: 'zoomIn',
   glider: 'target',
   reflection: 'rotate',
   translation: 'move',
@@ -106,8 +110,10 @@ export function GeometryWorkspace() {
   const [selectedPoints, setSelectedPoints] = useState<string[]>([]);
   const [constructionLine, setConstructionLine] = useState<string | null>(null);
   const [constructionPoint, setConstructionPoint] = useState<string | null>(null);
+  const [constructionVector, setConstructionVector] = useState<string | null>(null);
   const [rotationAngle, setRotationAngle] = useState(90);
   const [dilationFactor, setDilationFactor] = useState(2);
+  const [vectorScaleFactor, setVectorScaleFactor] = useState(2);
   const [shapeSelection, setShapeSelection] = useState<string[]>([]);
   const [previewCursor, setPreviewCursor] = useState<Vec2 | null>(null);
 
@@ -227,6 +233,7 @@ export function GeometryWorkspace() {
     setSelectedPoints([]);
     setConstructionLine(null);
     setConstructionPoint(null);
+    setConstructionVector(null);
     setShapeSelection([]);
     setPreviewCursor(null);
     setTool(next);
@@ -238,6 +245,7 @@ export function GeometryWorkspace() {
         setSelectedPoints([]);
         setConstructionLine(null);
         setConstructionPoint(null);
+        setConstructionVector(null);
         setShapeSelection([]);
       }
       if (event.key === 'Enter' && tool === 'polygon' && selectedPoints.length >= 3) {
@@ -397,6 +405,37 @@ export function GeometryWorkspace() {
         point ? { path: `${point.x.toFixed(5)},${point.y.toFixed(5)}` } : {},
       );
       addObjects([trace], trace.id);
+      return;
+    }
+
+    if (tool === 'dotProduct' || tool === 'crossProduct') {
+      if (!hitObject || !isVectorLike(hitObject)) return;
+      if (!constructionVector) {
+        setConstructionVector(hitObject.id);
+        selectObject(hitObject.id);
+        return;
+      }
+      if (hitObject.id === constructionVector) return;
+      const operation = tool === 'dotProduct' ? 'dot' : 'cross';
+      const derived = createDerivedObject('vectorOperation', [constructionVector, hitObject.id], objects, {
+        operation,
+      });
+      addObjects([derived], derived.id);
+      setConstructionVector(null);
+      return;
+    }
+
+    if (tool === 'vectorMagnitude' || tool === 'vectorScale') {
+      if (!hitObject || !isVectorLike(hitObject)) return;
+      const attrs: GeometryObject['attrs'] =
+        tool === 'vectorScale'
+          ? {
+              operation: 'scale',
+              factor: Number.isFinite(vectorScaleFactor) && vectorScaleFactor !== 0 ? vectorScaleFactor : 2,
+            }
+          : { operation: 'magnitude' };
+      const derived = createDerivedObject('vectorOperation', [hitObject.id], objects, attrs);
+      addObjects([derived], derived.id);
       return;
     }
 
@@ -627,6 +666,10 @@ export function GeometryWorkspace() {
       tool === 'trace' ||
       tool === 'text' ||
       tool === 'dynamicText' ||
+      tool === 'dotProduct' ||
+      tool === 'crossProduct' ||
+      tool === 'vectorMagnitude' ||
+      tool === 'vectorScale' ||
       tool === 'area'
     ) {
       return null;
@@ -988,6 +1031,19 @@ export function GeometryWorkspace() {
             />
           </label>
         ) : null}
+        {tool === 'vectorScale' ? (
+          <label className="geometry-hint__field">
+            <span>{t('geometry.vectorScale.factor')}</span>
+            <input
+              className="input input--mono"
+              type="number"
+              step="0.1"
+              value={vectorScaleFactor}
+              onChange={(event) => setVectorScaleFactor(Number(event.target.value))}
+              aria-label={t('geometry.vectorScale.factor')}
+            />
+          </label>
+        ) : null}
         {selectedPoints.length ? (
           <span className="geometry-hint__count mono">{selectedPoints.length}</span>
         ) : null}
@@ -1004,6 +1060,7 @@ export function GeometryWorkspace() {
               setSelectedPoints([]);
               setConstructionLine(null);
               setConstructionPoint(null);
+              setConstructionVector(null);
               setShapeSelection([]);
             }}
           >

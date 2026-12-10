@@ -108,6 +108,20 @@ describe('document serialization', () => {
           { id: 'hy', type: 'hyperbola', name: 'h', parents: ['a', 'b', 'a'], attrs: {} },
           { id: 'cs', type: 'circularSegment', name: 'q', parents: ['a', 'b', 'a'], attrs: {} },
           { id: 'v', type: 'vector', name: 'v', parents: ['a', 'b'], attrs: {} },
+          {
+            id: 'vo',
+            type: 'vectorOperation',
+            name: 'vo',
+            parents: ['v', 'v'],
+            attrs: { operation: 'dot' },
+          },
+          {
+            id: 'vs',
+            type: 'vectorOperation',
+            name: 'vs',
+            parents: ['v'],
+            attrs: { operation: 'scale', factor: 2 },
+          },
           { id: 'tr', type: 'translation', name: 'Q', parents: ['a', 'v'], attrs: {} },
           { id: 'rot', type: 'rotation', name: 'R', parents: ['a', 'b'], attrs: { angle: 1.5 } },
           { id: 'dil', type: 'dilation', name: 'D', parents: ['a', 'b'], attrs: { factor: 2.5 } },
@@ -140,6 +154,8 @@ describe('document serialization', () => {
       'hyperbola',
       'circularSegment',
       'vector',
+      'vectorOperation',
+      'vectorOperation',
       'translation',
       'rotation',
       'dilation',
@@ -153,6 +169,8 @@ describe('document serialization', () => {
     expect(restored.geometry.objects.find((object) => object.id === 'rot')?.attrs.angle).toBe(1.5);
     expect(restored.geometry.objects.find((object) => object.id === 'dil')?.attrs.factor).toBe(2.5);
     expect(restored.geometry.objects.find((object) => object.id === 'tc')?.attrs.path).toBe('0,0;1,1');
+    expect(restored.geometry.objects.find((object) => object.id === 'vo')?.attrs.operation).toBe('dot');
+    expect(restored.geometry.objects.find((object) => object.id === 'vs')?.attrs.factor).toBe(2);
     expect(restored.geometry.objects.find((object) => object.id === 'tx')?.attrs).toMatchObject({
       text: 'Hello',
       x: 1,

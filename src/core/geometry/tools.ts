@@ -25,6 +25,10 @@ export type GeometryTool =
   | 'hyperbola'
   | 'circularSegment'
   | 'vector'
+  | 'dotProduct'
+  | 'crossProduct'
+  | 'vectorMagnitude'
+  | 'vectorScale'
   | 'glider'
   | 'reflection'
   | 'translation'
@@ -75,6 +79,10 @@ export const GEOMETRY_TOOLS: ToolSpec[] = [
     accepts: ['point'],
   },
   { id: 'vector', label: 'Vector', short: '→', parents: 2, accepts: ['point'] },
+  { id: 'dotProduct', label: 'Dot product', short: '·', parents: 2, accepts: ['vector'] },
+  { id: 'crossProduct', label: 'Cross product', short: '×', parents: 2, accepts: ['vector'] },
+  { id: 'vectorMagnitude', label: 'Magnitude', short: '‖v‖', parents: 1, accepts: ['vector'] },
+  { id: 'vectorScale', label: 'Scale vector', short: 'k·v', parents: 1, accepts: ['vector'] },
   { id: 'glider', label: 'Point on object', short: '↔', parents: 1, accepts: ['line', 'circle'] },
   { id: 'reflection', label: 'Reflect', short: '⇄', parents: 2, accepts: ['point', 'line'] },
   {
@@ -109,7 +117,19 @@ export function createPointAt(x: number, y: number, objects: GeometryObject[]): 
 }
 
 export function createDerivedObject(
-  type: Exclude<GeometryTool, 'move' | 'point' | 'delete' | 'dynamicText'>,
+  type:
+    | Exclude<
+        GeometryTool,
+        | 'move'
+        | 'point'
+        | 'delete'
+        | 'dynamicText'
+        | 'dotProduct'
+        | 'crossProduct'
+        | 'vectorMagnitude'
+        | 'vectorScale'
+      >
+    | 'vectorOperation',
   parentIds: string[],
   objects: GeometryObject[],
   attrs: GeometryObject['attrs'] = {},
