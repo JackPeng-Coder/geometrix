@@ -26,7 +26,7 @@ export interface GeometrySceneInput {
   showGrid: boolean;
 }
 
-function clipLine(
+export function clipLine(
   transform: ViewportTransform,
   point: Vec2,
   direction: Vec2,
@@ -35,17 +35,20 @@ function clipLine(
 ): Array<{ x: number; y: number }> {
   let t0 = minT;
   let t1 = maxT;
-  const bounds: Array<[number, number, number]> = [
-    [transform.xMin, direction.x, point.x],
-    [transform.xMax, direction.x, point.x],
-    [transform.yMin, direction.y, point.y],
-    [transform.yMax, direction.y, point.y],
+  const constraints: Array<[number, number]> = [
+    [-direction.x, point.x - transform.xMin],
+    [direction.x, transform.xMax - point.x],
+    [-direction.y, point.y - transform.yMin],
+    [direction.y, transform.yMax - point.y],
   ];
-  for (const [bound, component, origin] of bounds) {
-    if (Math.abs(component) < 1e-12) continue;
-    const t = (bound - origin) / component;
-    if (component > 0) t0 = Math.max(t0, t);
-    else t1 = Math.min(t1, t);
+  for (const [p, q] of constraints) {
+    if (Math.abs(p) < 1e-12) {
+      if (q < 0) return [];
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r);
+    else t1 = Math.min(t1, r);
   }
   if (t0 > t1) return [];
   const start = { x: point.x + direction.x * t0, y: point.y + direction.y * t0 };

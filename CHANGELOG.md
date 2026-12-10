@@ -37,6 +37,8 @@ All notable changes to Geometrix are documented here. The format follows
 - Geometry circle equations now use `(x + a)²` / `(y − b)²` correctly instead of double
   signs and nested parentheses; line equations omit `0x` and `1x` coefficients.
 - Grid tick labels at the canvas edges stay fully visible.
+- Infinite lines and rays are now clipped against the viewport correctly, so the Line
+  tool and perpendicular/parallel lines render on the canvas.
 - The intersection and glider tools can hit a line or circle even when a point is near
   the click, and the first intersection selection is highlighted.
 - Distance objects draw their measurement pill; segment pills no longer collide with

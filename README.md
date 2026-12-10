@@ -146,7 +146,7 @@ npm run build
 npm run e2e
 ```
 
-- 84 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
+- 87 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
   adapter, share codec, and viewport math.
 - Playwright smoke, feature, and responsive tests run in Chromium.
 - CI runs lint, typecheck, tests, build, and e2e on every push and pull request.

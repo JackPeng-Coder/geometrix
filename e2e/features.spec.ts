@@ -107,6 +107,42 @@ test('geometry segment construction uses existing points', async ({ page }) => {
   await expect(page.locator('.object-row')).toHaveCount(before + 1);
 });
 
+test('geometry line, perpendicular, and parallel tools create objects', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const canvas = page.locator('.workspace .canvas-area canvas').first();
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+
+  const d = { x: box.x + 260, y: box.y + 220 };
+  const e = { x: box.x + 520, y: box.y + 300 };
+  const f = { x: box.x + 640, y: box.y + 200 };
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  for (const point of [d, e, f]) await page.mouse.click(point.x, point.y);
+
+  const before = await page.locator('.object-row').count();
+  await page.getByRole('button', { name: 'Line', exact: true }).click();
+  await page.mouse.click(d.x, d.y);
+  await page.mouse.click(e.x, e.y);
+  await expect(page.locator('.object-row')).toHaveCount(before + 1);
+
+  const midpoint = { x: (d.x + e.x) / 2, y: (d.y + e.y) / 2 };
+  await page.getByRole('button', { name: 'Perpendicular', exact: true }).click();
+  await page.mouse.click(midpoint.x, midpoint.y);
+  await page.mouse.click(f.x, f.y);
+  await expect(page.locator('.object-row')).toHaveCount(before + 2);
+
+  await page.getByRole('button', { name: 'Parallel', exact: true }).click();
+  const linePoint = {
+    x: d.x + (e.x - d.x) * 0.25,
+    y: d.y + (e.y - d.y) * 0.25,
+  };
+  await page.mouse.click(linePoint.x, linePoint.y);
+  await page.mouse.click(f.x, f.y);
+  await expect(page.locator('.object-row')).toHaveCount(before + 3);
+});
+
 test('geometry intersection stays linked when a parent moves', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();
