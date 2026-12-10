@@ -109,9 +109,9 @@ resolves each object recursively, memoizes results, and uses a visiting set to r
 cycles. Supported types:
 
 `point`, `segment`, `line`, `ray`, `circle`, `circumcircle`, `arc`, `sector`,
-`ellipse`, `parabola`, `hyperbola`, `polygon`, `midpoint`, `intersection`, `glider`,
-`reflection`, `perpendicular`, `parallel`, `perpendicularBisector`, `angleBisector`,
-`angle`, `distance`, `area`.
+`circularSegment`, `ellipse`, `parabola`, `hyperbola`, `polygon`, `midpoint`,
+`intersection`, `glider`, `reflection`, `perpendicular`, `parallel`,
+`perpendicularBisector`, `angleBisector`, `angle`, `distance`, `area`.
 
 Gliders store a parameter (`t` on line-like parents, `angle` on circles) and are
 reprojected while dragging, so they stay constrained without adding a new solver.

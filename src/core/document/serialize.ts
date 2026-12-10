@@ -36,6 +36,7 @@ const GEOMETRY_TYPES = new Set([
   'ellipse',
   'parabola',
   'hyperbola',
+  'circularSegment',
   'polygon',
   'midpoint',
   'intersection',
@@ -140,7 +141,10 @@ function geometryObject(value: unknown, index: number): GeometryObject | null {
     color: color(rawStyle.color),
     hidden: bool(rawStyle.hidden, false),
     label: bool(rawStyle.label, true),
-    fill: bool(rawStyle.fill, type === 'polygon' || type === 'circle' || type === 'ellipse'),
+    fill: bool(
+      rawStyle.fill,
+      type === 'polygon' || type === 'circle' || type === 'ellipse' || type === 'circularSegment',
+    ),
     width: Math.min(8, Math.max(1, finite(rawStyle.width, 2))),
   };
   const parents = Array.isArray(value.parents)

@@ -319,7 +319,10 @@ function drawObjectShape(
     return;
   }
 
-  if ((object.type === 'arc' || object.type === 'sector') && computed.arc) {
+  if (
+    (object.type === 'arc' || object.type === 'sector' || object.type === 'circularSegment') &&
+    computed.arc
+  ) {
     const arc = computed.arc;
     const center = transform.toScreen(arc.center);
     const radius = arc.radius * transform.scaleX;
@@ -330,6 +333,11 @@ function drawObjectShape(
     if (object.type === 'sector') {
       ctx.moveTo(center.x, center.y);
       ctx.lineTo(center.x + Math.cos(start) * radius, center.y + Math.sin(start) * radius);
+      ctx.arc(center.x, center.y, radius, start, end, anticlockwise);
+      ctx.closePath();
+      if (object.style.fill) ctx.fill();
+      ctx.stroke();
+    } else if (object.type === 'circularSegment') {
       ctx.arc(center.x, center.y, radius, start, end, anticlockwise);
       ctx.closePath();
       if (object.style.fill) ctx.fill();

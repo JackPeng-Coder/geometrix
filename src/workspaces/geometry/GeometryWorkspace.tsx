@@ -54,6 +54,7 @@ const TOOL_ICONS: Record<GeometryTool, IconName> = {
   ellipse: 'circle',
   parabola: 'compass',
   hyperbola: 'line',
+  circularSegment: 'compass',
   glider: 'target',
   reflection: 'rotate',
   angle: 'angle',
@@ -369,7 +370,8 @@ export function GeometryWorkspace() {
       tool === 'arc' ||
       tool === 'sector' ||
       tool === 'ellipse' ||
-      tool === 'hyperbola'
+      tool === 'hyperbola' ||
+      tool === 'circularSegment'
         ? 3
         : 2;
 
@@ -390,11 +392,19 @@ export function GeometryWorkspace() {
           | 'sector'
           | 'ellipse'
           | 'parabola'
-          | 'hyperbola',
+          | 'hyperbola'
+          | 'circularSegment',
         selection,
         [...objects, ...additions],
       );
-      if (tool === 'circle' || tool === 'sector' || tool === 'ellipse') derived.style.fill = true;
+      if (
+        tool === 'circle' ||
+        tool === 'sector' ||
+        tool === 'ellipse' ||
+        tool === 'circularSegment'
+      ) {
+        derived.style.fill = true;
+      }
       additions.push(derived);
       addObjects(additions, derived.id);
       setSelectedPoints([]);

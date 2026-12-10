@@ -58,6 +58,7 @@ export type GeometryType =
   | 'ellipse'
   | 'parabola'
   | 'hyperbola'
+  | 'circularSegment'
   | 'polygon'
   | 'midpoint'
   | 'intersection'

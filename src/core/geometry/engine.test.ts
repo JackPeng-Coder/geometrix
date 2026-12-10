@@ -212,6 +212,23 @@ describe('geometry dependency engine', () => {
     ).toBe('parabola');
   });
 
+  it('builds circular segments with arc and chord hit regions', () => {
+    const a = object('a', 'point', 'A', [], { x: 1, y: 0 });
+    const b = object('b', 'point', 'B', [], { x: 0, y: 1 });
+    const c = object('c', 'point', 'C', [], { x: -1, y: 0 });
+    const segment = object('seg', 'circularSegment', 'seg', ['a', 'b', 'c']);
+    const result = recompute([a, b, c, segment]);
+
+    expect(result.seg?.arc?.radius).toBeCloseTo(1);
+    expect(describeObject(result.seg!)).toContain('area = 1.5708');
+    expect(
+      hitTest([a, b, c, segment], result, { x: 0, y: 0.5 }, 0.05, { ignorePoints: true }),
+    ).toBe('seg');
+    expect(
+      hitTest([a, b, c, segment], result, { x: 0, y: -0.5 }, 0.05, { ignorePoints: true }),
+    ).toBeNull();
+  });
+
   it('rejects degenerate conics', () => {
     const o = object('o', 'point', 'O', [], { x: 0, y: 0 });
     const flat = object('flat', 'point', 'F', [], { x: 2, y: 0 });

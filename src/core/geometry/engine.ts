@@ -74,6 +74,29 @@ function arcSweep(arc: NonNullable<GeometryComputed['arc']>): number {
     : positiveAngle(arc.startAngle - arc.endAngle);
 }
 
+function pointInCircularSegment(point: Vec2, arc: NonNullable<GeometryComputed['arc']>): boolean {
+  if (distance(point, arc.center) > arc.radius + EPSILON) return false;
+  const start = add(arc.center, {
+    x: Math.cos(arc.startAngle) * arc.radius,
+    y: Math.sin(arc.startAngle) * arc.radius,
+  });
+  const end = add(arc.center, {
+    x: Math.cos(arc.endAngle) * arc.radius,
+    y: Math.sin(arc.endAngle) * arc.radius,
+  });
+  const midAngle = arc.anticlockwise
+    ? arc.startAngle + arcSweep(arc) / 2
+    : arc.startAngle - arcSweep(arc) / 2;
+  const mid = add(arc.center, {
+    x: Math.cos(midAngle) * arc.radius,
+    y: Math.sin(midAngle) * arc.radius,
+  });
+  const chord = subtract(end, start);
+  const arcSide = cross(chord, subtract(mid, start));
+  const pointSide = cross(chord, subtract(point, start));
+  return arcSide >= 0 ? pointSide >= -EPSILON : pointSide <= EPSILON;
+}
+
 function distanceToArc(point: Vec2, arc: NonNullable<GeometryComputed['arc']>): number {
   const angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
   const offset = arc.anticlockwise
@@ -396,6 +419,31 @@ export function recompute(
           points: pts.slice(0, 3),
         };
       }
+      case 'circularSegment': {
+        const pts = points();
+        if (!pts || pts.length < 3) return invalid(object, 'A circular segment needs three points.');
+        const center = circumcenter(pts[0]!, pts[1]!, pts[2]!);
+        if (!center) return invalid(object, 'The three points are collinear.');
+        const radius = distance(center, pts[0]!);
+        if (radius < EPSILON) return invalid(object, 'The radius is zero.');
+        const startAngle = Math.atan2(pts[0]!.y - center.y, pts[0]!.x - center.x);
+        const throughAngle = Math.atan2(pts[1]!.y - center.y, pts[1]!.x - center.x);
+        const endAngle = Math.atan2(pts[2]!.y - center.y, pts[2]!.x - center.x);
+        const throughOffset = positiveAngle(throughAngle - startAngle);
+        const endOffset = positiveAngle(endAngle - startAngle);
+        return {
+          object,
+          valid: true,
+          arc: {
+            center,
+            radius,
+            startAngle,
+            endAngle,
+            anticlockwise: throughOffset <= endOffset + EPSILON,
+          },
+          points: pts.slice(0, 3),
+        };
+      }
       case 'sector': {
         const pts = points();
         if (!pts || pts.length < 3) return invalid(object, 'A sector needs a center and two points.');
@@ -677,6 +725,12 @@ export function describeObject(computed: GeometryComputed): string {
         : 'Undefined';
     case 'parabola':
       return computed.conic ? `p = ${formatNumber(computed.conic.a, 4)}` : 'Undefined';
+    case 'circularSegment': {
+      if (!computed.arc) return 'Undefined';
+      const sweep = arcSweep(computed.arc);
+      const area = 0.5 * computed.arc.radius * computed.arc.radius * (sweep - Math.sin(sweep));
+      return `area = ${formatNumber(area, 4)}`;
+    }
     case 'polygon':
       return computed.measurement ? `area = ${computed.measurement.text}` : 'Undefined';
     case 'angle':
@@ -756,6 +810,18 @@ export function hitTest(
       }
     } else if ((object.type === 'arc' || object.type === 'sector') && item.arc) {
       if (distanceToArc(point, item.arc) <= tolerance) return object.id;
+    } else if (object.type === 'circularSegment' && item.arc) {
+      if (distanceToArc(point, item.arc) <= tolerance) return object.id;
+      const start = add(item.arc.center, {
+        x: Math.cos(item.arc.startAngle) * item.arc.radius,
+        y: Math.sin(item.arc.startAngle) * item.arc.radius,
+      });
+      const end = add(item.arc.center, {
+        x: Math.cos(item.arc.endAngle) * item.arc.radius,
+        y: Math.sin(item.arc.endAngle) * item.arc.radius,
+      });
+      if (distanceToSegment(point, start, end) <= tolerance) return object.id;
+      if (object.style.fill && pointInCircularSegment(point, item.arc)) return object.id;
     } else if (
       (object.type === 'ellipse' || object.type === 'parabola' || object.type === 'hyperbola') &&
       item.conic

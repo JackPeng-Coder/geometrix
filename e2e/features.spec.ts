@@ -215,7 +215,7 @@ test('geometry line, perpendicular, and parallel tools create objects', async ({
   await expect(page.locator('.object-row')).toHaveCount(before + 3);
 });
 
-test('geometry arc and sector tools create curves', async ({ page }) => {
+test('geometry arc, sector, and circular segment tools create regions', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();
   const canvas = page.locator('.workspace .canvas-area canvas').first();
@@ -241,6 +241,12 @@ test('geometry arc and sector tools create curves', async ({ page }) => {
   await page.mouse.click(a.x, a.y);
   await page.mouse.click(c.x, c.y);
   await expect(page.locator('.object-row')).toHaveCount(before + 2);
+
+  await page.getByRole('button', { name: 'Circular segment', exact: true }).click();
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(b.x, b.y);
+  await page.mouse.click(c.x, c.y);
+  await expect(page.locator('.object-row')).toHaveCount(before + 3);
 });
 
 test('geometry conic tools create ellipses, parabolas, and hyperbolas', async ({ page }) => {

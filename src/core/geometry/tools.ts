@@ -23,6 +23,7 @@ export type GeometryTool =
   | 'ellipse'
   | 'parabola'
   | 'hyperbola'
+  | 'circularSegment'
   | 'glider'
   | 'reflection'
   | 'angle'
@@ -58,6 +59,13 @@ export const GEOMETRY_TOOLS: ToolSpec[] = [
   { id: 'ellipse', label: 'Ellipse', short: '⬭', parents: 3, accepts: ['point'] },
   { id: 'parabola', label: 'Parabola', short: '◡', parents: 2, accepts: ['point'] },
   { id: 'hyperbola', label: 'Hyperbola', short: '⋈', parents: 3, accepts: ['point'] },
+  {
+    id: 'circularSegment',
+    label: 'Circular segment',
+    short: '◗',
+    parents: 3,
+    accepts: ['point'],
+  },
   { id: 'glider', label: 'Point on object', short: '↔', parents: 1, accepts: ['line', 'circle'] },
   { id: 'reflection', label: 'Reflect point', short: '⇄', parents: 2, accepts: ['point', 'line'] },
   { id: 'angle', label: 'Angle', short: '∠', parents: 3, accepts: ['point'] },
