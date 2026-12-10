@@ -136,9 +136,10 @@ Space curves are parsed as `(x(t), y(t), z(t))` triples and sampled into a line 
 
 Nerdamer is used only inside the CAS workspace, which is lazily loaded. The adapter
 validates input length and variable names, builds a fixed command string, and maps
-Nerdamer’s `text()` / `toTeX()` output into a typed `CasResult`. Solve results are
-converted from Nerdamer’s set syntax into a KaTeX set. The result panel can send a
-plain expression back to the graph workspace.
+Nerdamer's `text()` / `toTeX()` output into a typed `CasResult`. Solve results are
+converted from Nerdamer's set syntax into a KaTeX set. Limits use `limit`, Taylor
+series use `taylor`. The result panel can send a plain expression back to the graph
+workspace.
 
 ## 7. Document and persistence
 

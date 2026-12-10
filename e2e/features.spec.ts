@@ -7,6 +7,26 @@ async function openExample(page: import('@playwright/test').Page, title: string)
   await page.waitForTimeout(500);
 }
 
+async function setCasInput(page: import('@playwright/test').Page, source: string) {
+  const casField = page.locator('.formula-field--cas');
+  const mathField = casField.locator('math-field');
+  if ((await mathField.count()) === 0) {
+    await casField.locator('.expr-math__display').click();
+    await mathField.waitFor();
+  }
+  await mathField.evaluate(
+    (element, latex) => {
+      const mf = element as HTMLElement & {
+        setValue: (value: string, options?: { silenceNotifications?: boolean }) => void;
+      };
+      mf.setValue(latex, { silenceNotifications: true });
+      mf.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    mathToLatex(source) ?? '',
+  );
+  await page.locator('.panel__title').click();
+}
+
 test('slider animation, regression, and share links work end to end', async ({ page, context }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -51,26 +71,31 @@ test('slider animation, regression, and share links work end to end', async ({ p
 test('CAS formats approximate transcendental roots as decimals', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="CAS"]').click();
-  const casField = page.locator('.formula-field--cas');
-  await casField.locator('.expr-math__display').click();
-  const mathField = casField.locator('math-field');
-  await mathField.waitFor();
-  await mathField.evaluate(
-    (element, latex) => {
-      const mf = element as HTMLElement & {
-        setValue: (value: string, options?: { silenceNotifications?: boolean }) => void;
-      };
-      mf.setValue(latex, { silenceNotifications: true });
-      mf.dispatchEvent(new Event('input', { bubbles: true }));
-    },
-    mathToLatex('sin(x)+x=4') ?? '',
-  );
-  await page.locator('.panel__title').click();
+  await setCasInput(page, 'sin(x)+x=4');
   await page.getByRole('button', { name: 'Solve', exact: true }).click();
   await page.getByRole('button', { name: 'Compute', exact: true }).click();
   await expect(page.locator('.cas-result')).toContainText('4.9676');
   await expect(page.locator('.cas-result')).not.toContainText('49676080205894818029');
   await expect(page.locator('.cas-output-line')).toContainText('4.9676');
+});
+
+test('CAS limits and Taylor series work', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="CAS"]').click();
+  await setCasInput(page, 'sin(x)/x');
+  await page.getByRole('button', { name: 'Limit', exact: true }).click();
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-result')).toContainText('1');
+
+  await setCasInput(page, 'sin(x)');
+  await page.getByRole('button', { name: 'Taylor series', exact: true }).click();
+  await page
+    .locator('.cas-options .field')
+    .filter({ hasText: 'Order' })
+    .locator('input')
+    .fill('5');
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-output-line')).toContainText('x^5');
 });
 
 test('3D surface sources render and edit as formulas', async ({ page }) => {

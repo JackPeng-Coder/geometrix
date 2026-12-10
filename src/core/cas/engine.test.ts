@@ -46,6 +46,21 @@ describe('CAS adapter', () => {
     expect(result.latex).not.toContain('49676080205894818029');
   });
 
+  it('computes limits and Taylor series', () => {
+    const limit = runCasOperation('limit', 'sin(x)/x', { variable: 'x', point: '0' });
+    expect(limit.ok).toBe(true);
+    expect(limit.output.replace(/\s/g, '')).toBe('1');
+
+    const series = runCasOperation('series', 'sin(x)', {
+      variable: 'x',
+      point: '0',
+      order: 5,
+    });
+    expect(series.ok).toBe(true);
+    expect(series.output).toContain('x^5');
+    expect(series.output).toContain('x^3');
+  });
+
   it('evaluates numeric expressions', () => {
     const result = runCasOperation('evaluate', 'sqrt(2)', {});
     expect(result.ok).toBe(true);

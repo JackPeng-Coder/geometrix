@@ -159,6 +159,21 @@ export function runCasOperation(
       return { ok: true, operation, input, output, latex: latexOf(result) };
     }
 
+    if (operation === 'limit') {
+      const point = options.point?.trim() || '0';
+      const result = nerdamer(`limit(${input}, ${variable}, ${point})`);
+      const output = result.text();
+      return { ok: true, operation, input, output, latex: toLatex(output) };
+    }
+
+    if (operation === 'series') {
+      const point = options.point?.trim() || '0';
+      const order = Math.max(1, Math.min(12, Math.round(options.order ?? 5)));
+      const result = nerdamer(`taylor(${input}, ${variable}, ${point}, ${order})`);
+      const output = result.text();
+      return { ok: true, operation, input, output, latex: toLatex(output) };
+    }
+
     if (operation === 'simplify' || operation === 'expand' || operation === 'factor') {
       const result = nerdamer(`${operation}(${input})`);
       const output = result.text();

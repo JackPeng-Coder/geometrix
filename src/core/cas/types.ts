@@ -5,6 +5,8 @@ export type CasOperation =
   | 'derivative'
   | 'integral'
   | 'definite'
+  | 'limit'
+  | 'series'
   | 'solve'
   | 'evaluate';
 
@@ -13,6 +15,7 @@ export interface CasOptions {
   order?: number;
   lower?: string;
   upper?: string;
+  point?: string;
 }
 
 export interface CasResult {

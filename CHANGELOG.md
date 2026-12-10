@@ -17,6 +17,8 @@ All notable changes to Geometrix are documented here. The format follows
 - Rendered formula fields for 3D surfaces and curves, the CAS expression box, and
   KaTeX-rendered geometry details, construction protocol, regression fits, domain
   chips, 3D hints, and CAS examples.
+- CAS limits and Taylor series: choose a variable, limit/expansion point, and series
+  order; results render with KaTeX and collect in history.
 - Click-to-inspect graph points: clicking a curve or near a root/extremum shows a
   coordinate badge on the canvas.
 - `docs/FEATURE_PARITY.md`, a Desmos / GeoGebra / Geometer's Sketchpad capability matrix

@@ -22,6 +22,8 @@ const OPERATIONS: CasOperation[] = [
   'derivative',
   'integral',
   'definite',
+  'limit',
+  'series',
   'solve',
   'evaluate',
 ];
@@ -33,6 +35,8 @@ const OPERATION_KEYS: Record<CasOperation, TranslationKey> = {
   derivative: 'cas.operation.derivative',
   integral: 'cas.operation.integral',
   definite: 'cas.operation.definite',
+  limit: 'cas.operation.limit',
+  series: 'cas.operation.series',
   solve: 'cas.operation.solve',
   evaluate: 'cas.operation.evaluate',
 };
@@ -71,6 +75,7 @@ export function CasWorkspace() {
   const [order, setOrder] = useState(1);
   const [lower, setLower] = useState('0');
   const [upper, setUpper] = useState('1');
+  const [point, setPoint] = useState('0');
   const [current, setCurrent] = useState<CasResult | CasEntry | null>(initialEntry);
   const inputRef = useRef<FormulaFieldHandle>(null);
 
@@ -86,6 +91,7 @@ export function CasWorkspace() {
       order,
       lower,
       upper,
+      point,
     });
     setCurrent(result);
     if (result.ok) {
@@ -247,16 +253,26 @@ export function CasWorkspace() {
                   maxLength={12}
                 />
               </label>
-              {operation === 'derivative' ? (
+              {operation === 'derivative' || operation === 'series' ? (
                 <label className="field">
                   <span className="field__label">{t('cas.order')}</span>
                   <input
                     className="input input--mono"
                     type="number"
                     min={1}
-                    max={8}
+                    max={12}
                     value={order}
                     onChange={(event) => setOrder(Number(event.target.value))}
+                  />
+                </label>
+              ) : null}
+              {operation === 'limit' || operation === 'series' ? (
+                <label className="field">
+                  <span className="field__label">{t('cas.limitPoint')}</span>
+                  <input
+                    className="input input--mono"
+                    value={point}
+                    onChange={(event) => setPoint(event.target.value)}
                   />
                 </label>
               ) : null}
