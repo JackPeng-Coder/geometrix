@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { GeometryObject, ViewportState } from '../../core/document/types';
+import type { GeometryMacro, GeometryObject, ViewportState } from '../../core/document/types';
 import type { Vec2 } from '../../core/geometry/types';
 import type { GeometryTool } from '../../core/geometry/tools';
 import {
@@ -14,6 +14,8 @@ import {
   projectToObject,
   recompute,
 } from '../../core/geometry';
+import { instantiateGeometryMacro, recordGeometryMacro } from '../../core/geometry/macros';
+import { createId } from '../../core/document/defaults';
 import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
 import type { TranslationKey } from '../../i18n';
@@ -187,6 +189,53 @@ export function GeometryWorkspace() {
       { history: true },
     );
     if (selectedId) selectObject(selectedId);
+  };
+
+  const recordMacro = () => {
+    if (!selectedObjectId) {
+      showToast(t('geometry.macro.select'), 'error');
+      return;
+    }
+    const name = t('geometry.macro.defaultName', { n: doc.geometry.macros.length + 1 });
+    const macro = recordGeometryMacro(createId('macro'), name, objects, selectedObjectId);
+    if (!macro) {
+      showToast(t('geometry.macro.invalid'), 'error');
+      return;
+    }
+    updateDoc(
+      (current) => ({
+        ...current,
+        geometry: { ...current.geometry, macros: [...current.geometry.macros, macro] },
+      }),
+      { history: true },
+    );
+    showToast(t('geometry.macro.recorded', { name: macro.name }));
+  };
+
+  const insertMacro = (macro: GeometryMacro) => {
+    const offset = 0.9 * (macro.uses + 1);
+    const clones = instantiateGeometryMacro(
+      macro,
+      { x: offset, y: offset },
+      (prefix) => createId(prefix),
+      objects.map((object) => object.name),
+    );
+    updateDoc(
+      (current) => ({
+        ...current,
+        geometry: {
+          ...current.geometry,
+          objects: [...current.geometry.objects, ...clones],
+          macros: current.geometry.macros.map((candidate) =>
+            candidate.id === macro.id ? { ...candidate, uses: candidate.uses + 1 } : candidate,
+          ),
+        },
+      }),
+      { history: true },
+    );
+    const output = clones[clones.length - 1];
+    if (output) selectObject(output.id);
+    showToast(t('geometry.macro.inserted', { name: macro.name }));
   };
 
   const updateObjects = (next: GeometryObject[]) => {
@@ -980,6 +1029,62 @@ export function GeometryWorkspace() {
               )}
             </section>
           )}
+
+          <section className="panel__section">
+            <div className="section-title">
+              <h3>{t('geometry.macros')}</h3>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="copy"
+                onClick={recordMacro}
+                disabled={!selectedObjectId}
+              >
+                {t('geometry.macro.record')}
+              </Button>
+            </div>
+            {doc.geometry.macros.length ? (
+              <div className="macro-list">
+                {doc.geometry.macros.map((macro) => (
+                  <div key={macro.id} className="macro-row">
+                    <div className="macro-row__info">
+                      <strong>{macro.name}</strong>
+                      <span className="mono">
+                        {t('geometry.macro.meta', {
+                          objects: macro.objects.length,
+                          uses: macro.uses,
+                        })}
+                      </span>
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={() => insertMacro(macro)}>
+                      {t('geometry.macro.insert')}
+                    </Button>
+                    <IconButton
+                      icon="trash"
+                      size={14}
+                      label={t('geometry.macro.delete')}
+                      onClick={() =>
+                        updateDoc(
+                          (current) => ({
+                            ...current,
+                            geometry: {
+                              ...current.geometry,
+                              macros: current.geometry.macros.filter(
+                                (candidate) => candidate.id !== macro.id,
+                              ),
+                            },
+                          }),
+                          { history: true },
+                        )
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="hint">{t('geometry.macro.empty')}</p>
+            )}
+          </section>
         </div>
 
         <footer className="panel__footer">

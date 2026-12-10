@@ -102,6 +102,7 @@ export function createDefaultDocument(language: Language = 'en'): GeometrixDocum
       regression: { model: 'linear', enabled: false, showResiduals: false },
     },
     geometry: {
+      macros: [],
       objects: demoGeometry(),
       viewport: { ...DEFAULT_GEOMETRY_VIEWPORT },
       showGrid: true,

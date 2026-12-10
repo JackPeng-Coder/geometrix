@@ -4,6 +4,7 @@ import type {
   CurveDefinition,
   DataPoint,
   GeometrixDocument,
+  GeometryMacro,
   GeometryObject,
   GeometryStyle,
   GraphExpression,
@@ -219,6 +220,37 @@ function parametricSurface(value: unknown, index: number): ParametricSurfaceDefi
   };
 }
 
+function geometryMacro(value: unknown, index: number): GeometryMacro | null {
+  if (!isRecord(value)) return null;
+  const name = text(value.name, '', 40).trim();
+  if (!name) return null;
+  const objects = Array.isArray(value.objects)
+    ? value.objects
+        .slice(0, 80)
+        .map(geometryObject)
+        .filter((object): object is GeometryObject => object !== null)
+    : [];
+  if (!objects.length) return null;
+  const ids = new Set(objects.map((object) => object.id));
+  const rawInputs = Array.isArray(value.inputs)
+    ? value.inputs.filter((id): id is string => typeof id === 'string' && ids.has(id))
+    : [];
+  const inputs = rawInputs.length
+    ? rawInputs.slice(0, 20)
+    : objects
+        .filter((object) => object.type === 'point' && object.parents.length === 0)
+        .map((object) => object.id)
+        .slice(0, 20);
+  if (!inputs.length) return null;
+  return {
+    id: text(value.id, `macro_${index}`, 80),
+    name,
+    uses: Math.round(Math.min(100000, Math.max(0, finite(value.uses, 0)))),
+    inputs,
+    objects,
+  };
+}
+
 function implicitSurface(value: unknown, index: number): ImplicitSurfaceDefinition | null {
   if (!isRecord(value)) return null;
   const source = text(value.source, '', 400);
@@ -313,6 +345,12 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
     ...o,
     parents: o.parents.filter((p) => validIds.has(p)),
   }));
+  const macros = Array.isArray(rawGeometry.macros)
+    ? rawGeometry.macros
+        .map(geometryMacro)
+        .filter((macro): macro is GeometryMacro => macro !== null)
+        .slice(0, 30)
+    : [];
 
   const rawRegression = isRecord(rawGraph.regression) ? rawGraph.regression : {};
   const regressionModel = text(rawRegression.model, 'linear') as RegressionModel;
@@ -387,6 +425,7 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
     },
     geometry: {
       objects: pruned,
+      macros,
       viewport: viewport(rawGeometry.viewport, base.geometry.viewport),
       showGrid: bool(rawGeometry.showGrid, true),
     },

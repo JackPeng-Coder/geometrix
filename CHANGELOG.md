@@ -57,6 +57,8 @@ All notable changes to Geometrix are documented here. The format follows
   column switching.
 - Geometry text annotations: free draggable labels with editable content and font size,
   plus live labels bound to an object that show its current measurement or description.
+- Geometry custom tools: record a selected object and its ancestor construction into a
+  persisted macro, then insert remapped, translated copies with use counts and deletion.
 - Object style editor for color, line width, fill and label visibility on the selected
   geometry object.
 - Locus objects that sample a glider-driven dependent point, and drag traces that keep

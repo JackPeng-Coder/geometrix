@@ -97,6 +97,14 @@ export interface GeometryObject {
   style: GeometryStyle;
 }
 
+export interface GeometryMacro {
+  id: string;
+  name: string;
+  uses: number;
+  inputs: string[];
+  objects: GeometryObject[];
+}
+
 export interface SurfaceDefinition {
   id: string;
   source: string;
@@ -167,6 +175,7 @@ export interface GraphDocument {
 
 export interface GeometryDocument {
   objects: GeometryObject[];
+  macros: GeometryMacro[];
   viewport: ViewportState;
   showGrid: boolean;
 }

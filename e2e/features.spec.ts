@@ -852,6 +852,26 @@ test('geometry text, dynamic measurement text, and style editing work', async ({
   await expect(dynamicRow.locator('.object-detail')).not.toHaveText(beforeDrag ?? '');
 });
 
+test('geometry records and inserts a custom construction tool', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const before = await page.locator('.object-row').count();
+  await page.locator('.object-row').filter({ hasText: 'M' }).first().click();
+  await page.getByRole('button', { name: 'Record tool' }).click();
+  await expect(page.locator('.macro-row')).toHaveCount(1);
+  await expect(page.locator('.macro-row')).toContainText('Tool 1');
+  await expect(page.locator('.macro-row')).toContainText('3 objects');
+  await page.locator('.macro-row').getByRole('button', { name: 'Insert' }).click();
+  await expect(page.locator('.object-row')).toHaveCount(before + 3);
+  await expect(page.locator('.macro-row')).toContainText('1 uses');
+  expect(errors).toEqual([]);
+});
+
 test('geometry intersection stays linked when a parent moves', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="Geometry"]').click();

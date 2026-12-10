@@ -172,6 +172,39 @@ describe('document serialization', () => {
     expect(clamped.zMax - clamped.zMin).toBeGreaterThan(0);
   });
 
+  it('round-trips geometry macros and drops invalid inputs', () => {
+    const style = { color: '#2D5DA8', hidden: false, label: true, fill: false, width: 2 };
+    const doc = normalizeDocument({
+      version: 1,
+      geometry: {
+        macros: [
+          {
+            id: 'macro1',
+            name: 'Midpoint',
+            uses: 3,
+            inputs: ['a', 'b', 'missing'],
+            objects: [
+              { id: 'a', type: 'point', name: 'A', parents: [], attrs: { x: 0, y: 0 }, style },
+              { id: 'b', type: 'point', name: 'B', parents: [], attrs: { x: 4, y: 0 }, style },
+              {
+                id: 'm',
+                type: 'midpoint',
+                name: 'M',
+                parents: ['a', 'b'],
+                attrs: {},
+                style,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(doc.geometry.macros).toHaveLength(1);
+    expect(doc.geometry.macros[0]?.inputs).toEqual(['a', 'b']);
+    expect(doc.geometry.macros[0]?.uses).toBe(3);
+    expect(doc.geometry.macros[0]?.objects).toHaveLength(3);
+  });
+
   it('round-trips CAS history steps', () => {
     const doc = normalizeDocument({
       version: 1,

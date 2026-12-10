@@ -343,3 +343,39 @@
     font-size: 8px;
   }
 }
+
+/* Geometry macros */
+.macro-list {
+  display: grid;
+  gap: 5px;
+}
+
+.macro-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel-2);
+}
+
+.macro-row__info {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.macro-row__info strong {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.macro-row__info span {
+  color: var(--muted);
+  font-size: 9px;
+}
