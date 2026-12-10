@@ -113,6 +113,17 @@ export interface CurveDefinition {
   tMax: number;
 }
 
+export interface ParametricSurfaceDefinition {
+  id: string;
+  source: string;
+  color: string;
+  hidden: boolean;
+  uMin: number;
+  uMax: number;
+  vMin: number;
+  vMax: number;
+}
+
 export interface CasEntry {
   id: string;
   operation: string;
@@ -167,6 +178,7 @@ export interface ThreeTransform {
 
 export interface ThreeDocument {
   surfaces: SurfaceDefinition[];
+  parametricSurfaces: ParametricSurfaceDefinition[];
   curves: CurveDefinition[];
   objects: ThreeGeometryObject[];
   transform: ThreeTransform;

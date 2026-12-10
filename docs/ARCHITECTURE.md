@@ -171,8 +171,9 @@ consistent at any zoom. Snapping uses the minor grid step when the grid is visib
 
 ## 5. 3D engine (`src/core/three` + `src/workspaces/three`)
 
-`ThreeDocument` also stores declarative `objects` (point, segment, line, vector, polygon)
-and a shared `transform` (translate, XYZ rotation in degrees, uniform scale).
+`ThreeDocument` also stores parametric surfaces (`source` plus u/v ranges), declarative
+`objects` (point, segment, line, vector, polygon), and a shared `transform` (translate,
+XYZ rotation in degrees, uniform scale).
 `core/three/objects.ts` owns normalization, naming, fan triangulation, and point
 transform math; `ThreeCanvas` builds Three.js spheres, lines, arrow helpers, and
 polygon meshes from the transformed points.
@@ -183,6 +184,10 @@ polygon meshes from the transformed points.
 - per-vertex colors from a five-stop height ramp,
 - indices only for cells whose four corners are finite,
 - the finite z range and a count of valid cells.
+
+`buildParametricSurface` samples three `u`/`v` expressions over their ranges into the
+same `SurfaceMesh` shape, skipping quads with any non-finite sample. It shares the
+z-range, z-scale, resolution, opacity, and wireframe controls with explicit surfaces.
 
 The Three.js scene adds a filtered ground grid, colored axes, sprite labels,
 hemisphere/key/fill lighting, orbit controls with damping, and a camera reset. Surface

@@ -98,6 +98,41 @@ describe('document serialization', () => {
     });
   });
 
+  it('round-trips parametric surfaces with clamped ranges', () => {
+    const doc = normalizeDocument({
+      version: 1,
+      three: {
+        parametricSurfaces: [
+          {
+            id: 'ps1',
+            source: '((2 + cos(v)) cos(u), (2 + cos(v)) sin(u), sin(v))',
+            color: '#1F8A8A',
+            hidden: false,
+            uMin: 0,
+            uMax: Math.PI * 2,
+            vMin: 0,
+            vMax: Math.PI * 2,
+          },
+          {
+            id: 'ps2',
+            source: '(u, v, u + v)',
+            uMin: 3,
+            uMax: 2,
+            vMin: 5,
+            vMax: 5,
+          },
+        ],
+      },
+    });
+    expect(doc.three.parametricSurfaces).toHaveLength(2);
+    expect(doc.three.parametricSurfaces[0]?.source).toContain('cos(v)');
+    expect(doc.three.parametricSurfaces[0]?.uMax).toBeCloseTo(Math.PI * 2);
+    const clamped = doc.three.parametricSurfaces[1]!;
+    expect(clamped.uMax - clamped.uMin).toBeGreaterThan(0);
+    expect(clamped.vMax - clamped.vMin).toBeGreaterThan(0);
+    expect(clamped.color).toMatch(/^#[0-9A-F]{6}$/i);
+  });
+
   it('round-trips CAS history steps', () => {
     const doc = normalizeDocument({
       version: 1,

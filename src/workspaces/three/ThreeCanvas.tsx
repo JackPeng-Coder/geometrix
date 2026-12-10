@@ -3,20 +3,22 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type {
   CurveDefinition,
+  ParametricSurfaceDefinition,
   SurfaceDefinition,
   ThemeMode,
   ThreeGeometryObject,
   ThreeTransform,
 } from '../../core/document/types';
 import { applyThreeTransform, triangleIndices } from '../../core/three/objects';
-import { buildCurve, buildSurface } from '../../core/three/surface';
+import { buildCurve, buildParametricSurface, buildSurface } from '../../core/three/surface';
 import { renderTheme } from '../../render/theme';
-import { compileSurface, parseCurve3D } from './threeUtils';
+import { compileSurface, parseCurve3D, parseParametricSurface } from './threeUtils';
 import { useT } from '../../i18n';
 import { Icon } from '../../components/Icons';
 
 interface ThreeCanvasProps {
   surfaces: SurfaceDefinition[];
+  parametricSurfaces: ParametricSurfaceDefinition[];
   curves: CurveDefinition[];
   objects: ThreeGeometryObject[];
   transform: ThreeTransform;
@@ -225,12 +227,12 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
       if (surface.hidden) continue;
       const compiled = compileSurface(surface.source);
       if (!compiled) {
-        errors[surface.id] = 'Check the surface expression.';
+        errors[surface.id] = t('three.error');
         continue;
       }
       const mesh = buildSurface(compiled, { xMin: -7, xMax: 7, yMin: -7, yMax: 7 }, props.resolution, {});
       if (mesh.validCells === 0) {
-        errors[surface.id] = 'No finite values in the view.';
+        errors[surface.id] = t('three.error.empty');
         continue;
       }
       autoMin = Math.min(autoMin, mesh.zMin);
@@ -267,10 +269,64 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
       content.add(object);
     }
 
+    for (const surface of props.parametricSurfaces) {
+      if (surface.hidden) continue;
+      const parsed = parseParametricSurface(surface.source);
+      if (!parsed) {
+        errors[surface.id] = t('three.error.parametric');
+        continue;
+      }
+      const mesh = buildParametricSurface(
+        parsed.x,
+        parsed.y,
+        parsed.z,
+        [surface.uMin, surface.uMax],
+        [surface.vMin, surface.vMax],
+        Math.min(120, props.resolution),
+      );
+      if (mesh.validCells === 0) {
+        errors[surface.id] = t('three.error.empty');
+        continue;
+      }
+      autoMin = Math.min(autoMin, mesh.zMin);
+      autoMax = Math.max(autoMax, mesh.zMax);
+      const positions = new Float32Array(mesh.positions);
+      for (let index = 0; index < positions.length; index += 3) {
+        const z = positions[index + 1] ?? 0;
+        let mapped = z;
+        if (props.zRange) {
+          const span = mesh.zMax - mesh.zMin;
+          const ratio = span < 1e-9 ? 0.5 : (z - mesh.zMin) / span;
+          mapped = props.zRange[0] + ratio * (props.zRange[1] - props.zRange[0]);
+        }
+        positions[index + 1] = mapped * props.zScale;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+      geometry.computeVertexNormals();
+      const material = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(surface.color),
+        wireframe: props.wireframe,
+        transparent: props.opacity < 0.999,
+        opacity: props.opacity,
+        depthWrite: true,
+        side: THREE.DoubleSide,
+        roughness: 0.64,
+        metalness: 0.08,
+      });
+      const object = new THREE.Mesh(geometry, material);
+      object.name = surface.id;
+      content.add(object);
+    }
+
     for (const curve of props.curves) {
       if (curve.hidden) continue;
       const parsed = parseCurve3D(curve.source);
-      if (!parsed) continue;
+      if (!parsed) {
+        errors[curve.id] = t('three.error');
+        continue;
+      }
       const built = buildCurve(parsed.x, parsed.y, parsed.z, curve.tMin, curve.tMax, 360, {});
       const positions = new Float32Array(built.positions);
       for (let index = 1; index < positions.length; index += 3) {
@@ -376,6 +432,7 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     props.surfaces,
+    props.parametricSurfaces,
     props.curves,
     props.objects,
     props.transform,
@@ -384,6 +441,7 @@ export function ThreeCanvas(props: ThreeCanvasProps) {
     props.wireframe,
     props.zScale,
     props.zRange,
+    t,
   ]);
 
   return (

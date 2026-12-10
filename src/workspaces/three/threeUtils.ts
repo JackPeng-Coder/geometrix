@@ -58,6 +58,28 @@ export function parseCurve3D(
   return { x: compiled[0]!, y: compiled[1]!, z: compiled[2]! };
 }
 
+export function parseParametricSurface(
+  source: string,
+): { x: CompiledExpression; y: CompiledExpression; z: CompiledExpression } | null {
+  const parts = splitTopLevel(source);
+  if (!parts) return null;
+  const compiled: CompiledExpression[] = [];
+  for (const part of parts) {
+    try {
+      const result = parse(part);
+      if (!result.ok) return null;
+      compiled.push(compile(result.ast, ['u', 'v']));
+    } catch {
+      return null;
+    }
+  }
+  return { x: compiled[0]!, y: compiled[1]!, z: compiled[2]! };
+}
+
 export function defaultCurveSource(): string {
   return '(cos(t), sin(t), t / 4)';
+}
+
+export function defaultParametricSurfaceSource(): string {
+  return '((2 + cos(v)) cos(u), (2 + cos(v)) sin(u), sin(v))';
 }

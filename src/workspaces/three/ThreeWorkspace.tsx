@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type {
   CurveDefinition,
+  ParametricSurfaceDefinition,
   SurfaceDefinition,
   ThreeGeometryObject,
   ThreeGeometryType,
@@ -17,7 +18,12 @@ import FormulaField from '../../components/FormulaField';
 import StaticLatex from '../../components/StaticLatex';
 import { formatNumber } from '../../core/math';
 import { ThreeCanvas } from './ThreeCanvas';
-import { compileSurface, parseCurve3D } from './threeUtils';
+import {
+  compileSurface,
+  defaultParametricSurfaceSource,
+  parseCurve3D,
+  parseParametricSurface,
+} from './threeUtils';
 
 const SURFACE_PLACEHOLDER = 'sin(x) cos(y)';
 const CURVE_PLACEHOLDER = '(cos(t), sin(t), t / 4)';
@@ -70,6 +76,54 @@ export function ThreeWorkspace() {
     updateThree((current) => ({ ...current, surfaces: [...current.surfaces, surface] }));
   };
 
+  const addParametricSurface = () => {
+    const surface: ParametricSurfaceDefinition = {
+      id: createId('psurf'),
+      source: defaultParametricSurfaceSource(),
+      color:
+        PALETTE[(three.surfaces.length + three.parametricSurfaces.length + 4) % PALETTE.length] ?? PALETTE[4],
+      hidden: false,
+      uMin: 0,
+      uMax: Math.PI * 2,
+      vMin: 0,
+      vMax: Math.PI * 2,
+    };
+    updateThree((current) => ({
+      ...current,
+      parametricSurfaces: [...current.parametricSurfaces, surface],
+    }));
+  };
+
+  const updateParametricSource = (id: string, source: string) => {
+    updateThree(
+      (current) => ({
+        ...current,
+        parametricSurfaces: current.parametricSurfaces.map((surface) =>
+          surface.id === id ? { ...surface, source } : surface,
+        ),
+      }),
+      false,
+    );
+  };
+
+  const updateParametricRange = (id: string, key: 'uMin' | 'uMax' | 'vMin' | 'vMax', value: number) => {
+    updateThree(
+      (current) => ({
+        ...current,
+        parametricSurfaces: current.parametricSurfaces.map((surface) => {
+          if (surface.id !== id) return surface;
+          const next = { ...surface, [key]: Number.isFinite(value) ? value : 0 };
+          if (key === 'uMin') next.uMax = Math.max(next.uMax, next.uMin + 0.001);
+          if (key === 'uMax') next.uMin = Math.min(next.uMin, next.uMax - 0.001);
+          if (key === 'vMin') next.vMax = Math.max(next.vMax, next.vMin + 0.001);
+          if (key === 'vMax') next.vMin = Math.min(next.vMin, next.vMax - 0.001);
+          return next;
+        }),
+      }),
+      false,
+    );
+  };
+
   const addCurve = () => {
     const curve: CurveDefinition = {
       id: createId('curve'),
@@ -82,26 +136,40 @@ export function ThreeWorkspace() {
     updateThree((current) => ({ ...current, curves: [...current.curves, curve] }));
   };
 
-  const cycleColor = (kind: 'surface' | 'curve', id: string) => {
+  const cycleColor = (kind: 'surface' | 'parametric' | 'curve', id: string) => {
     updateThree((current) => {
-      const list = kind === 'surface' ? current.surfaces : current.curves;
+      const list =
+        kind === 'surface'
+          ? current.surfaces
+          : kind === 'parametric'
+            ? current.parametricSurfaces
+            : current.curves;
       const item = list.find((candidate) => candidate.id === id);
       if (!item) return current;
       const index = PALETTE.findIndex((color) => color === item.color);
       const color = PALETTE[(index + 1) % PALETTE.length] ?? PALETTE[0];
-      return kind === 'surface'
-        ? {
-            ...current,
-            surfaces: current.surfaces.map((candidate) =>
-              candidate.id === id ? { ...candidate, color } : candidate,
-            ),
-          }
-        : {
-            ...current,
-            curves: current.curves.map((candidate) =>
-              candidate.id === id ? { ...candidate, color } : candidate,
-            ),
-          };
+      if (kind === 'surface') {
+        return {
+          ...current,
+          surfaces: current.surfaces.map((candidate) =>
+            candidate.id === id ? { ...candidate, color } : candidate,
+          ),
+        };
+      }
+      if (kind === 'parametric') {
+        return {
+          ...current,
+          parametricSurfaces: current.parametricSurfaces.map((candidate) =>
+            candidate.id === id ? { ...candidate, color } : candidate,
+          ),
+        };
+      }
+      return {
+        ...current,
+        curves: current.curves.map((candidate) =>
+          candidate.id === id ? { ...candidate, color } : candidate,
+        ),
+      };
     });
   };
 
@@ -184,6 +252,9 @@ export function ThreeWorkspace() {
     return null;
   };
 
+  const parametricError = (surface: ParametricSurfaceDefinition) =>
+    errors[surface.id] ?? (parseParametricSurface(surface.source) ? null : t('three.error.parametric'));
+
   const curveError = (curve: CurveDefinition) => (parseCurve3D(curve.source) ? null : t('three.error'));
 
   return (
@@ -205,7 +276,13 @@ export function ThreeWorkspace() {
           <div className="panel__title-row">
             <h2 className="panel__title">{t('workspace.three')}</h2>
             <span className="panel__count mono">
-              {three.surfaces.length + three.curves.length + three.objects.length} objects
+              {t('three.objectCount', {
+                count:
+                  three.surfaces.length +
+                  three.parametricSurfaces.length +
+                  three.curves.length +
+                  three.objects.length,
+              })}
             </span>
           </div>
           <div className="panel__tabs">
@@ -292,6 +369,119 @@ export function ThreeWorkspace() {
                   );
                 })}
               </div>
+            )}
+          </section>
+
+          <section className="panel__section">
+            <div className="section-title">
+              <h3>{t('three.parametric')}</h3>
+              <Button size="sm" variant="ghost" icon="plus" onClick={addParametricSurface}>
+                {t('three.addParametric')}
+              </Button>
+            </div>
+            {three.parametricSurfaces.length ? (
+              <div className="surface-list">
+                {three.parametricSurfaces.map((surface, index) => {
+                  const error = parametricError(surface);
+                  return (
+                    <div
+                      key={surface.id}
+                      className={`surface-row surface-row--parametric ${surface.hidden ? 'is-hidden' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        className="color-dot"
+                        style={{ background: surface.color }}
+                        onClick={() => cycleColor('parametric', surface.id)}
+                        aria-label={t('common.color')}
+                      />
+                      <div className="surface-row__main">
+                        <FormulaField
+                          className="formula-field--compact"
+                          value={surface.source}
+                          onChange={(source) => updateParametricSource(surface.id, source)}
+                          onFocus={beginTransaction}
+                          placeholder={t('three.parametric.placeholder')}
+                          ariaLabel={`${t('three.parametric')} ${index + 1}`}
+                        />
+                        <button
+                          type="button"
+                          className="expr-action"
+                          onClick={() =>
+                            updateThree((current) => ({
+                              ...current,
+                              parametricSurfaces: current.parametricSurfaces.map((candidate) =>
+                                candidate.id === surface.id
+                                  ? { ...candidate, hidden: !candidate.hidden }
+                                  : candidate,
+                              ),
+                            }))
+                          }
+                          aria-label={surface.hidden ? t('common.show') : t('common.hide')}
+                        >
+                          <Icon name={surface.hidden ? 'eyeOff' : 'eye'} size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="expr-action expr-action--danger"
+                          onClick={() =>
+                            updateThree((current) => ({
+                              ...current,
+                              parametricSurfaces: current.parametricSurfaces.filter(
+                                (candidate) => candidate.id !== surface.id,
+                              ),
+                            }))
+                          }
+                          aria-label={t('three.parametric.delete')}
+                          title={t('three.parametric.delete')}
+                        >
+                          <Icon name="trash" size={14} />
+                        </button>
+                      </div>
+                      <div className="three-param-ranges">
+                        {(
+                          [
+                            ['uMin', 'uMax', 'u'],
+                            ['vMin', 'vMax', 'v'],
+                          ] as const
+                        ).map(([minKey, maxKey, label]) => (
+                          <label key={label} className="three-param-range">
+                            <span className="mono">{label}</span>
+                            <input
+                              className="input input--mono"
+                              type="number"
+                              step="0.1"
+                              value={surface[minKey]}
+                              onFocus={beginTransaction}
+                              onChange={(event) =>
+                                updateParametricRange(surface.id, minKey, Number(event.target.value))
+                              }
+                              aria-label={`${label} minimum`}
+                            />
+                            <span>–</span>
+                            <input
+                              className="input input--mono"
+                              type="number"
+                              step="0.1"
+                              value={surface[maxKey]}
+                              onFocus={beginTransaction}
+                              onChange={(event) =>
+                                updateParametricRange(surface.id, maxKey, Number(event.target.value))
+                              }
+                              aria-label={`${label} maximum`}
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      {error ? <div className="surface-row__error">{error}</div> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="hint">
+                <StaticLatex latex="(x(u,v),\\; y(u,v),\\; z(u,v))" />
+              </p>
             )}
           </section>
 
@@ -728,6 +918,7 @@ export function ThreeWorkspace() {
 
       <ThreeCanvas
         surfaces={three.surfaces}
+        parametricSurfaces={three.parametricSurfaces}
         curves={three.curves}
         objects={three.objects}
         transform={three.transform}

@@ -115,6 +115,7 @@ export function createDefaultDocument(language: Language = 'en'): GeometrixDocum
           hidden: false,
         },
       ],
+      parametricSurfaces: [],
       curves: [],
       objects: [],
       transform: defaultThreeTransform(),

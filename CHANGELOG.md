@@ -15,6 +15,9 @@ All notable changes to Geometrix are documented here. The format follows
   filled-region hit testing, area in the object description, and persistence.
 - Vector objects from two points with arrow rendering, component/magnitude details, and
   a translate tool that moves any object by a vector.
+- 3D parametric surfaces: `(x(u,v), y(u,v), z(u,v))` triples with editable u/v
+  ranges, per-surface color, visibility, and deletion, rendered as double-sided meshes
+  that join the shared z-range and z-scale pipeline.
 - 3D geometry objects: editable points, segments, lines, vectors, and polygons with
   labels, colors, visibility, deletion, and a shared translate/rotate/scale transform.
 - Graph SVG export: standalone vector output with grid, axes, curves, implicit contours,

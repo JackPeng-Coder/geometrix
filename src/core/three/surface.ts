@@ -35,11 +35,7 @@ export function colorForHeight(value: number, min: number, max: number): [number
   const fraction = scaled - index;
   const a = RAMP[index]!;
   const b = RAMP[index + 1]!;
-  return [
-    a[0] + (b[0] - a[0]) * fraction,
-    a[1] + (b[1] - a[1]) * fraction,
-    a[2] + (b[2] - a[2]) * fraction,
-  ];
+  return [a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction, a[2] + (b[2] - a[2]) * fraction];
 }
 
 export function buildSurface(
@@ -101,6 +97,89 @@ export function buildSurface(
       const i01 = i00 + count;
       const i11 = i01 + 1;
       const values = [zValues[i00], zValues[i10], zValues[i01], zValues[i11]];
+      if (!values.every((value) => Number.isFinite(value))) continue;
+      validCells += 1;
+      indices.push(i00, i01, i10, i10, i01, i11);
+    }
+  }
+
+  return {
+    positions,
+    colors,
+    indices: new Uint32Array(indices),
+    zMin,
+    zMax,
+    validCells,
+    resolution: size,
+  };
+}
+
+export function buildParametricSurface(
+  xExpression: CompiledExpression,
+  yExpression: CompiledExpression,
+  zExpression: CompiledExpression,
+  uRange: [number, number],
+  vRange: [number, number],
+  resolution: number,
+  params: Record<string, number> = {},
+): SurfaceMesh {
+  const size = Math.max(4, Math.min(160, Math.round(resolution)));
+  const count = size + 1;
+  const positions = new Float32Array(count * count * 3);
+  const colors = new Float32Array(count * count * 3);
+  const heights = new Float64Array(count * count);
+  let zMin = Number.POSITIVE_INFINITY;
+  let zMax = Number.NEGATIVE_INFINITY;
+
+  for (let row = 0; row < count; row += 1) {
+    const v = vRange[0] + ((vRange[1] - vRange[0]) * row) / size;
+    for (let column = 0; column < count; column += 1) {
+      const u = uRange[0] + ((uRange[1] - uRange[0]) * column) / size;
+      const x = evaluateCompiled(xExpression, { ...params, u, v });
+      const y = evaluateCompiled(yExpression, { ...params, u, v });
+      const z = evaluateCompiled(zExpression, { ...params, u, v });
+      const index = row * count + column;
+      const valid =
+        Number.isFinite(x) &&
+        Number.isFinite(y) &&
+        Number.isFinite(z) &&
+        Math.abs(x) < 1e7 &&
+        Math.abs(y) < 1e7 &&
+        Math.abs(z) < 1e7;
+      heights[index] = valid ? z : Number.NaN;
+      positions[index * 3] = valid ? x : 0;
+      positions[index * 3 + 1] = valid ? z : 0;
+      positions[index * 3 + 2] = valid ? y : 0;
+      if (valid) {
+        zMin = Math.min(zMin, z);
+        zMax = Math.max(zMax, z);
+      }
+    }
+  }
+
+  if (!Number.isFinite(zMin) || !Number.isFinite(zMax)) {
+    zMin = 0;
+    zMax = 1;
+  }
+  if (Math.abs(zMax - zMin) < 1e-9) zMax = zMin + 1;
+  for (let index = 0; index < heights.length; index += 1) {
+    if (Number.isFinite(heights[index]!)) {
+      const [r, g, b] = colorForHeight(heights[index]!, zMin, zMax);
+      colors[index * 3] = r;
+      colors[index * 3 + 1] = g;
+      colors[index * 3 + 2] = b;
+    }
+  }
+
+  const indices: number[] = [];
+  let validCells = 0;
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      const i00 = row * count + column;
+      const i10 = i00 + 1;
+      const i01 = i00 + count;
+      const i11 = i01 + 1;
+      const values = [heights[i00], heights[i10], heights[i01], heights[i11]];
       if (!values.every((value) => Number.isFinite(value))) continue;
       validCells += 1;
       indices.push(i00, i01, i10, i10, i01, i11);

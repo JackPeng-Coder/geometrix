@@ -7,6 +7,7 @@ import type {
   GeometryObject,
   GeometryStyle,
   GraphExpression,
+  ParametricSurfaceDefinition,
   RegressionModel,
   SliderConfig,
   SurfaceDefinition,
@@ -197,6 +198,26 @@ function curve(value: unknown, index: number): CurveDefinition | null {
   };
 }
 
+function parametricSurface(value: unknown, index: number): ParametricSurfaceDefinition | null {
+  if (!isRecord(value)) return null;
+  const source = text(value.source, '', 400);
+  if (!source.trim()) return null;
+  const uMin = finite(value.uMin, 0);
+  const uMax = finite(value.uMax, Math.PI * 2);
+  const vMin = finite(value.vMin, 0);
+  const vMax = finite(value.vMax, Math.PI * 2);
+  return {
+    id: text(value.id, `psurf_${index}`, 80),
+    source,
+    color: color(value.color, '#1F8A8A'),
+    hidden: bool(value.hidden, false),
+    uMin: Math.min(uMin, uMax - 0.001),
+    uMax: Math.max(uMax, uMin + 0.001),
+    vMin: Math.min(vMin, vMax - 0.001),
+    vMax: Math.max(vMax, vMin + 0.001),
+  };
+}
+
 function casEntry(value: unknown, index: number): CasEntry | null {
   if (!isRecord(value)) return null;
   const input = text(value.input, '', 500);
@@ -282,6 +303,12 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
         .filter((c): c is CurveDefinition => c !== null)
         .slice(0, 20)
     : [];
+  const parametricSurfaces = Array.isArray(rawThree.parametricSurfaces)
+    ? rawThree.parametricSurfaces
+        .map(parametricSurface)
+        .filter((s): s is ParametricSurfaceDefinition => s !== null)
+        .slice(0, 20)
+    : [];
   const threeObjects = Array.isArray(rawThree.objects)
     ? rawThree.objects
         .map((object, index) => normalizeThreeObject(object, index))
@@ -334,6 +361,7 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
     },
     three: {
       surfaces: surfaced,
+      parametricSurfaces,
       curves,
       objects: threeObjects,
       transform: threeTransform,

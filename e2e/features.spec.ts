@@ -362,6 +362,30 @@ test('CAS limits and Taylor series work', async ({ page }) => {
   await expect(page.locator('.cas-output-line')).toContainText('x^5');
 });
 
+test('3D parametric surfaces render and edit ranges', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="3D"]').click();
+  const panel = page.locator('.three-panel');
+  await panel.getByRole('button', { name: 'Add parametric' }).click();
+  const row = page.locator('.surface-row--parametric');
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.expr-math__preview .katex')).toBeVisible();
+  await expect(page.locator('.panel__count')).toHaveText('2 objects');
+  const ranges = row.locator('.three-param-range input');
+  await expect(ranges).toHaveCount(4);
+  await expect(ranges.nth(1)).toHaveValue('6.283185307179586');
+  await ranges.nth(1).fill('3.5');
+  await expect(ranges.nth(1)).toHaveValue('3.5');
+  await page.waitForTimeout(500);
+  await expect(row).not.toContainText('finite');
+  expect(errors).toEqual([]);
+});
+
 test('3D surface sources render and edit as formulas', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="3D"]').click();
