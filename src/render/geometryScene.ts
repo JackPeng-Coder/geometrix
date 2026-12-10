@@ -14,6 +14,15 @@ export interface GeometryPreview {
   cursor: Vec2 | null;
 }
 
+export interface GeometryBackgroundRender {
+  image: CanvasImageSource;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  opacity: number;
+}
+
 export interface GeometrySceneInput {
   objects: GeometryObject[];
   computed: Record<string, GeometryComputed>;
@@ -25,6 +34,7 @@ export interface GeometrySceneInput {
   hoveredId: string | null;
   preview: GeometryPreview | null;
   showGrid: boolean;
+  background?: GeometryBackgroundRender | null;
 }
 
 export function clipLine(
@@ -127,6 +137,24 @@ export function drawGeometryScene(ctx: CanvasRenderingContext2D, input: Geometry
   ctx.clearRect(0, 0, input.width, input.height);
   ctx.fillStyle = theme.canvas;
   ctx.fillRect(0, 0, input.width, input.height);
+  if (input.background) {
+    const background = input.background;
+    const topLeft = transform.toScreen({
+      x: background.x - background.width / 2,
+      y: background.y + background.height / 2,
+    });
+    ctx.save();
+    ctx.globalAlpha = background.opacity;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(
+      background.image,
+      topLeft.x,
+      topLeft.y,
+      background.width * Math.abs(transform.scaleX),
+      background.height * Math.abs(transform.scaleY),
+    );
+    ctx.restore();
+  }
   drawGrid(ctx, transform, theme, input.showGrid ? 'cartesian' : 'none');
 
   const ordered = [...input.objects].sort((a, b) => {

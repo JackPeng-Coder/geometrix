@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GeometryMacro, GeometryObject, ViewportState } from '../../core/document/types';
 import type { Vec2 } from '../../core/geometry/types';
 import type { GeometryTool } from '../../core/geometry/tools';
@@ -25,6 +25,7 @@ import { Icon } from '../../components/Icons';
 import StaticFormula from '../../components/StaticFormula';
 import type { IconName } from '../../components/Icons';
 import { GeometryCanvas } from './GeometryCanvas';
+import { fitBackgroundImage, importBackgroundImage } from './imageImport';
 import type { GeometryPreview } from '../../render/geometryScene';
 
 const LINE_LIKE = new Set([
@@ -120,6 +121,7 @@ export function GeometryWorkspace() {
   const [shapeSelection, setShapeSelection] = useState<string[]>([]);
   const [previewCursor, setPreviewCursor] = useState<Vec2 | null>(null);
   const [replayCount, setReplayCount] = useState<number | null>(null);
+  const backgroundInputRef = useRef<HTMLInputElement>(null);
 
   const objects = doc.geometry.objects;
   const displayObjects = replayCount === null ? objects : objects.slice(0, replayCount);
@@ -198,6 +200,70 @@ export function GeometryWorkspace() {
       { history: true },
     );
     if (selectedId) selectObject(selectedId);
+  };
+
+  const importBackground = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const image = await importBackgroundImage(file);
+      const fit = fitBackgroundImage(image, doc.geometry.viewport);
+      updateDoc(
+        (current) => ({
+          ...current,
+          geometry: {
+            ...current.geometry,
+            backgroundImage: { dataUrl: image.dataUrl, ...fit },
+          },
+        }),
+        { history: true },
+      );
+      showToast(t('geometry.background.imported'), 'success');
+    } catch {
+      showToast(t('geometry.background.failed'), 'error');
+    }
+  };
+
+  const updateBackground = (patch: Partial<NonNullable<typeof doc.geometry.backgroundImage>>) => {
+    updateDoc(
+      (current) => {
+        if (!current.geometry.backgroundImage) return current;
+        return {
+          ...current,
+          geometry: {
+            ...current.geometry,
+            backgroundImage: { ...current.geometry.backgroundImage, ...patch },
+          },
+        };
+      },
+      { history: false },
+    );
+  };
+
+  const fitBackground = () => {
+    const background = doc.geometry.backgroundImage;
+    if (!background) return;
+    updateDoc(
+      (current) => {
+        if (!current.geometry.backgroundImage) return current;
+        const aspect = current.geometry.backgroundImage.height / current.geometry.backgroundImage.width;
+        const viewWidth = current.geometry.viewport.xMax - current.geometry.viewport.xMin;
+        const width = viewWidth * 0.8;
+        return {
+          ...current,
+          geometry: {
+            ...current.geometry,
+            backgroundImage: {
+              ...current.geometry.backgroundImage,
+              x: (current.geometry.viewport.xMin + current.geometry.viewport.xMax) / 2,
+              y: (current.geometry.viewport.yMin + current.geometry.viewport.yMax) / 2,
+              width,
+              height: width * aspect,
+            },
+          },
+        };
+      },
+      { history: true },
+    );
   };
 
   const copyScript = () => {
@@ -1070,6 +1136,113 @@ export function GeometryWorkspace() {
 
           <section className="panel__section">
             <div className="section-title">
+              <h3>{t('geometry.background')}</h3>
+              {doc.geometry.backgroundImage ? (
+                <IconButton
+                  icon="trash"
+                  size={14}
+                  label={t('geometry.background.remove')}
+                  onClick={() =>
+                    updateDoc(
+                      (current) => ({
+                        ...current,
+                        geometry: { ...current.geometry, backgroundImage: null },
+                      }),
+                      { history: true },
+                    )
+                  }
+                />
+              ) : null}
+            </div>
+            <input
+              ref={backgroundInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              aria-label={t('geometry.background.import')}
+              onChange={(event) => {
+                void importBackground(event.target.files?.[0]);
+                event.target.value = '';
+              }}
+            />
+            {doc.geometry.backgroundImage ? (
+              <>
+                <img
+                  className="geometry-background-thumb"
+                  src={doc.geometry.backgroundImage.dataUrl}
+                  alt={t('geometry.background.preview')}
+                />
+                <div className="geometry-background-grid">
+                  {(
+                    [
+                      ['x', t('geometry.background.x')],
+                      ['y', t('geometry.background.y')],
+                      ['width', t('geometry.background.width')],
+                      ['height', t('geometry.background.height')],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key} className="geometry-background-field">
+                      <span>{label}</span>
+                      <input
+                        className="input input--mono"
+                        type="number"
+                        step="0.1"
+                        value={doc.geometry.backgroundImage![key]}
+                        onFocus={beginTransaction}
+                        onChange={(event) => {
+                          const value = Number(event.target.value);
+                          updateBackground({
+                            [key]:
+                              key === 'width' || key === 'height'
+                                ? Math.min(100, Math.max(0.1, value || 0.1))
+                                : Number.isFinite(value)
+                                  ? value
+                                  : 0,
+                          });
+                        }}
+                        aria-label={label}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <label className="geometry-background-opacity">
+                  <span>{t('geometry.background.opacity')}</span>
+                  <input
+                    type="range"
+                    min="0.05"
+                    max="1"
+                    step="0.05"
+                    value={doc.geometry.backgroundImage.opacity}
+                    onChange={(event) => updateBackground({ opacity: Number(event.target.value) })}
+                    aria-label={t('geometry.background.opacity')}
+                  />
+                </label>
+                <div className="geometry-background-actions">
+                  <Button size="sm" variant="ghost" onClick={fitBackground}>
+                    {t('geometry.background.fit')}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => backgroundInputRef.current?.click()}>
+                    {t('geometry.background.replace')}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="hint">{t('geometry.background.hint')}</p>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon="image"
+                  onClick={() => backgroundInputRef.current?.click()}
+                >
+                  {t('geometry.background.import')}
+                </Button>
+              </>
+            )}
+          </section>
+
+          <section className="panel__section">
+            <div className="section-title">
               <h3>{t('geometry.macros')}</h3>
               <Button
                 size="sm"
@@ -1222,6 +1395,7 @@ export function GeometryWorkspace() {
       <GeometryCanvas
         objects={displayObjects}
         computed={computed}
+        backgroundImage={doc.geometry.backgroundImage}
         viewport={doc.geometry.viewport}
         theme={doc.settings.theme}
         contrast={doc.settings.highContrast}

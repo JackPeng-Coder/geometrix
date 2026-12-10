@@ -385,3 +385,56 @@
   align-items: center;
   gap: 3px;
 }
+
+/* Background image */
+.geometry-background-thumb {
+  display: block;
+  width: 100%;
+  max-height: 118px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--input-bg);
+  object-fit: contain;
+}
+
+.geometry-background-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.geometry-background-field {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.geometry-background-field .input {
+  min-height: 26px;
+  padding: 2px 5px;
+  font-size: 10px;
+}
+
+.geometry-background-opacity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.geometry-background-opacity input {
+  flex: 1;
+}
+
+.geometry-background-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}

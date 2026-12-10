@@ -65,6 +65,9 @@ All notable changes to Geometrix are documented here. The format follows
   plus live labels bound to an object that show its current measurement or description.
 - Geometry custom tools: record a selected object and its ancestor construction into a
   persisted macro, then insert remapped, translated copies with use counts and deletion.
+- Geometry background images: import PNG/JPEG/WebP files with downscaling and WebP
+  re-encoding, place them in world coordinates with X/Y/width/height controls, opacity,
+  fit-to-view, replace/remove actions, canvas rendering, and document persistence.
 - Geometry construction replay: copy the full object graph as a JSON script and replay
   the protocol step by step with a visible progress count and stop control.
 - Statistics chart selection: switch the data panel between the histogram, box plot, or

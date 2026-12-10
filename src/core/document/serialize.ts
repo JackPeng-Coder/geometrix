@@ -4,6 +4,7 @@ import type {
   CurveDefinition,
   DataPoint,
   GeometrixDocument,
+  GeometryBackgroundImage,
   GeometryMacro,
   GeometryObject,
   GeometryStyle,
@@ -252,6 +253,22 @@ function geometryMacro(value: unknown, index: number): GeometryMacro | null {
   };
 }
 
+function backgroundImage(value: unknown): GeometryBackgroundImage | null {
+  if (!isRecord(value)) return null;
+  const dataUrl = text(value.dataUrl, '', 1_200_000);
+  if (!/^data:image\/(?:png|jpe?g|webp);base64,[a-z0-9+/=\s]+$/i.test(dataUrl)) return null;
+  const width = finite(value.width, 8);
+  const height = finite(value.height, 6);
+  return {
+    dataUrl,
+    x: finite(value.x, 0),
+    y: finite(value.y, 0),
+    width: Math.min(100, Math.max(0.1, width)),
+    height: Math.min(100, Math.max(0.1, height)),
+    opacity: Math.min(1, Math.max(0.05, finite(value.opacity, 0.55))),
+  };
+}
+
 function implicitSurface(value: unknown, index: number): ImplicitSurfaceDefinition | null {
   if (!isRecord(value)) return null;
   const source = text(value.source, '', 400);
@@ -352,6 +369,7 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
         .filter((macro): macro is GeometryMacro => macro !== null)
         .slice(0, 30)
     : [];
+  const backgroundImageValue = backgroundImage(rawGeometry.backgroundImage);
 
   const rawRegression = isRecord(rawGraph.regression) ? rawGraph.regression : {};
   const regressionModel = text(rawRegression.model, 'linear') as RegressionModel;
@@ -428,6 +446,7 @@ export function normalizeDocument(value: unknown): GeometrixDocument {
     geometry: {
       objects: pruned,
       macros,
+      backgroundImage: backgroundImageValue,
       viewport: viewport(rawGeometry.viewport, base.geometry.viewport),
       showGrid: bool(rawGeometry.showGrid, true),
     },

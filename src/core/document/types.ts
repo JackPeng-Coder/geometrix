@@ -105,6 +105,15 @@ export interface GeometryMacro {
   objects: GeometryObject[];
 }
 
+export interface GeometryBackgroundImage {
+  dataUrl: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  opacity: number;
+}
+
 export interface SurfaceDefinition {
   id: string;
   source: string;
@@ -183,6 +192,7 @@ export interface GraphDocument {
 export interface GeometryDocument {
   objects: GeometryObject[];
   macros: GeometryMacro[];
+  backgroundImage: GeometryBackgroundImage | null;
   viewport: ViewportState;
   showGrid: boolean;
 }

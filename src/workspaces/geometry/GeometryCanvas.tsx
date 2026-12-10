@@ -1,5 +1,10 @@
 ﻿import { useEffect, useRef, useState } from 'react';
-import type { GeometryObject, ThemeMode, ViewportState } from '../../core/document/types';
+import type {
+  GeometryBackgroundImage,
+  GeometryObject,
+  ThemeMode,
+  ViewportState,
+} from '../../core/document/types';
 import type { GeometryComputed, Vec2 } from '../../core/geometry/types';
 import type { GeometryTool } from '../../core/geometry/tools';
 import { hitTest } from '../../core/geometry';
@@ -22,6 +27,7 @@ import { useT } from '../../i18n';
 interface GeometryCanvasProps {
   objects: GeometryObject[];
   computed: Record<string, GeometryComputed>;
+  backgroundImage?: GeometryBackgroundImage | null;
   viewport: ViewportState;
   theme: ThemeMode;
   contrast?: boolean;
@@ -48,6 +54,7 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
   const [cursor, setCursor] = useState<Vec2 | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [backgroundElement, setBackgroundElement] = useState<HTMLImageElement | null>(null);
   const pointersRef = useRef(new Map<number, PointerInfo>());
   const dragRef = useRef<{
     start: PointerInfo;
@@ -67,6 +74,24 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
     viewportRef.current = props.viewport;
   }, [props.viewport]);
 
+  useEffect(() => {
+    const source = props.backgroundImage?.dataUrl;
+    if (!source) return;
+    let cancelled = false;
+    const image = new Image();
+    image.decoding = 'async';
+    image.onload = () => {
+      if (!cancelled) setBackgroundElement(image);
+    };
+    image.onerror = () => {
+      if (!cancelled) setBackgroundElement(null);
+    };
+    image.src = source;
+    return () => {
+      cancelled = true;
+    };
+  }, [props.backgroundImage?.dataUrl]);
+
   const theme = renderTheme(props.theme, {
     contrast: props.contrast,
     presentation: props.presentation,
@@ -85,11 +110,17 @@ export function GeometryCanvas(props: GeometryCanvasProps) {
         hoveredId,
         preview: props.preview,
         showGrid: props.showGrid,
+        background:
+          props.backgroundImage && backgroundElement
+            ? { image: backgroundElement, ...props.backgroundImage }
+            : null,
       });
     },
     [
       props.objects,
       props.computed,
+      props.backgroundImage,
+      backgroundElement,
       props.viewport,
       props.theme,
       props.selectedId,

@@ -201,6 +201,41 @@ describe('document serialization', () => {
     expect(clamped.zMax - clamped.zMin).toBeGreaterThan(0);
   });
 
+  it('round-trips geometry background images and clamps controls', () => {
+    const doc = normalizeDocument({
+      version: 1,
+      geometry: {
+        backgroundImage: {
+          dataUrl:
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
+          x: 2,
+          y: -1,
+          width: 12,
+          height: 8,
+          opacity: 0.4,
+        },
+      },
+    });
+    expect(doc.geometry.backgroundImage).toMatchObject({
+      x: 2,
+      y: -1,
+      width: 12,
+      height: 8,
+      opacity: 0.4,
+    });
+
+    const clamped = normalizeDocument({
+      version: 1,
+      geometry: {
+        backgroundImage: {
+          dataUrl: 'javascript:alert(1)',
+          width: 999,
+        },
+      },
+    });
+    expect(clamped.geometry.backgroundImage).toBeNull();
+  });
+
   it('round-trips geometry macros and drops invalid inputs', () => {
     const style = { color: '#2D5DA8', hidden: false, label: true, fill: false, width: 2 };
     const doc = normalizeDocument({

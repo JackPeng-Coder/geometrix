@@ -950,6 +950,64 @@ test('geometry text, dynamic measurement text, and style editing work', async ({
   await expect(dynamicRow.locator('.object-detail')).not.toHaveText(beforeDrag ?? '');
 });
 
+test('geometry imports and persists a background image', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#ff0000';
+    context.fillRect(0, 0, 64, 64);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'red.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(base64, 'base64'),
+  });
+  const preview = page.getByRole('img', { name: 'Background preview' });
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveAttribute('src', /^data:image\/(webp|jpeg|png);base64,/);
+
+  await page.getByLabel('Opacity').fill('1');
+  await expect(page.getByLabel('Opacity')).toHaveValue('1');
+  await page.getByLabel('X', { exact: true }).fill('1');
+  await page.getByLabel('Y', { exact: true }).fill('-1');
+  await page.getByLabel('W', { exact: true }).fill('8');
+  await page.getByLabel('H', { exact: true }).fill('8');
+
+  const redPixels = () =>
+    page.locator('.canvas-area canvas').evaluate((element) => {
+      const canvas = element as HTMLCanvasElement;
+      const context = canvas.getContext('2d')!;
+      const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0;
+      for (let index = 0; index < data.length; index += 16) {
+        if ((data[index] ?? 0) > 150 && (data[index + 1] ?? 255) < 150) count += 1;
+      }
+      return count;
+    });
+  await expect.poll(redPixels).toBeGreaterThan(100);
+
+  await page.waitForTimeout(900);
+  await page.reload();
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  await expect(page.getByRole('img', { name: 'Background preview' })).toBeVisible();
+  await expect.poll(redPixels).toBeGreaterThan(100);
+
+  await page.getByRole('button', { name: 'Remove background' }).click();
+  await expect(page.getByRole('img', { name: 'Background preview' })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('geometry copies and replays the construction protocol', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');

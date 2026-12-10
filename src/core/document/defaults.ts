@@ -103,6 +103,7 @@ export function createDefaultDocument(language: Language = 'en'): GeometrixDocum
     },
     geometry: {
       macros: [],
+      backgroundImage: null,
       objects: demoGeometry(),
       viewport: { ...DEFAULT_GEOMETRY_VIEWPORT },
       showGrid: true,
