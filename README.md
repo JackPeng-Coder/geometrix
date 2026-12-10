@@ -30,7 +30,7 @@ no account or server, and keeps working offline after the first visit.
 
 | Workspace | What it does |
 |---|---|
-| **Graph** | Explicit, implicit, polar, parametric, point, and inequality plots; user-defined functions with cross-row calls, composition, recursion, and closed-over sliders; sliders and animation; domain restrictions; roots, extrema, and intersections; data tables with sample statistics, histograms, box plots, normal/binomial/uniform probability overlays and sampling, one-sample t/z hypothesis tests with confidence intervals, and seven regression models; PNG and vector SVG export. |
+| **Graph** | Explicit, implicit, polar, parametric, point, and inequality plots; user-defined functions with cross-row calls, composition, recursion, and closed-over sliders; sliders and animation; domain restrictions; roots, extrema, and intersections; data tables with sample statistics, histograms, box plots, normal/binomial/uniform probability overlays and sampling, one-sample t/z hypothesis tests with confidence intervals, and seven regression models; PNG, vector SVG, standalone vector PDF, TikZ, and print output. |
 | **Geometry** | Points, segments, lines, rays, circles, circumcircles, arcs, sectors, circular segments, ellipses, parabolas, hyperbolas, vectors, polygons, loci, drag traces, free text and live measurement labels; midpoints, intersections, perpendiculars, parallels, perpendicular and angle bisectors, gliders, whole-object reflections, vector translations, rotations and dilations, dot/cross products, vector magnitude and scaling, angles, distances, areas; a dependency graph that updates descendants while dragging; object style editor for color, width, fill, labels and text size; construction protocol; object list. |
 | **3D** | Multiple `z = f(x, y)` surfaces and parametric space curves; 3D points, segments, lines, vectors, and polygons with coordinate editing and translation/rotation/scale transforms; orbit/pan/zoom; mesh resolution, opacity, wireframe, z-scale, auto or manual z-range; height color ramp. |
 | **CAS** | Simplify, expand, factor, differentiate, integrate, definite integrals, limits, Taylor series, solve equations, equation systems, polynomial/rational inequalities, numeric evaluation; step-by-step explanations; KaTeX typesetting; history; send any expression to the graph. |
@@ -146,8 +146,8 @@ npm run build
 npm run e2e
 ```
 
-- 137 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
-  adapter, share codec, and viewport math.
+- 143 unit tests across the parser, evaluator, graph engine, geometry engine, CAS
+  adapter, export scene/PDF/TikZ writers, share codec, and viewport math.
 - Playwright smoke, feature, and responsive tests run in Chromium.
 - CI runs lint, typecheck, tests, build, and e2e on every push and pull request.
 - The production build precaches its assets with Workbox for offline use.
@@ -181,10 +181,10 @@ sponsored by Desmos Studio or GeoGebra GmbH**. No proprietary code or assets are
 For the full capability matrix against Desmos, GeoGebra, and Geometer's Sketchpad, see
 [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md).
 
-- Conics, loci, and custom construction tools
-- User-defined functions and richer function composition
-- SVG and TikZ export
-- Probability distributions and a spreadsheet view
+- Custom construction tools, macros, and construct scripts
+- Lists, matrices, complex numbers, and units
+- Parametric and implicit surfaces
+- CSV export and a spreadsheet view
 - WebGL implicit surfaces and contour slicing
 - Exam mode, classroom sharing, and optional accounts
 

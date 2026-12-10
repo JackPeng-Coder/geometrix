@@ -33,7 +33,9 @@
   color: var(--chrome-text);
   background: transparent;
   border: 1px solid var(--chrome-line);
-  transition: background var(--fast), border-color var(--fast);
+  transition:
+    background var(--fast),
+    border-color var(--fast);
 }
 
 .rail__brand:hover {
@@ -741,5 +743,50 @@
 
   .canvas-badge {
     font-size: 10px;
+  }
+}
+
+/* ---------- Print ---------- */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .app {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .rail,
+  .topbar,
+  .statusbar,
+  .workspace-panel,
+  .canvas-badge,
+  .canvas-toolbar,
+  .canvas-coords,
+  .geometry-hint,
+  .dialog-backdrop,
+  .toast,
+  .skip-link,
+  .panel-toggle {
+    display: none !important;
+  }
+
+  .workspace {
+    display: flex;
+    min-height: 0;
+  }
+
+  .canvas-area {
+    width: 100%;
+    height: 92vh;
+    break-inside: avoid;
   }
 }

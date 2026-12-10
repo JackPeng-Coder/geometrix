@@ -20,6 +20,9 @@ All notable changes to Geometrix are documented here. The format follows
 - Graph SVG export: standalone vector output with grid, axes, curves, implicit contours,
   inequality fills, data points, and regression fits. Available from the top bar and
   command palette.
+- Graph PDF and TikZ export: dependency-free vector PDF output and a standalone TikZ
+  document generated from the same SVG scene, plus print styles that hide the app shell.
+  All export actions are in the top bar and command palette.
 - Vector operations: dot product, 2D cross product, magnitude, and scalar multiplication
   with a configurable factor. Scalar results render as measurement labels and persist.
 - CAS equation system solving, polynomial/rational inequality solving with interval

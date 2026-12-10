@@ -64,7 +64,10 @@ export type IconName =
   | 'search'
   | 'copy'
   | 'rotate'
-  | 'move';
+  | 'move'
+  | 'pdf'
+  | 'code'
+  | 'printer';
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName;
@@ -437,7 +440,29 @@ function content(name: IconName) {
         </>
       );
     case 'move':
-      return <path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5" />;
+      return (
+        <path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5" />
+      );
+    case 'pdf':
+      return (
+        <>
+          <path d="M5 3.8h9.5L19 8.3V20H5z" />
+          <path d="M14.5 3.8v4.5H19" />
+          <path d="M8 15.5h1.6a1.6 1.6 0 010 3.2H8v-3.2zM8 15.5v5" />
+          <path d="M13 20.5v-5h1.2a2.5 2.5 0 010 5H13z" />
+        </>
+      );
+    case 'code':
+      return <path d="M9 7l-5 5 5 5M15 7l5 5-5 5" />;
+    case 'printer':
+      return (
+        <>
+          <path d="M7 9V4h10v5" />
+          <rect x="4" y="9" width="16" height="8" rx="1.6" />
+          <path d="M7 14h10v6H7z" />
+          <circle cx="17" cy="11.5" r="0.8" fill="currentColor" stroke="none" />
+        </>
+      );
     default:
       return null;
   }

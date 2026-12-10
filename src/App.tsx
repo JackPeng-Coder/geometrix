@@ -3,6 +3,8 @@ import { createDefaultDocument } from './core/document/defaults';
 import { findExample } from './core/document/examples';
 import { shareUrl } from './core/document/share';
 import { downloadCanvasPng, copyText, downloadText, sanitizeFilename } from './core/export/png';
+import { renderGraphPdf } from './core/export/pdf';
+import { renderGraphTikz } from './core/export/tikz';
 import { detectExpression } from './core/graph/detect';
 import { collectFunctionDefinitions } from './core/graph/functions';
 import { regress } from './core/graph/regression';
@@ -95,11 +97,11 @@ export default function App() {
     }
   }, [showToast, t]);
 
-  const exportSvgNow = useCallback(() => {
+  const buildGraphSvg = useCallback((): string | null => {
     const state = useAppStore.getState();
     if (state.activeWorkspace !== 'graph') {
-      showToast(t('toast.exportSvgUnavailable'), 'error');
-      return;
+      showToast(t('toast.exportVectorUnavailable'), 'error');
+      return null;
     }
     try {
       const doc = state.doc;
@@ -127,7 +129,7 @@ export default function App() {
         doc.graph.regression.enabled && doc.graph.data.length >= 2
           ? regress(doc.graph.data, doc.graph.regression.model)
           : null;
-      const svg = renderGraphSvg({
+      return renderGraphSvg({
         expressions: doc.graph.expressions,
         detected,
         viewport: doc.graph.viewport,
@@ -142,12 +144,53 @@ export default function App() {
         showResiduals: doc.graph.regression.showResiduals,
         title: doc.title,
       });
+    } catch {
+      showToast(t('toast.exportFailed'), 'error');
+      return null;
+    }
+  }, [showToast, t]);
+
+  const exportSvgNow = useCallback(() => {
+    const svg = buildGraphSvg();
+    if (!svg) return;
+    try {
+      const doc = useAppStore.getState().doc;
       downloadText(svg, `${sanitizeFilename(doc.title)}.svg`, 'image/svg+xml');
       showToast(t('toast.svgExported'), 'success');
     } catch {
       showToast(t('toast.exportFailed'), 'error');
     }
-  }, [showToast, t]);
+  }, [buildGraphSvg, showToast, t]);
+
+  const exportPdfNow = useCallback(() => {
+    const svg = buildGraphSvg();
+    if (!svg) return;
+    try {
+      const doc = useAppStore.getState().doc;
+      const pdf = renderGraphPdf(svg, doc.title);
+      downloadText(pdf, `${sanitizeFilename(doc.title)}.pdf`, 'application/pdf');
+      showToast(t('toast.pdfExported'), 'success');
+    } catch {
+      showToast(t('toast.exportFailed'), 'error');
+    }
+  }, [buildGraphSvg, showToast, t]);
+
+  const exportTikzNow = useCallback(() => {
+    const svg = buildGraphSvg();
+    if (!svg) return;
+    try {
+      const doc = useAppStore.getState().doc;
+      const tikz = renderGraphTikz(svg, doc.title);
+      downloadText(tikz, `${sanitizeFilename(doc.title)}.tex`, 'application/x-tex');
+      showToast(t('toast.tikzExported'), 'success');
+    } catch {
+      showToast(t('toast.exportFailed'), 'error');
+    }
+  }, [buildGraphSvg, showToast, t]);
+
+  const printNow = useCallback(() => {
+    window.print();
+  }, []);
 
   const newDocument = useCallback(() => {
     const current = useAppStore.getState().doc;
@@ -229,6 +272,9 @@ export default function App() {
         onShare={() => void shareNow()}
         onExport={() => void exportNow()}
         onExportSvg={exportSvgNow}
+        onExportPdf={exportPdfNow}
+        onExportTikz={exportTikzNow}
+        onPrint={printNow}
       />
       <main className="workspace" id="workspace">
         {active === 'graph' ? <GraphWorkspace key={doc.id} /> : null}
@@ -253,6 +299,9 @@ export default function App() {
         onShare={() => void shareNow()}
         onExport={() => void exportNow()}
         onExportSvg={exportSvgNow}
+        onExportPdf={exportPdfNow}
+        onExportTikz={exportTikzNow}
+        onPrint={printNow}
         onExample={openExample}
       />
       <DocumentLibrary />

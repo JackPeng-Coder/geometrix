@@ -210,6 +210,49 @@ test('graph exports a standalone vector SVG', async ({ page }) => {
   expect(svg).toContain('<line');
 });
 
+test('graph exports PDF and TikZ and prints the current view', async ({ page }) => {
+  await page.goto('/');
+  await openExample(page, 'Polar rose');
+
+  const pdfPromise = page.waitForEvent('download');
+  await page.locator('.topbar button[aria-label="Export PDF"]').click();
+  const pdfDownload = await pdfPromise;
+  expect(pdfDownload.suggestedFilename()).toMatch(/\.pdf$/);
+  const pdfPath = await pdfDownload.path();
+  expect(pdfPath).not.toBeNull();
+  const pdf = await readFile(pdfPath!);
+  expect(pdf.subarray(0, 8).toString()).toBe('%PDF-1.4');
+  expect(pdf.length).toBeGreaterThan(1200);
+
+  const tikzPromise = page.waitForEvent('download');
+  await page.locator('.topbar button[aria-label="Export TikZ"]').click();
+  const tikzDownload = await tikzPromise;
+  expect(tikzDownload.suggestedFilename()).toMatch(/\.tex$/);
+  const tikzPath = await tikzDownload.path();
+  expect(tikzPath).not.toBeNull();
+  const tikz = await readFile(tikzPath!, 'utf8');
+  expect(tikz).toContain('\\documentclass[tikz');
+  expect(tikz).toContain('\\begin{tikzpicture}');
+  expect(tikz).toContain('\\draw[');
+
+  await page.evaluate(() => {
+    (window as unknown as { __printCalls: number }).__printCalls = 0;
+    window.print = () => {
+      (window as unknown as { __printCalls: number }).__printCalls += 1;
+    };
+  });
+  await page.locator('.topbar button[aria-label="Print"]').click();
+  const calls = await page.evaluate(() => (window as unknown as { __printCalls: number }).__printCalls);
+  expect(calls).toBe(1);
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.topbar')).toBeHidden();
+  await expect(page.locator('.rail')).toBeHidden();
+  await expect(page.locator('.workspace-panel')).toBeHidden();
+  await expect(page.locator('.canvas-area canvas')).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+});
+
 test('CAS formats approximate transcendental roots as decimals', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="CAS"]').click();

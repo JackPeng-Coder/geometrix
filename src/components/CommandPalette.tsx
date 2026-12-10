@@ -21,6 +21,9 @@ interface CommandPaletteProps {
   onShare: () => void;
   onExport: () => void;
   onExportSvg: () => void;
+  onExportPdf: () => void;
+  onExportTikz: () => void;
+  onPrint: () => void;
   onExample: (id: string) => void;
 }
 
@@ -30,6 +33,9 @@ export function CommandPalette({
   onShare,
   onExport,
   onExportSvg,
+  onExportPdf,
+  onExportTikz,
+  onPrint,
   onExample,
 }: CommandPaletteProps) {
   const t = useT();
@@ -122,6 +128,27 @@ export function CommandPalette({
         action: onExportSvg,
       },
       {
+        id: 'export-pdf',
+        label: t('palette.command.exportPdf'),
+        group: t('palette.actions'),
+        icon: 'pdf',
+        action: onExportPdf,
+      },
+      {
+        id: 'export-tikz',
+        label: t('palette.command.exportTikz'),
+        group: t('palette.actions'),
+        icon: 'code',
+        action: onExportTikz,
+      },
+      {
+        id: 'print',
+        label: t('palette.command.print'),
+        group: t('palette.actions'),
+        icon: 'printer',
+        action: onPrint,
+      },
+      {
         id: 'settings',
         label: t('palette.command.settings'),
         group: t('palette.actions'),
@@ -152,7 +179,22 @@ export function CommandPalette({
       action: () => onExample(example.id),
     }));
     return [...workspaces, ...actions, ...examples];
-  }, [onExample, onExport, onExportSvg, onNew, onSave, onShare, setDialog, setTheme, setWorkspace, t, theme]);
+  }, [
+    onExample,
+    onExport,
+    onExportPdf,
+    onExportSvg,
+    onExportTikz,
+    onNew,
+    onPrint,
+    onSave,
+    onShare,
+    setDialog,
+    setTheme,
+    setWorkspace,
+    t,
+    theme,
+  ]);
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();

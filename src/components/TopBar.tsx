@@ -8,9 +8,20 @@ interface TopBarProps {
   onShare: () => void;
   onExport: () => void;
   onExportSvg: () => void;
+  onExportPdf: () => void;
+  onExportTikz: () => void;
+  onPrint: () => void;
 }
 
-export function TopBar({ onSave, onShare, onExport, onExportSvg }: TopBarProps) {
+export function TopBar({
+  onSave,
+  onShare,
+  onExport,
+  onExportSvg,
+  onExportPdf,
+  onExportTikz,
+  onPrint,
+}: TopBarProps) {
   const t = useT();
   const doc = useAppStore((state) => state.doc);
   const active = useAppStore((state) => state.activeWorkspace);
@@ -62,6 +73,9 @@ export function TopBar({ onSave, onShare, onExport, onExportSvg }: TopBarProps) 
           <IconButton chrome icon="share" label={t('top.share')} onClick={onShare} />
           <IconButton chrome icon="download" label={t('top.export')} onClick={onExport} />
           <IconButton chrome icon="file" label={t('top.exportSvg')} onClick={onExportSvg} />
+          <IconButton chrome icon="pdf" label={t('top.exportPdf')} onClick={onExportPdf} />
+          <IconButton chrome icon="code" label={t('top.exportTikz')} onClick={onExportTikz} />
+          <IconButton chrome icon="printer" label={t('top.print')} onClick={onPrint} />
         </div>
         <div className="topbar__group">
           <IconButton

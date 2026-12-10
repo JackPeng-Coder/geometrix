@@ -242,6 +242,12 @@ Persistence layers:
 - `src/render/graphSvg.ts` — standalone vector SVG serialization of the graph view. It
   samples the same expression/sampler pipeline as the canvas and writes grid lines,
   axes, curves, implicit contours, inequality cells, data points, and regression fits.
+- `src/core/export/svgScene.ts` parses that self-generated SVG into a small drawing
+  scene; `pdf.ts` and `tikz.ts` convert the scene into a dependency-free vector PDF and
+  a standalone TikZ document. Both exporters live in `core/export`, the intentional
+  browser-facing exception noted above, and share the SVG as a single source of truth.
+- `@media print` in `shell.css` hides the rail, top bar, status bar, panel, and overlays
+  so the current canvas fills the printed page.
 - `src/render/mathLatex.ts` — best-effort expression-to-KaTeX conversion for the graph
   row previews; accepts the graph's function arities so `f(x)` renders as a call rather
   than implicit multiplication. KaTeX itself is lazy-loaded by
