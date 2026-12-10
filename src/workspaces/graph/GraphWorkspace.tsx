@@ -13,7 +13,8 @@ import type { DetectedExpression } from '../../core/graph/types';
 import { analyzeExpression, findIntersections } from '../../core/graph/analysis';
 import { regress } from '../../core/graph/regression';
 import { evaluateCompiled } from '../../core/graph/sample';
-import { formatNumber } from '../../core/math';
+import type { CustomFunctionDefinition } from '../../core/math/ast';
+import { FUNCTION_NAMES, formatNumber } from '../../core/math';
 import { useAppStore } from '../../state/store';
 import { useT } from '../../i18n';
 import { Button, IconButton } from '../../components/ui';
@@ -49,6 +50,37 @@ function sliderFromValue(name: string, value: number): SliderConfig {
     speed: 1,
     loop: true,
   };
+}
+
+function collectFunctionDefinitions(
+  expressions: GraphExpression[],
+): Record<string, CustomFunctionDefinition> {
+  const definitions: Record<string, CustomFunctionDefinition> = {};
+  for (const expression of expressions) {
+    const source = expression.source
+      .trim()
+      .replace(/\{[^{}]*\}\s*$/, '')
+      .trim();
+    const match = /^([a-zA-Z][a-zA-Z0-9_]*)\s*\(([^)]*)\)\s*=\s*(.+)$/s.exec(source);
+    if (!match) continue;
+    const name = match[1]!;
+    const lower = name.toLowerCase();
+    const parameters = (match[2] ?? '')
+      .split(',')
+      .map((parameter) => parameter.trim())
+      .filter(Boolean);
+    if (
+      parameters.length === 0 ||
+      parameters.some((parameter) => !/^[a-zA-Z][a-zA-Z0-9_]*$/.test(parameter)) ||
+      new Set(parameters).size !== parameters.length ||
+      ['x', 'y', 't', 'theta', 'r'].includes(lower) ||
+      FUNCTION_NAMES.some((builtin) => builtin.toLowerCase() === lower)
+    ) {
+      continue;
+    }
+    definitions[lower] = { name, parameters, body: (match[3] ?? '').trim() };
+  }
+  return definitions;
 }
 
 function parseDataText(text: string): DataPoint[] {
@@ -90,13 +122,28 @@ export function GraphWorkspace() {
   const graph = doc.graph;
   const angleMode = doc.settings.angleMode;
 
+  const functionDefinitions = useMemo(
+    () => collectFunctionDefinitions(graph.expressions),
+    [graph.expressions],
+  );
+  const functionArities = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(functionDefinitions).map(([name, definition]) => [name, definition.parameters.length]),
+      ),
+    [functionDefinitions],
+  );
+
   const detected = useMemo(() => {
     const map: Record<string, DetectedExpression> = {};
     for (const expression of graph.expressions) {
-      map[expression.id] = detectExpression(expression.source, { angleMode });
+      map[expression.id] = detectExpression(expression.source, {
+        angleMode,
+        functions: functionDefinitions,
+      });
     }
     return map;
-  }, [graph.expressions, angleMode]);
+  }, [graph.expressions, angleMode, functionDefinitions]);
 
   const params = useMemo(() => {
     const map: Record<string, number> = {};
@@ -240,7 +287,7 @@ export function GraphWorkspace() {
   };
 
   const changeSource = (id: string, source: string) => {
-    const detection = detectExpression(source, { angleMode });
+    const detection = detectExpression(source, { angleMode, functions: functionDefinitions });
     const current = graph.expressions.find((expression) => expression.id === id);
     let slider: SliderConfig | undefined;
     if (detection.kind === 'slider' && detection.slider) {
@@ -539,7 +586,11 @@ export function GraphWorkspace() {
                   <ExpressionRow
                     key={expression.id}
                     expression={expression}
-                    detected={detected[expression.id] ?? detectExpression(expression.source)}
+                    detected={
+                      detected[expression.id] ??
+                      detectExpression(expression.source, { angleMode, functions: functionDefinitions })
+                    }
+                    functions={functionArities}
                     value={
                       detected[expression.id]?.kind === 'value' && detected[expression.id]?.compiled
                         ? evaluateCompiled(detected[expression.id]!.compiled!, params)

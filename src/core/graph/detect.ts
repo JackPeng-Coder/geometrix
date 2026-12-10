@@ -1,9 +1,11 @@
 import type { AngleMode, AstNode, CompiledExpression, ParseError } from '../math/ast';
-import { collectVariables, compile, evaluate, parse } from '../math';
+import { collectVariables, compile, evaluate, FUNCTION_NAMES, parse } from '../math';
+import type { CustomFunctionDefinition } from '../math/ast';
 import type { Comparison, DetectedExpression } from './types';
 
 export interface DetectOptions {
   angleMode?: AngleMode;
+  functions?: Record<string, CustomFunctionDefinition>;
 }
 
 const PLOT_VARIABLES = new Set(['x', 'y', 't', 'theta']);
@@ -98,14 +100,30 @@ function adjustError(error: ParseError, offset: number): ParseError {
   return { ...error, position: error.position + offset };
 }
 
-function parseAt(source: string, offset = 0): { ast: AstNode } | { error: ParseError } {
-  const result = parse(source);
+function parseFunctionOptions(options: DetectOptions): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(options.functions ?? {}).map(([name, definition]) => [
+      name.toLowerCase(),
+      definition.parameters.length,
+    ]),
+  );
+}
+
+function parseAt(
+  source: string,
+  offset = 0,
+  options: DetectOptions = {},
+): { ast: AstNode } | { error: ParseError } {
+  const result = parse(source, { functions: parseFunctionOptions(options) });
   if (!result.ok) return { error: adjustError(result.error, offset) };
   return { ast: result.ast };
 }
 
 function compileWith(ast: AstNode, slots: string[], options: DetectOptions): CompiledExpression {
-  return compile(ast, slots, { angleMode: options.angleMode ?? 'rad' });
+  return compile(ast, slots, {
+    angleMode: options.angleMode ?? 'rad',
+    ...(options.functions ? { functions: options.functions } : {}),
+  });
 }
 
 function freeParams(variables: string[]): string[] {
@@ -132,19 +150,20 @@ function makeDomain(
   options: DetectOptions,
 ): { domain?: CompiledExpression; error?: ParseError } {
   if (!domainSource) return {};
-  const parsed = parseAt(domainSource, domainStart);
+  const parsed = parseAt(domainSource, domainStart, options);
   if ('error' in parsed) return { error: parsed.error };
   const domain = compileWith(parsed.ast, [...special, ...params], options);
   return { domain };
 }
 
-function rangeForT(domainSource: string | undefined): { tMin: number; tMax: number } {
+function rangeForT(domainSource: string | undefined, options: DetectOptions): { tMin: number; tMax: number } {
   if (!domainSource) return { tMin: 0, tMax: Math.PI * 2 };
   const match = /^\s*(.+?)\s*<\s*t\s*<\s*(.+?)\s*$/.exec(domainSource);
   if (!match) return { tMin: 0, tMax: Math.PI * 2 };
   try {
-    const tMin = evaluate(match[1] ?? '0');
-    const tMax = evaluate(match[2] ?? String(Math.PI * 2));
+    const functionOptions = options.functions ? { functions: options.functions } : {};
+    const tMin = evaluate(match[1] ?? '0', {}, functionOptions);
+    const tMax = evaluate(match[2] ?? String(Math.PI * 2), {}, functionOptions);
     if (Number.isFinite(tMin) && Number.isFinite(tMax) && tMin < tMax) return { tMin, tMax };
   } catch {
     // Keep the default range when the bounds are not constant expressions.
@@ -153,7 +172,9 @@ function rangeForT(domainSource: string | undefined): { tMin: number; tMax: numb
 }
 
 function valueOf(compiled: CompiledExpression, params: string[]): number {
-  const values = paramSlots(params).map((name) => (name === 'x' || name === 'y' || name === 't' || name === 'theta' ? 0 : 1));
+  const values = paramSlots(params).map((name) =>
+    name === 'x' || name === 'y' || name === 't' || name === 'theta' ? 0 : 1,
+  );
   return compiled.evaluate(values);
 }
 
@@ -173,11 +194,11 @@ export function detectExpression(source: string, options: DetectOptions = {}): D
     const name = sliderMatch[1]!;
     const rhs = sliderMatch[2]!.trim();
     if (!SLIDER_EXCLUDED.has(name)) {
-      const parsed = parseAt(rhs, body.indexOf(rhs));
+      const parsed = parseAt(rhs, body.indexOf(rhs), options);
       if ('ast' in parsed) {
         const variables = collectVariables(parsed.ast);
         if (variables.length === 0) {
-          const value = evaluate(rhs);
+          const value = evaluate(rhs, {}, options.functions ? { functions: options.functions } : {});
           if (Number.isFinite(value)) {
             return {
               kind: 'slider',
@@ -203,10 +224,10 @@ export function detectExpression(source: string, options: DetectOptions = {}): D
 
     const yMatch = /^y$/i.test(left);
     const xMatch = /^x$/i.test(left);
-    const functionMatch = /^([a-zA-Z][a-zA-Z0-9_]*)\s*\(\s*x\s*\)$/i.exec(left);
     const radiusMatch = /^r(\s*\(\s*(theta|θ)\s*\))?$/i.test(left);
+    const functionDefinition = radiusMatch ? null : /^([a-zA-Z][a-zA-Z0-9_]*)\s*\(([^)]*)\)$/i.exec(left);
 
-    const rhsParsed = parseAt(right, rightStart);
+    const rhsParsed = parseAt(right, rightStart, options);
     if ('error' in rhsParsed) return invalid(source, rhsParsed.error, body);
 
     const rhsVariables = collectVariables(rhsParsed.ast);
@@ -227,16 +248,62 @@ export function detectExpression(source: string, options: DetectOptions = {}): D
       };
     }
 
-    if (functionMatch && split.operator === '=' && !rhsHasY) {
-      const domainResult = makeDomain(domainSource, domainStart, params, ['x'], options);
-      if (domainResult.error) return invalid(source, domainResult.error, body);
+    if (functionDefinition && split.operator === '=') {
+      const name = functionDefinition[1]!;
+      const parameters = (functionDefinition[2] ?? '')
+        .split(',')
+        .map((parameter) => parameter.trim())
+        .filter(Boolean);
+      const unique = new Set(parameters);
+      const validParameters =
+        parameters.length > 0 &&
+        parameters.every((parameter) => /^[a-zA-Z][a-zA-Z0-9_]*$/.test(parameter)) &&
+        unique.size === parameters.length;
+      if (!validParameters) {
+        return invalid(
+          source,
+          {
+            message: 'Function parameters must be unique identifiers.',
+            position: 0,
+            length: 1,
+          },
+          body,
+        );
+      }
+      if (
+        FUNCTION_NAMES.some((builtin) => builtin.toLowerCase() === name.toLowerCase()) ||
+        PLOT_VARIABLES.has(name) ||
+        name.toLowerCase() === 'r'
+      ) {
+        return invalid(
+          source,
+          {
+            message: `“${name}” is a reserved name.`,
+            position: 0,
+            length: 1,
+          },
+          body,
+        );
+      }
+      const free = rhsVariables.filter((variable) => !unique.has(variable) && !PLOT_VARIABLES.has(variable));
+      const plotFree = rhsVariables.find((variable) => !unique.has(variable) && PLOT_VARIABLES.has(variable));
+      if (plotFree) {
+        return invalid(
+          source,
+          {
+            message: `Function definitions can only use their parameters (${plotFree} is free).`,
+            position: 0,
+            length: 1,
+          },
+          body,
+        );
+      }
       return {
-        kind: 'explicit',
+        kind: 'function',
         source,
         body,
-        params,
-        compiled: compileWith(rhsParsed.ast, paramsSlot(params, 'x'), options),
-        ...(domainResult.domain ? { domain: domainResult.domain, domainSource } : {}),
+        params: free,
+        functionDef: { name, parameters, body: right },
       };
     }
 
@@ -268,7 +335,7 @@ export function detectExpression(source: string, options: DetectOptions = {}): D
       };
     }
 
-    const lhsParsed = parseAt(left, leftStart);
+    const lhsParsed = parseAt(left, leftStart, options);
     if ('error' in lhsParsed) return invalid(source, lhsParsed.error, body);
     const lhsVariables = collectVariables(lhsParsed.ast);
     const allVariables = [...new Set([...lhsVariables, ...rhsVariables])];
@@ -298,8 +365,8 @@ export function detectExpression(source: string, options: DetectOptions = {}): D
   const tuple = tupleParts(body);
   if (tuple) {
     const [xSource, ySource, yStart] = tuple;
-    const xParsed = parseAt(xSource, 1);
-    const yParsed = parseAt(ySource, yStart);
+    const xParsed = parseAt(xSource, 1, options);
+    const yParsed = parseAt(ySource, yStart, options);
     if ('error' in xParsed) return invalid(source, xParsed.error, body);
     if ('error' in yParsed) return invalid(source, yParsed.error, body);
     const variables = [...new Set([...collectVariables(xParsed.ast), ...collectVariables(yParsed.ast)])];
@@ -315,7 +382,7 @@ export function detectExpression(source: string, options: DetectOptions = {}): D
     if (domainResult.error) return invalid(source, domainResult.error, body);
 
     if (isParametric) {
-      const range = rangeForT(domainSource);
+      const range = rangeForT(domainSource, options);
       return {
         kind: 'parametric',
         source,
@@ -343,7 +410,7 @@ export function detectExpression(source: string, options: DetectOptions = {}): D
     };
   }
 
-  const parsed = parseAt(body);
+  const parsed = parseAt(body, 0, options);
   if ('error' in parsed) return invalid(source, parsed.error, body);
   const variables = collectVariables(parsed.ast);
   const params = freeParams(variables);

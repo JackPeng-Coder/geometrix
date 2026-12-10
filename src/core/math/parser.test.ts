@@ -50,6 +50,15 @@ describe('expression parser', () => {
     if (!result.ok) expect(result.error.message).toMatch(/unknown function/i);
   });
 
+  it('parses user-defined function calls with declared arity', () => {
+    const result = parse('f(2, x + 1)', { functions: { f: 2 } });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.ast).toMatchObject({ type: 'call', name: 'f' });
+    const wrong = parse('f(2)', { functions: { f: 2 } });
+    expect(wrong.ok).toBe(false);
+    if (!wrong.ok) expect(wrong.error.message).toMatch(/expects 2 arguments/i);
+  });
+
   it('reports unbalanced parentheses at the opening position', () => {
     const result = parse('sin(2');
     expect(result.ok).toBe(false);

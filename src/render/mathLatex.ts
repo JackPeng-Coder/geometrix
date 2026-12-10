@@ -124,7 +124,8 @@ function renderCall(node: Extract<AstNode, { type: 'call' }>): string {
   if (name === 'floor') return `\\left\\lfloor ${args[0] ?? ''} \\right\\rfloor`;
   if (name === 'ceil') return `\\left\\lceil ${args[0] ?? ''} \\right\\rceil`;
   if (name === 'exp') return `\\mathrm{e}^{${args[0] ?? ''}}`;
-  const command = FUNCTION_TEX[name] ?? `\\operatorname{${node.name}}`;
+  const command =
+    FUNCTION_TEX[name] ?? (node.name.length === 1 ? variableTex(node.name) : `\\operatorname{${node.name}}`);
   return `${command}\\left(${args.join(',\\; ')}\\right)`;
 }
 
@@ -229,7 +230,7 @@ function tupleParts(source: string): string[] | null {
  * Best-effort conversion of a Geometrix expression to KaTeX. Returns null for
  * partial or invalid input so the caller can fall back to plain text.
  */
-export function mathToLatex(source: string): string | null {
+export function mathToLatex(source: string, functions?: Record<string, number>): string | null {
   const normalized = source
     .replace(/[−–—]/g, '-')
     .replace(/²/g, '^2')
@@ -247,7 +248,7 @@ export function mathToLatex(source: string): string | null {
   const tuple = tupleParts(body);
   if (tuple && tuple.length >= 2) {
     const rendered = tuple.map((part) => {
-      const parsed = parse(part);
+      const parsed = parse(part, functions ? { functions } : {});
       return parsed.ok ? renderAst(parsed.ast) : null;
     });
     if (rendered.every((part): part is string => part !== null)) {
@@ -256,13 +257,13 @@ export function mathToLatex(source: string): string | null {
   }
 
   if (!latex) {
-    const parsed = parse(body);
+    const parsed = parse(body, functions ? { functions } : {});
     if (!parsed.ok) return null;
     latex = renderAst(parsed.ast);
   }
 
   if (domainSource) {
-    const domain = parse(domainSource);
+    const domain = parse(domainSource, functions ? { functions } : {});
     if (!domain.ok) return null;
     latex += `\\;\\left\\{ ${renderAst(domain.ast)} \\right\\}`;
   }

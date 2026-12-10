@@ -5,7 +5,41 @@ describe('expression detection', () => {
   it('detects explicit functions with and without y =', () => {
     expect(detectExpression('y = sin(x)')).toMatchObject({ kind: 'explicit' });
     expect(detectExpression('sin(x)')).toMatchObject({ kind: 'explicit' });
-    expect(detectExpression('f(x) = x^2 - 1')).toMatchObject({ kind: 'explicit' });
+  });
+
+  it('detects user-defined function definitions and calls', () => {
+    expect(detectExpression('f(x) = x^2 - 1')).toMatchObject({
+      kind: 'function',
+      functionDef: { name: 'f', parameters: ['x'], body: 'x^2 - 1' },
+    });
+    const functions = {
+      f: { name: 'f', parameters: ['x'], body: 'x^2 - 1' },
+    };
+    const call = detectExpression('y = f(x)', { functions });
+    expect(call).toMatchObject({ kind: 'explicit', params: [] });
+    expect(call.compiled?.evaluate([2])).toBe(3);
+  });
+
+  it('closes user-defined functions over slider parameters', () => {
+    const definition = detectExpression('f(x) = a x');
+    expect(definition).toMatchObject({ kind: 'function', params: ['a'] });
+    const functions = {
+      f: definition.functionDef!,
+    };
+    const call = detectExpression('y = f(x)', { functions });
+    expect(call.kind).toBe('explicit');
+    expect(call.compiled?.variables).toEqual(['x', 'a']);
+    expect(call.compiled?.evaluate([2, 3])).toBe(6);
+  });
+
+  it('rejects free plot variables and reserved function names', () => {
+    expect(detectExpression('f(t) = x')).toMatchObject({ kind: 'invalid' });
+    expect(detectExpression('sin(x) = x')).toMatchObject({ kind: 'invalid' });
+    expect(detectExpression('x(t) = t')).toMatchObject({ kind: 'invalid' });
+  });
+
+  it('keeps polar r(theta) definitions out of the function namespace', () => {
+    expect(detectExpression('r(theta) = 1 + cos(theta)')).toMatchObject({ kind: 'polar' });
   });
 
   it('detects vertical lines', () => {

@@ -57,7 +57,9 @@ than throwing, which the samplers treat as gaps.
 
 | Form | Detection |
 |---|---|
-| `y = …`, `f(x) = …`, bare `f(x)` | explicit |
+| `y = …`, bare `f(x)` | explicit |
+| `f(x) = …` / `g(x, y) = …` | function definition |
+| `f(2)` / expressions calling a defined function | value or plot, depending on plot variables |
 | `x = …` with no `y` on the right | vertical |
 | `F(x,y) = G(x,y)` | implicit |
 | `<`, `<=`, `>`, `>=` | inequality |
@@ -71,6 +73,13 @@ The detector strips a trailing domain block `{ … }`, compiles it separately, a
 it on the detected expression. A slider definition becomes a parameter map used by every
 plot. Free parameters that are used but not defined are promoted to sliders by the graph
 workspace.
+
+User-defined functions are collected from `f(x) = …` rows and passed to the parser
+(`ParseOptions.functions`, name → arity) and compiler (`CompileOptions.functions`).
+Compiled calls are closures with arity checks, lazy resolution for recursion and mutual
+recursion, and a depth guard. Free variables in a function body, such as `a` in
+`f(x) = a x`, are added to the compiled slot list so live slider values reach the body.
+Function definition rows render with a `function` kind chip and are not plotted.
 
 Sampling:
 
@@ -178,7 +187,9 @@ Persistence layers:
   residuals, analysis markers, inspection badges, crosshair; returns screen-space hit
   polylines.
 - `src/render/mathLatex.ts` — best-effort expression-to-KaTeX conversion for the graph
-  row previews; KaTeX itself is lazy-loaded by `src/components/KatexHtml.tsx`.
+  row previews; accepts the graph's function arities so `f(x)` renders as a call rather
+  than implicit multiplication. KaTeX itself is lazy-loaded by
+  `src/components/KatexHtml.tsx`.
 - `src/components/FormulaField.tsx` / `MathFieldEditor.tsx` — shared live formula field
   (KaTeX preview + lazily loaded MathLive editor) used by graph expressions, 3D
   surfaces/curves, and the CAS input. `StaticFormula` / `StaticLatex` render read-only

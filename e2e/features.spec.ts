@@ -7,6 +7,29 @@ async function openExample(page: import('@playwright/test').Page, title: string)
   await page.waitForTimeout(500);
 }
 
+async function addGraphExpression(
+  page: import('@playwright/test').Page,
+  source: string,
+  functions?: Record<string, number>,
+) {
+  await page.locator('.panel__header button[aria-label="Add expression"]').click();
+  const row = page.locator('.expr-row').last();
+  const field = row.locator('math-field');
+  await field.waitFor();
+  await field.evaluate(
+    (element, latex) => {
+      const mf = element as HTMLElement & {
+        setValue: (value: string, options?: { silenceNotifications?: boolean }) => void;
+      };
+      mf.setValue(latex, { silenceNotifications: true });
+      mf.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    mathToLatex(source, functions) ?? '',
+  );
+  await page.locator('.panel__title').click();
+  return row;
+}
+
 async function setCasInput(page: import('@playwright/test').Page, source: string) {
   const casField = page.locator('.formula-field--cas');
   const mathField = casField.locator('math-field');
@@ -65,6 +88,34 @@ test('slider animation, regression, and share links work end to end', async ({ p
   await expect(other.locator('.expr-row')).toHaveCount(2);
   await other.close();
 
+  expect(errors).toEqual([]);
+});
+
+test('user-defined functions define, display, and evaluate calls', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+
+  const definition = await addGraphExpression(page, 'f(x) = x^2 + 1', { f: 1 });
+  await expect(definition.locator('.kind-chip')).toHaveText('function');
+
+  const call = await addGraphExpression(page, 'f(2)', { f: 1 });
+  await expect(call.locator('.expr-value')).toContainText('5');
+
+  const plot = await addGraphExpression(page, 'y = f(x)', { f: 1 });
+  await expect(plot.locator('.kind-chip')).toHaveCount(0);
+
+  const rows = page.locator('.expr-row');
+  const beforeClosure = await rows.count();
+  await addGraphExpression(page, 'g(x) = a x', { g: 1 });
+  await expect(rows).toHaveCount(beforeClosure + 2);
+  const closure = await addGraphExpression(page, 'g(2)', { g: 1 });
+  await expect(closure.locator('.expr-value')).toContainText('2');
+
+  await expect(page.locator('.kind-chip--error')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

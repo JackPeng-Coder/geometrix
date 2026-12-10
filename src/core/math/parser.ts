@@ -54,14 +54,23 @@ const VARIABLE_NAMES = new Set([
 
 const COMPARISON_OPERATORS = new Set(['<', '<=', '>', '>=', '=', '!=']);
 
+export interface ParseOptions {
+  /** Custom function names mapped to their parameter count. */
+  functions?: Record<string, number>;
+}
+
 class Parser {
   private tokens: Token[];
   private index = 0;
   private source: string;
+  private customFunctions: Map<string, number>;
 
-  constructor(source: string, tokens: Token[]) {
+  constructor(source: string, tokens: Token[], options: ParseOptions = {}) {
     this.source = source;
     this.tokens = tokens;
+    this.customFunctions = new Map(
+      Object.entries(options.functions ?? {}).map(([name, arity]) => [name.toLowerCase(), arity]),
+    );
   }
 
   parse(): ParseResult {
@@ -251,6 +260,10 @@ class Parser {
         return this.parseCall(lower, token);
       }
 
+      if (this.customFunctions.has(lower) && next.type === 'lparen') {
+        return this.parseCustomCall(lower, token);
+      }
+
       if (next.type === 'lparen' && !VARIABLE_NAMES.has(lower) && !VARIABLE_NAMES.has(normalized)) {
         throw this.error(`Unknown function “${token.value}”.`, token.position);
       }
@@ -313,6 +326,33 @@ class Parser {
     return { type: 'call', name, args };
   }
 
+  private parseCustomCall(name: string, nameToken: Token): AstNode {
+    const arity = this.customFunctions.get(name) ?? 0;
+    const opening = this.next();
+    const args: AstNode[] = [];
+    if (this.peek().type === 'eof') {
+      throw this.error('Missing closing parenthesis.', opening.position);
+    }
+    if (this.peek().type !== 'rparen') {
+      args.push(this.parseLogical());
+      while (this.peek().type === 'comma') {
+        this.next();
+        args.push(this.parseLogical());
+      }
+    }
+    if (this.peek().type !== 'rparen') {
+      throw this.error('Missing closing parenthesis.', opening.position);
+    }
+    this.next();
+    if (args.length !== arity) {
+      throw this.error(
+        `${nameToken.value} expects ${arity} argument${arity === 1 ? '' : 's'}, but got ${args.length}.`,
+        nameToken.position,
+      );
+    }
+    return { type: 'call', name, args };
+  }
+
   private parseList(): AstNode {
     const opening = this.next();
     const items: AstNode[] = [];
@@ -346,10 +386,10 @@ function isParseError(error: unknown): error is Error & { detail: ParseError } {
   return error instanceof Error && 'detail' in error;
 }
 
-export function parse(source: string): ParseResult {
+export function parse(source: string, options: ParseOptions = {}): ParseResult {
   const { tokens, error } = tokenize(source);
   if (error) {
     return { ok: false, error: { ...error, length: Math.max(1, error.length) }, source };
   }
-  return new Parser(source, tokens).parse();
+  return new Parser(source, tokens, options).parse();
 }

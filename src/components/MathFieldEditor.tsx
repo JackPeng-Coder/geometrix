@@ -7,6 +7,7 @@ import { mathToLatex } from '../render/mathLatex';
 interface MathFieldEditorProps {
   value: string;
   latex: string;
+  functions?: Record<string, number>;
   placeholder: string;
   ariaLabel: string;
   initialPoint?: { x: number; y: number } | null;
@@ -40,6 +41,7 @@ function normalizeSource(value: string): string {
 export default function MathFieldEditor({
   value,
   latex,
+  functions,
   placeholder,
   ariaLabel,
   initialPoint,
@@ -124,11 +126,11 @@ export default function MathFieldEditor({
   useEffect(() => {
     const field = fieldRef.current;
     if (!field || value === lastValue.current) return;
-    const next = mathToLatex(value);
+    const next = mathToLatex(value, functions);
     if (next === null && value.trim()) return;
     lastValue.current = value;
     field.setValue(next ?? '', { silenceNotifications: true });
-  }, [value]);
+  }, [value, functions]);
 
   return <div ref={hostRef} className="expr-math-editor" />;
 }

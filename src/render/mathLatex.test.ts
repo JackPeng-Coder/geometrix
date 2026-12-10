@@ -26,6 +26,14 @@ describe('expression LaTeX rendering', () => {
     expect(mathToLatex('x^2 + y^2 = 9')).toContain('9');
   });
 
+  it('renders user-defined function calls instead of multiplication', () => {
+    expect(mathToLatex('f(x) = x^2 + 1', { f: 1 })).toContain('f\\left(x\\right)');
+    expect(mathToLatex('f(x) = x^2 + 1', { f: 1 })).not.toContain('\\cdot x');
+    expect(mathToLatex('y = f(x)', { f: 1 })).toContain('f\\left(x\\right)');
+    expect(mathToLatex('y = f(x, 2)', { f: 2 })).toContain('f\\left(x,\\; 2\\right)');
+    expect(mathToLatex('y = f(x)')).toContain('\\cdot');
+  });
+
   it('returns null for partial input', () => {
     expect(mathToLatex('sin(')).toBeNull();
     expect(mathToLatex('')).toBeNull();

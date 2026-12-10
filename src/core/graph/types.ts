@@ -11,6 +11,7 @@ export type ExpressionKind =
   | 'point'
   | 'slider'
   | 'value'
+  | 'function'
   | 'empty'
   | 'invalid';
 
@@ -29,6 +30,7 @@ export interface DetectedExpression {
   parametric?: { x: CompiledExpression; y: CompiledExpression; tMin: number; tMax: number };
   point?: { x: CompiledExpression; y: CompiledExpression };
   slider?: { name: string; value: number };
+  functionDef?: { name: string; parameters: string[]; body: string };
   value?: number;
   label?: string;
 }

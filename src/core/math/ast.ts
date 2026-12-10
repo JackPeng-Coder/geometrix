@@ -74,13 +74,19 @@ export interface ParseError {
 }
 
 export type ParseResult =
-  | { ok: true; ast: AstNode; source: string }
-  | { ok: false; error: ParseError; source: string };
+  { ok: true; ast: AstNode; source: string } | { ok: false; error: ParseError; source: string };
 
 export type AngleMode = 'rad' | 'deg';
 
 export interface CompileOptions {
   angleMode?: AngleMode;
+  functions?: Record<string, CustomFunctionDefinition>;
+}
+
+export interface CustomFunctionDefinition {
+  name: string;
+  parameters: string[];
+  body: string;
 }
 
 export interface CompiledExpression {

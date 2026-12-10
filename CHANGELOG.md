@@ -8,6 +8,9 @@ All notable changes to Geometrix are documented here. The format follows
 
 ### Added
 
+- User-defined graph functions: `f(x) = ...` definitions can be called from other rows
+  (`f(2)`, `y = f(x)`), composed and recursed, and may close over slider parameters.
+  Function calls render as proper KaTeX rather than implicit multiplication.
 - Geometry construction tools for perpendicular bisectors, angle bisectors,
   circumcircles, arcs, sectors, points constrained to lines and circles (gliders), and
   reflections of points across lines.

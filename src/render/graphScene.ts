@@ -231,7 +231,13 @@ export function drawGraphScene(ctx: CanvasRenderingContext2D, input: GraphSceneI
   for (const expression of ordered) {
     if (expression.hidden) continue;
     const detected = input.detected[expression.id];
-    if (!detected || detected.kind === 'empty' || detected.kind === 'invalid' || detected.kind === 'slider') {
+    if (
+      !detected ||
+      detected.kind === 'empty' ||
+      detected.kind === 'invalid' ||
+      detected.kind === 'slider' ||
+      detected.kind === 'function'
+    ) {
       continue;
     }
     const active = expression.id === input.selectedId;

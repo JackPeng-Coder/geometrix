@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectVariables, compile, evaluate } from './index';
+import { collectVariables, compile, evaluate, evaluateWithSlots } from './index';
 
 describe('expression evaluator', () => {
   it('evaluates with standard precedence', () => {
@@ -44,5 +44,37 @@ describe('expression evaluator', () => {
     const result = compile('a x + sin(theta) + pi', ['x', 'theta', 'a']);
     expect(result.variables).toEqual(['x', 'theta', 'a']);
     expect(collectVariables('a x + b + pi')).toEqual(['a', 'x', 'b']);
+  });
+
+  it('evaluates user-defined functions, calls, and outer parameters', () => {
+    const functions = {
+      f: { name: 'f', parameters: ['x'], body: 'x^2 - 1' },
+      g: { name: 'g', parameters: ['x'], body: 'f(x) + a' },
+      scale: { name: 'scale', parameters: ['x', 'k'], body: 'k x' },
+    };
+    expect(evaluate('f(3)', {}, { functions })).toBe(8);
+    expect(evaluate('g(2)', { a: 5 }, { functions })).toBe(8);
+    expect(evaluate('scale(3, 4)', {}, { functions })).toBe(12);
+    const compiled = compile('f(x)', ['x', 'a'], { functions });
+    expect(compiled.variables).toEqual(['x', 'a']);
+    expect(evaluateWithSlots(compiled, { x: 2, a: 7 })).toBe(3);
+  });
+
+  it('supports recursive user-defined functions', () => {
+    const functions = {
+      fact: { name: 'fact', parameters: ['n'], body: 'if(n <= 1, 1, n fact(n - 1))' },
+    };
+    expect(evaluate('fact(5)', {}, { functions })).toBe(120);
+    expect(evaluate('fact(7)', {}, { functions })).toBe(5040);
+  });
+
+  it('adds function free variables to compiled slots', () => {
+    const functions = {
+      f: { name: 'f', parameters: ['x'], body: 'a x' },
+    };
+    const compiled = compile('f(2)', ['a'], { functions });
+    expect(compiled.variables).toEqual(['a']);
+    expect(compiled.evaluate([3])).toBe(6);
+    expect(compile('f(2)', [], { functions }).variables).toEqual(['a']);
   });
 });

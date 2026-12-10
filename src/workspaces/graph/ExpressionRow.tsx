@@ -21,6 +21,7 @@ function preloadMathField() {
 interface ExpressionRowProps {
   expression: GraphExpression;
   detected: DetectedExpression;
+  functions?: Record<string, number>;
   value?: number;
   index: number;
   selected: boolean;
@@ -52,6 +53,7 @@ const KIND_LABELS: Record<string, string> = {
   point: 'point',
   slider: 'slider',
   value: 'value',
+  function: 'function',
   invalid: 'error',
   empty: '',
 };
@@ -59,6 +61,7 @@ const KIND_LABELS: Record<string, string> = {
 export function ExpressionRow({
   expression,
   detected,
+  functions,
   value,
   index,
   selected,
@@ -81,15 +84,22 @@ export function ExpressionRow({
 }: ExpressionRowProps) {
   const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
-  const latex = useMemo(() => mathToLatex(expression.source), [expression.source]);
+  const latex = useMemo(() => mathToLatex(expression.source, functions), [expression.source, functions]);
   const sliderName =
     expression.slider?.name ?? detected.slider?.name ?? (detected.kind === 'slider' ? `p${index + 1}` : null);
   const showSlider = Boolean(expression.slider && sliderName);
   const kindLabel = KIND_LABELS[detected.kind] ?? '';
   const invalid = detected.kind === 'invalid';
-  const showKind = ['implicit', 'inequality', 'polar', 'parametric', 'point', 'slider', 'value'].includes(
-    detected.kind,
-  );
+  const showKind = [
+    'implicit',
+    'inequality',
+    'polar',
+    'parametric',
+    'point',
+    'slider',
+    'value',
+    'function',
+  ].includes(detected.kind);
   const resolvedValue = value ?? detected.value;
   const valueText =
     detected.kind === 'value' && resolvedValue !== undefined && Number.isFinite(resolvedValue)
@@ -235,6 +245,7 @@ export function ExpressionRow({
                   <MathFieldEditor
                     value={expression.source}
                     latex={latex ?? ''}
+                    functions={functions}
                     placeholder={t('graph.placeholder')}
                     ariaLabel={`${t('a11y.expression')} ${index + 1}`}
                     initialPoint={editPoint}
@@ -309,7 +320,7 @@ export function ExpressionRow({
         {detected.domainSource ? (
           <div className="expr-row__meta">
             <span className="expr-chip">domain</span>
-            <StaticFormula source={detected.domainSource} />
+            <StaticFormula source={detected.domainSource} functions={functions} />
           </div>
         ) : null}
 
