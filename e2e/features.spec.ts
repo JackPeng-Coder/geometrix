@@ -370,6 +370,30 @@ test('CAS evaluates matrix determinants and inverses', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('CAS evaluates complex, unit, and list examples', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="CAS"]').click();
+  await page.getByRole('button', { name: 'Evaluate', exact: true }).click();
+
+  await page.locator('.cas-example[data-example="[1, 2, 3] * 2"]').click();
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-output-line')).toContainText('[2, 4, 6]');
+
+  await page.locator('.cas-example[data-example="abs(3 + 4i)"]').click();
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-output-line')).toContainText('5');
+
+  await page.locator('.cas-example[data-example="convert(5 m, cm)"]').click();
+  await page.getByRole('button', { name: 'Compute', exact: true }).click();
+  await expect(page.locator('.cas-output-line')).toContainText('500 cm');
+  expect(errors).toEqual([]);
+});
+
 test('CAS limits and Taylor series work', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="CAS"]').click();

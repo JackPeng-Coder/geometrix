@@ -259,6 +259,11 @@ Persistence layers:
 - `core/matrix` parses `[[...], [...]]` literals, computes determinants, inverses,
   transposes, and RREF with partial pivoting, and formats text/LaTeX. The CAS engine
   delegates matrix commands before invoking Nerdamer.
+- `core/complex`, `core/units`, and `core/lists` are pure CAS extensions. Complex
+  numbers use a small recursive-descent parser with implicit multiplication; units use
+  category factors plus affine temperature conversion; lists cover summaries, sorting,
+  and scalar/entrywise arithmetic. All return text, LaTeX, and steps for the shared CAS
+  result panel.
 - `renderTheme(mode, options)` accepts `contrast` and `presentation` flags that feed the
   same canvas and SVG renderers. `document/embed.ts` escapes share URLs and titles into
   an iframe snippet; the embed dialog is opened from the command palette.

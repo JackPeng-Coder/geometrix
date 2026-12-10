@@ -101,6 +101,21 @@ describe('CAS adapter', () => {
     expect(singular.error).toContain('singular');
   });
 
+  it('evaluates complex, unit, and list commands', () => {
+    const complex = runCasOperation('evaluate', '(3 + 4i) * (1 - 2i)', {});
+    expect(complex.ok).toBe(true);
+    expect(complex.output).toBe('11 - 2i');
+    expect(complex.steps).toHaveLength(1);
+
+    const units = runCasOperation('evaluate', 'convert(5 m, cm)', {});
+    expect(units.ok).toBe(true);
+    expect(units.output).toBe('500 cm');
+
+    const list = runCasOperation('evaluate', '[1, 2, 3] * 2', {});
+    expect(list.ok).toBe(true);
+    expect(list.output).toBe('[2, 4, 6]');
+  });
+
   it('evaluates numeric expressions', () => {
     const result = runCasOperation('evaluate', 'sqrt(2)', {});
     expect(result.ok).toBe(true);

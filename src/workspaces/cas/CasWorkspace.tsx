@@ -54,6 +54,9 @@ const EXAMPLES = [
   'x + y = 3, x - y = 1',
   'det([[1, 2], [3, 4]])',
   'inv([[2, 0], [0, 4]])',
+  '[1, 2, 3] * 2',
+  'abs(3 + 4i)',
+  'convert(5 m, cm)',
 ];
 
 function Latex({ latex, block = true }: { latex: string; block?: boolean }) {
@@ -228,6 +231,7 @@ export function CasWorkspace() {
                   key={example}
                   type="button"
                   className="cas-example"
+                  data-example={example}
                   onClick={() => {
                     setInput(example);
                     inputRef.current?.focus();
@@ -378,6 +382,7 @@ export function CasWorkspace() {
                     key={example}
                     type="button"
                     className="cas-example"
+                    data-example={example}
                     onClick={() => {
                       setInput(example);
                       inputRef.current?.focus();

@@ -39,6 +39,9 @@ All notable changes to Geometrix are documented here. The format follows
 - CAS matrix operations: `det`, `inv`, `transpose`, and `rref` accept `[[...], [...]]`
   literals under Evaluate, with LaTeX matrix output, step lists, singular-matrix errors,
   and a pure matrix core covered by unit tests.
+- CAS complex, unit, and list evaluation: `(3 + 4i) * (1 - 2i)`, `abs(3 + 4i)`,
+  `arg`, `conj`, `polar`, `convert(5 m, cm)`, natural `5 ft to in`, temperature
+  conversion, list literals, summaries, sorting, and elementwise/scalar arithmetic.
 - CAS equation system solving, polynomial/rational inequality solving with interval
   unions, and persistent step-by-step explanations for every CAS operation.
 - Statistics inference panel: one-sample t and z tests with two-tailed p-values,
