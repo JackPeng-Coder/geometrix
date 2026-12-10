@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { DataPoint } from '../../core/document/types';
+import type { ProbabilityDistribution } from '../../core/graph/probability';
+import { expectedCounts } from '../../core/graph/probability';
 import { histogram, summarize } from '../../core/graph/statistics';
 import { formatNumber } from '../../core/math';
 import { useT } from '../../i18n';
@@ -8,6 +10,7 @@ type Axis = 'x' | 'y';
 
 interface StatisticsPanelProps {
   data: DataPoint[];
+  distribution?: ProbabilityDistribution | null;
 }
 
 const CHART_WIDTH = 240;
@@ -15,7 +18,7 @@ const HISTOGRAM_HEIGHT = 98;
 const BOX_HEIGHT = 58;
 const PADDING = 12;
 
-export function StatisticsPanel({ data }: StatisticsPanelProps) {
+export function StatisticsPanel({ data, distribution }: StatisticsPanelProps) {
   const t = useT();
   const [axis, setAxis] = useState<Axis>('x');
   const values = useMemo(() => data.map((point) => point[axis]), [data, axis]);
@@ -38,7 +41,8 @@ export function StatisticsPanel({ data }: StatisticsPanelProps) {
   ];
 
   const innerWidth = CHART_WIDTH - PADDING * 2;
-  const maxCount = Math.max(1, ...bins.map((bin) => bin.count));
+  const expected = distribution ? expectedCounts(distribution, bins, summary.count) : [];
+  const maxCount = Math.max(1, ...bins.map((bin) => bin.count), ...expected);
   const barWidth = innerWidth / Math.max(1, bins.length);
   const chartBottom = HISTOGRAM_HEIGHT - PADDING;
   const chartTop = PADDING;
@@ -79,7 +83,15 @@ export function StatisticsPanel({ data }: StatisticsPanelProps) {
       <div className="stats-chart">
         <div className="stats-chart__title">
           <h4>{t('graph.stats.histogram')}</h4>
-          <span className="eyebrow">{t('graph.stats.bins', { count: bins.length })}</span>
+          <div className="stats-chart__meta">
+            <span className="eyebrow">{t('graph.stats.bins', { count: bins.length })}</span>
+            {distribution ? (
+              <span className="stats-chart__legend">
+                <i className="stats-chart__legend-swatch" />
+                {t('graph.probability.overlay')}
+              </span>
+            ) : null}
+          </div>
         </div>
         <svg
           className="stats-histogram"
@@ -109,6 +121,18 @@ export function StatisticsPanel({ data }: StatisticsPanelProps) {
             y1={chartBottom + 0.5}
             y2={chartBottom + 0.5}
           />
+          {expected.length ? (
+            <polyline
+              className="stats-histogram__model"
+              points={expected
+                .map((value, index) => {
+                  const x = PADDING + (index + 0.5) * barWidth;
+                  const y = chartBottom - (value / maxCount) * (chartBottom - chartTop);
+                  return `${x},${y}`;
+                })
+                .join(' ')}
+            />
+          ) : null}
         </svg>
         <div className="stats-chart__range mono">
           <span>{formatNumber(summary.min, 4)}</span>

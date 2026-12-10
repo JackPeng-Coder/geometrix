@@ -104,6 +104,9 @@ Sampling:
 - `statistics.ts` summarizes a data column (sample standard deviation and Tukey
   quartiles) and builds auto-binned histograms for the statistics panel. The panel
   renders SVG histogram and box-plot views and can switch between X and Y values.
+- `probability.ts` provides normal, binomial, and uniform PDF/PMF, CDF, expected bin
+  counts for the histogram overlay, and sampling with an injectable RNG for tests. The
+  probability panel edits parameters and displays generated-sample statistics.
 
 ## 4. Geometry engine (`src/core/geometry`)
 

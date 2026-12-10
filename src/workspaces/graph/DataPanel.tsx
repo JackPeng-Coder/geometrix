@@ -5,8 +5,11 @@ import { formatNumber } from '../../core/math';
 import { Icon } from '../../components/Icons';
 import { useT } from '../../i18n';
 import StaticFormula from '../../components/StaticFormula';
+import type { ProbabilityDistribution } from '../../core/graph/probability';
+import { summarize } from '../../core/graph/statistics';
 import { Button, Switch } from '../../components/ui';
 import { StatisticsPanel } from './StatisticsPanel';
+import { ProbabilityPanel } from './ProbabilityPanel';
 
 interface DataPanelProps {
   data: DataPoint[];
@@ -50,6 +53,14 @@ export function DataPanel({
   const t = useT();
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
+  const [distribution, setDistribution] = useState<ProbabilityDistribution>(() => {
+    const summary = summarize(data.map((point) => point.x));
+    return {
+      kind: 'normal',
+      mean: summary ? Number(summary.mean.toFixed(4)) : 0,
+      stdDev: summary && summary.stdDev > 0 ? Number(summary.stdDev.toFixed(4)) : 1,
+    };
+  });
 
   return (
     <div className="data-panel">
@@ -142,7 +153,9 @@ export function DataPanel({
         )}
       </section>
 
-      <StatisticsPanel data={data} />
+      <StatisticsPanel data={data} distribution={distribution} />
+
+      <ProbabilityPanel distribution={distribution} onChange={setDistribution} />
 
       <section className="panel__section">
         <div className="section-title">

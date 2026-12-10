@@ -15,6 +15,8 @@ All notable changes to Geometrix are documented here. The format follows
   filled-region hit testing, area in the object description, and persistence.
 - Vector objects from two points with arrow rendering, component/magnitude details, and
   a translate tool that moves any object by a vector.
+- Probability panel for normal, binomial, and uniform distributions: PDF/PMF, CDF,
+  histogram model overlay, parameter editing, sample generation, and sample statistics.
 - Graph statistics panel: sample count, mean, median, sample standard deviation,
   Tukey quartiles, min/max, an auto-binned SVG histogram, and a box plot with X/Y
   column switching.

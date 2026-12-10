@@ -138,6 +138,25 @@ test('statistics panel summarizes data with histogram and box plot', async ({ pa
   await expect(panel.locator('.stats-cell', { hasText: 'Median' }).locator('strong')).toHaveText('5.95');
 });
 
+test('probability panel generates samples and overlays a model', async ({ page }) => {
+  await page.goto('/');
+  await openExample(page, 'Regression Lab');
+  await page.getByRole('tab', { name: /Data/ }).click();
+
+  const panel = page.locator('.probability-panel');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('.stats-histogram__model')).toBeVisible();
+
+  await panel.getByLabel('Distribution').selectOption('binomial');
+  await expect(page.locator('.stats-histogram__model')).toBeVisible();
+  await panel.getByLabel('Sample size').fill('20');
+  await panel.getByRole('button', { name: 'Generate' }).click();
+  await expect(panel.locator('.probability-sample .stats-cell').first()).toContainText('20');
+
+  await panel.getByLabel('Distribution').selectOption('uniform');
+  await expect(page.locator('.stats-histogram__model')).toBeVisible();
+});
+
 test('CAS formats approximate transcendental roots as decimals', async ({ page }) => {
   await page.goto('/');
   await page.locator('.rail__item[aria-label="CAS"]').click();

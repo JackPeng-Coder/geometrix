@@ -740,6 +740,79 @@
   font-size: 8.5px;
 }
 
+.stats-chart__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stats-chart__legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 8.5px;
+}
+
+.stats-chart__legend-swatch {
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--blue);
+}
+
+.stats-histogram__model {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.probability-grid {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.probability-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.probability-field .select {
+  width: 150px;
+  min-height: 28px;
+  font-size: 11px;
+}
+
+.probability-field .input {
+  width: 108px;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+.probability-field--inline {
+  flex: 1;
+}
+
+.probability-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.probability-sample {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 8px;
+}
+
 .data-table__row .input {
   min-height: 28px;
   padding: 2px 7px;
