@@ -270,6 +270,10 @@ and the muted/primary color tokens are pinned to passing contrast ratios.
   downscales to at most 1024 px, re-encodes WebP with quality fallbacks, and caps the
   embedded data URL. `geometry.backgroundImage` stores the data URL plus world-space
   center/size/opacity; `geometryScene` draws it between the canvas fill and the grid.
+- `core/geometry/script.ts` is a transaction-safe command interpreter. It tokenizes
+  quoted strings and color literals, resolves object names case-insensitively, validates
+  parent types, cascades deletes, and returns either a complete new object list plus graph
+  sources or an error with a line number. The dialog only applies successful results.
 - `core/document/workbook.ts` defines the versioned geometry workbook, validates imports
   through `normalizeDocument`, and merges objects/macros with fresh ids, remapped parents
   and inputs, unique names, and document limits.

@@ -1042,6 +1042,53 @@ test('geometry exports a standalone SVG with shapes and background', async ({ pa
   expect(svg.endsWith('</svg>')).toBe(true);
 });
 
+test('geometry runs a transactional command script', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  await page.getByRole('button', { name: 'Geometry command script' }).click();
+  const script = page.locator('.geometry-script__input');
+  await script.fill(
+    [
+      '# end-to-end script',
+      'clear',
+      'point A -2 0',
+      'point B 2 0',
+      'segment s A B',
+      'circle c A B',
+      'midpoint M A B',
+      'polygon P A B M',
+      'text T -1 -2 "Hello geometry"',
+      'color s #2D5DA8',
+      'title Scripted geometry',
+      'graph y = x^2',
+    ].join('\n'),
+  );
+  await page.getByRole('button', { name: 'Run script' }).click();
+  await expect(script).toBeHidden();
+  await expect(page.locator('.object-row')).toHaveCount(7);
+  await expect(page.locator('.object-name').filter({ hasText: /^s$/ })).toHaveCount(1);
+  await expect(page.locator('.object-name').filter({ hasText: /^T$/ })).toHaveCount(1);
+  await expect(page.locator('.topbar__title')).toHaveValue('Scripted geometry');
+
+  await page.locator('.rail__item[aria-label="Graph"]').click();
+  await expect(page.locator('.expr-row')).toHaveCount(3);
+  await page.locator('.rail__item[aria-label="Geometry"]').click();
+  const before = await page.locator('.object-row').count();
+
+  await page.getByRole('button', { name: 'Geometry command script' }).click();
+  await script.fill('segment broken A Missing');
+  await page.getByRole('button', { name: 'Run script' }).click();
+  await expect(page.getByRole('alert')).toContainText('Line 1');
+  await expect(page.locator('.object-row')).toHaveCount(before);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  expect(errors).toEqual([]);
+});
+
 test('geometry copies and replays the construction protocol', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');

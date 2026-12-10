@@ -72,6 +72,11 @@ All notable changes to Geometrix are documented here. The format follows
 - Geometry background images: import PNG/JPEG/WebP files with downscaling and WebP
   re-encoding, place them in world coordinates with X/Y/width/height controls, opacity,
   fit-to-view, replace/remove actions, canvas rendering, and document persistence.
+- Geometry command scripts: a documented, transaction-safe DSL for `clear`, `point`,
+  `segment`, `line`, `ray`, `circle`, `midpoint`, `polygon`, `vector`, `text`, `move`,
+  `color`, `hide`/`show`, `rename`, `delete`, `title`, and `graph`, with quoted text,
+  comments, syntax reference, and exact error line numbers. Invalid scripts leave the
+  document untouched.
 - Geometry workbooks: copy a versioned JSON workbook containing objects, custom tools,
   and a title; validate and import it into another document with fresh object/macro ids,
   remapped parent references, unique names, and merge limits.

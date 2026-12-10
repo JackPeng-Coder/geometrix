@@ -438,3 +438,50 @@
   flex-wrap: wrap;
   gap: 5px;
 }
+
+/* Command script dialog */
+.geometry-script {
+  display: grid;
+  gap: 10px;
+}
+
+.geometry-script__input {
+  min-height: 240px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  resize: vertical;
+  white-space: pre;
+}
+
+.geometry-script__error {
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--danger) 8%, var(--panel));
+  color: var(--danger);
+  font-size: 11px;
+}
+
+.geometry-script__help {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.geometry-script__help summary {
+  cursor: pointer;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.geometry-script__help pre {
+  margin: 7px 0 0;
+  padding: 9px 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--input-bg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.6;
+}

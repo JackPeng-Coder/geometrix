@@ -30,6 +30,7 @@ import { Icon } from '../../components/Icons';
 import StaticFormula from '../../components/StaticFormula';
 import type { IconName } from '../../components/Icons';
 import { GeometryCanvas } from './GeometryCanvas';
+import { GeometryScriptDialog } from './GeometryScriptDialog';
 import { fitBackgroundImage, importBackgroundImage } from './imageImport';
 import type { GeometryPreview } from '../../render/geometryScene';
 
@@ -126,6 +127,7 @@ export function GeometryWorkspace() {
   const [shapeSelection, setShapeSelection] = useState<string[]>([]);
   const [previewCursor, setPreviewCursor] = useState<Vec2 | null>(null);
   const [replayCount, setReplayCount] = useState<number | null>(null);
+  const [scriptOpen, setScriptOpen] = useState(false);
   const backgroundInputRef = useRef<HTMLInputElement>(null);
   const workbookInputRef = useRef<HTMLInputElement>(null);
 
@@ -881,6 +883,12 @@ export function GeometryWorkspace() {
             <span className="eyebrow">{t('workspace.geometry.subtitle')}</span>
             <div className="panel__actions">
               <IconButton
+                icon="code"
+                label={t('geometry.script.open')}
+                size={15}
+                onClick={() => setScriptOpen(true)}
+              />
+              <IconButton
                 icon="sparkle"
                 label={t('examples.open')}
                 size={15}
@@ -1473,6 +1481,7 @@ export function GeometryWorkspace() {
           if (tool !== 'move' && tool !== 'delete') setPreviewCursor(point);
         }}
       />
+      <GeometryScriptDialog open={scriptOpen} onClose={() => setScriptOpen(false)} />
     </>
   );
 }
