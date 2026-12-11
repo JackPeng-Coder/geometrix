@@ -200,6 +200,80 @@ test('graph lists display and send values to the data table', async ({ page }) =
   await expect(page.locator('.data-table__row').nth(2).locator('input').nth(0)).toHaveValue('3');
 });
 
+test('graph plays an explicit function through a stubbed audio context', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.addInitScript(() => {
+    const calls = { oscillators: 0, starts: 0, stops: 0, ramps: 0 };
+    (window as unknown as { __audioCalls: typeof calls }).__audioCalls = calls;
+    class FakeAudioContext {
+      currentTime = 0;
+      destination = {};
+      createOscillator() {
+        calls.oscillators += 1;
+        return {
+          type: 'sine',
+          frequency: {
+            setValueAtTime: () => {},
+            linearRampToValueAtTime: () => {
+              calls.ramps += 1;
+            },
+          },
+          connect: () => {},
+          start: () => {
+            calls.starts += 1;
+          },
+          stop: (when?: number) => {
+            if (when === undefined) calls.stops += 1;
+          },
+          onended: null,
+        };
+      }
+      createGain() {
+        return {
+          gain: { setValueAtTime: () => {}, linearRampToValueAtTime: () => {} },
+          connect: () => {},
+        };
+      }
+      resume() {
+        return Promise.resolve();
+      }
+      close() {
+        return Promise.resolve();
+      }
+    }
+    Object.defineProperty(window, 'AudioContext', { configurable: true, value: FakeAudioContext });
+    Object.defineProperty(window, 'webkitAudioContext', { configurable: true, value: FakeAudioContext });
+  });
+  await page.goto('/');
+  const audio = page.locator('.graph-audio');
+  await expect(audio).toBeVisible();
+  await expect(audio.locator('select')).toHaveValue(/.+/);
+  await audio.getByRole('button', { name: 'Play audio' }).click();
+  await expect(audio.getByRole('button', { name: 'Stop audio' })).toBeVisible();
+  const calls = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __audioCalls: { oscillators: number; starts: number; stops: number; ramps: number };
+        }
+      ).__audioCalls,
+  );
+  expect(calls.oscillators).toBe(1);
+  expect(calls.starts).toBe(1);
+  expect(calls.ramps).toBeGreaterThan(100);
+  await audio.getByRole('button', { name: 'Stop audio' }).click();
+  await expect(audio.getByRole('button', { name: 'Play audio' })).toBeVisible();
+  const stopped = await page.evaluate(
+    () => (window as unknown as { __audioCalls: { stops: number } }).__audioCalls.stops,
+  );
+  expect(stopped).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test('graph imports validated Desmos graph state JSON', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

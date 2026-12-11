@@ -27,6 +27,7 @@ import { GraphCanvas } from './GraphCanvas';
 import { AnalysisCard } from './AnalysisCard';
 import { ExpressionImportDialog } from './ExpressionImportDialog';
 import { DesmosImportDialog } from './DesmosImportDialog';
+import { AudioPlayer } from './AudioPlayer';
 
 const DEFAULT_SLIDER = (name: string, value = 1): SliderConfig => {
   const magnitude = Math.max(5, Math.abs(value) * 2);
@@ -649,6 +650,12 @@ export function GraphWorkspace() {
                 </button>
               </div>
             )}
+            <AudioPlayer
+              expressions={graph.expressions}
+              detected={detected}
+              params={params}
+              viewport={graph.viewport}
+            />
           </div>
         ) : (
           <div className="panel__body panel__body--flush">

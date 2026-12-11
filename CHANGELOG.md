@@ -80,6 +80,9 @@ All notable changes to Geometrix are documented here. The format follows
   XML validation, map points, segments, lines, rays, vectors, circles, polygons, text,
   functions, and numeric values, preserve labels/colors/visibility, skip unsupported
   elements, and append unique names plus graph expressions.
+- Function audio: sample a selected explicit `y = f(x)` curve across the viewport,
+  map values logarithmically to a 220–880 Hz Web Audio oscillator, apply fade-in/out
+  gain, silence undefined/domain gaps, and expose play/stop controls with a selector.
 - Geometer's Sketchpad `.gsp` import: parse the native GSP4 record stream with bounded
   record/group/object counts, map object-group kinds, indexed paths, labels, rich text,
   colors, hidden state, and supported points, segments, lines, rays, circles, polygons,

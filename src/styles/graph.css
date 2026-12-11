@@ -400,6 +400,22 @@
   background: var(--accent-ghost);
 }
 
+.graph-audio__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.graph-audio__row .select {
+  flex: 1;
+  min-width: 0;
+}
+
+.graph-audio__row .btn {
+  flex: 0 0 auto;
+}
+
 /* Slider */
 .slider-control {
   margin: 7px 0 1px 38px;

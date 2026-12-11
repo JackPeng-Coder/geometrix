@@ -97,6 +97,9 @@ Sampling:
   derivative sign changes plus golden-section refinement for extrema, and pairwise
   difference bisection for intersections. Poles are rejected by checking the residual at
   the candidate root.
+- **Function audio** — `audio.ts` samples an explicit `y = f(x)` curve into a bounded
+  tone schedule, maps finite values logarithmically to 220–880 Hz, and silences domain
+  gaps; `AudioPlayer` schedules a Web Audio sine oscillator with fade-in/out gain.
 - **Regression** — normal equations with partial-pivot Gaussian elimination for
   polynomial fits; log transforms for exponential, logarithmic, and power models; a
   frequency search plus linear least squares for sinusoidal fits. Results carry an
